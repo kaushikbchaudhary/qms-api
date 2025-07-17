@@ -1,0 +1,25 @@
+export const ErrorTypes = {
+  INVALID_INPUT: {
+    status: 400,
+    code: 'INVALID_INPUT',
+    message: 'Invalid input provided',
+  },
+  NOT_FOUND: {
+    status: 404,
+    code: 'NOT_FOUND',
+    message: 'Resource not found',
+  },
+  UNAUTHORIZED: {
+    status: 401,
+    code: 'UNAUTHORIZED',
+    message: 'Unauthorized access',
+  },
+  INTERNAL_ERROR: {
+    status: 500,
+    code: 'INTERNAL_ERROR',
+    message: 'An unexpected error occurred',
+  },
+  // Add more as needed
+} as const;
+
+export type ErrorType = keyof typeof ErrorTypes;

@@ -1,0 +1,40 @@
+{
+  "name": "qms-api",
+  "version": "1.0.0",
+  "description": "A Node.js backend service for the Quality Management System (QMS).",
+  "main": "index.js",
+  "engines": {
+    "node": "22.14.0"
+  },
+  "scripts": {
+    "start": "node dist/server.js",
+    "build": "tsc -p .",
+    "dev": "nodemon src/server.ts",
+    "clean": "rm -rf dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/oom-qms1/qms-api.git"
+  },
+  "author": "oom-cardio",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://gitlab.com/oom-qms1/qms-api/issues"
+  },
+  "homepage": "https://gitlab.com/oom-qms1/qms-api#readme",
+  "dependencies": {
+    "@google-cloud/secret-manager": "^6.1.0",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "mongoose": "^8.16.4",
+    "redis": "^5.6.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/mongoose": "^5.11.96",
+    "@types/node": "^24.0.14",
+    "nodemon": "^3.1.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
+  }
+}
