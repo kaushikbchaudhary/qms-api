@@ -11,6 +11,7 @@ import { getAndSetSecretsToRedis } from "./config/secretManager";
 import { initRedis, redisClient } from "./config/redisClient";
 import { connectToMongo } from "./config/mongoClient";
 import { successResponse } from "./utils/httpResponse";
+import { createError } from "./utils/createError";
 
 dotenv.config({ override: true, quiet: true });
 
@@ -48,18 +49,12 @@ app.get('/', (req: Request, res: Response) => {
 app.use("/api/v1", apiV1());
 
 // 404 Not Found Handler
-interface HttpError extends Error {
-  status?: number;
-}
 app.use((req: Request, res: Response, next: Function) => {
-  const err: HttpError = new Error(`Route ${req.originalUrl} not found`);
-  err.status = 404;
-  next(err);
+  throw createError('NOT_FOUND');
 });
 
 // Error Handler Middleware
 app.use(errorHandler);
-
 
 // Shutdown
 const shutdown = async () => {

@@ -1,21 +1,25 @@
 import { Request, Response, NextFunction } from 'express';
-
-interface HttpError extends Error {
-  status?: number;
-  code?: string;
-  errors?: { field: string; message: string }[];
-}
+import { AppError } from '../utils/AppError';
 
 export const errorHandler = (
-  err: HttpError,
+  err: any,
   req: Request,
   res: Response,
   _next: NextFunction
 ) => {
-  const status = err.status || 500;
-  const code = err.code || 'INTERNAL_ERROR';
-  const message = err.message || 'Internal Server Error';
+  let status = err.status || 500;
+  let code = err.code || 'INTERNAL_ERROR';
+  let message = err.message || 'Internal Server Error';
+  let errors: { field: string; message: string }[] | undefined;
 
+  // Check if it's our custom AppError
+  if (err instanceof AppError) {
+    status = err.status;
+    code = err.code;
+    message = err.message;
+  }
+
+  // Log the error
   console.error(`[Error] ${req.method} ${req.originalUrl}`, {
     code,
     message,
@@ -26,7 +30,7 @@ export const errorHandler = (
     success: false,
     code,
     message,
-    ...(err.errors && { errors: err.errors }),
+    ...(errors && { errors }),
     meta: {
       timestamp: new Date().toISOString(),
       path: req.originalUrl,

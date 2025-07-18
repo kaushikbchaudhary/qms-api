@@ -1,9 +1,7 @@
 import { ErrorTypes, ErrorType } from '../constants/errors';
+import { AppError } from './AppError';
 
-export const createError = (type: ErrorType, customMessage?: string): Error => {
+export const createError = (type: ErrorType, customMessage?: string): AppError => {
   const base = ErrorTypes[type];
-  const err = new Error(customMessage || base.message);
-  (err as any).status = base.status;
-  (err as any).code = base.code;
-  return err;
+  return new AppError(customMessage || base.message, base.status, base.code);
 }
