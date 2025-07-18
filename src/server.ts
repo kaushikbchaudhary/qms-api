@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/errorHandler";
 import { getAndSetSecretsToRedis } from "./config/secretManager";
 import { initRedis, redisClient } from "./config/redisClient";
 import { connectToMongo } from "./config/mongoClient";
+import { successResponse } from "./utils/httpResponse";
 
 dotenv.config({ override: true, quiet: true });
 
@@ -19,7 +20,7 @@ app.use(express.json());
 app.use("/api", router);
 
 app.get('/', (req: Request, res: Response) => {
-  res.send('Hello, This is the root path of the server.');
+  successResponse(res, 'Hello, This is the root path of the server.');
 });
 
 // 404 Not Found Handler
@@ -31,7 +32,6 @@ app.use((req: Request, res: Response, next: Function) => {
   err.status = 404;
   next(err);
 });
-
 
 // Error Handler Middleware
 app.use(errorHandler);

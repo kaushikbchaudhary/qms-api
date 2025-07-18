@@ -1,16 +1,28 @@
 import { Response } from "express";
 
-export const successResponse = (res: Response, data: any, message: string = "Success") => {
-  return res.status(200).json({
-    status: true,
+export const successResponse = <T>(
+  res: Response,
+  message = "Success",
+  data: T = {} as T,
+) => {
+  res.status(200).json({
+    success: true,
     message,
-    data,
+    data
   });
 }
 
-export const errorResponse = (res: Response, message: string = "Error", status: number = 500) => {
-  return res.status(status).json({
-    status: false,
+export const errorResponse = (
+  res: Response,
+  message = "Error",
+  status = 500,
+  code = "INTERNAL_ERROR",
+  errors?: { field: string; message: string }[],
+) => {
+  res.status(status).json({
+    success: false,
+    code,
     message,
+    ...(errors && { errors }),
   });
 }
