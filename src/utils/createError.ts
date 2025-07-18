@@ -6,4 +6,4 @@ export const createError = (type: ErrorType, customMessage?: string): Error => {
   (err as any).status = base.status;
   (err as any).code = base.code;
   return err;
-};
+}

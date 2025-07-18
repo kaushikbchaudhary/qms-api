@@ -1,7 +1,11 @@
 import express, { Request, Response, Application } from "express";
 import dotenv from "dotenv";
 import mongoose from 'mongoose';
-import router from "./routes";
+import helmet from "helmet";
+import cors from "cors";
+import compression from "compression";
+
+import apiV1 from './apis/v1';
 import { errorHandler } from "./middleware/errorHandler";
 import { getAndSetSecretsToRedis } from "./config/secretManager";
 import { initRedis, redisClient } from "./config/redisClient";
@@ -13,15 +17,35 @@ dotenv.config({ override: true, quiet: true });
 // Create an Express application
 const app: Application = express();
 
-// Specify the port number for the server
-const port: number = Number(process?.env?.PORT || 7002);
+// Set security HTTP headers
+app.use(helmet());
 
-app.use(express.json());
-app.use("/api", router);
+// Enable cors
+app.use(cors());
 
+// Parse JSON request body
+app.use(express.json({ limit: '50mb' }));
+
+// Parse URL-encoded request body
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Enable response compression
+app.use(compression());
+
+// Default route for the server
 app.get('/', (req: Request, res: Response) => {
-  successResponse(res, 'Hello, This is the root path of the server.');
+  const mongoStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  const redisStatus = redisClient.isOpen ? 'connected' : 'disconnected';
+
+  successResponse(res, 'QMS API is healthy.', {
+    mongo: mongoStatus,
+    redis: redisStatus,
+    uptime: process.uptime()
+  });
 });
+
+// Api routes for version 1
+app.use("/api/v1", apiV1());
 
 // 404 Not Found Handler
 interface HttpError extends Error {
@@ -69,6 +93,9 @@ const startServer = async () => {
     await initRedis();  // Redis connection
     await getAndSetSecretsToRedis();  // Load secrets into Redis
     await connectToMongo();  // MongoDB connection
+
+    // Specify the port number for the server
+    const port: number = Number(process?.env?.PORT || 7002);
 
     // Start the server and listen on the specified port
     app.listen(port, () => {
