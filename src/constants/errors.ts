@@ -19,6 +19,11 @@ export const ErrorTypes = {
     code: 'INTERNAL_ERROR',
     message: 'An unexpected error occurred. Please try again later.',
   },
+  VALIDATION_ERROR: {
+    status: 422,
+    code: 'VALIDATION_ERROR',
+    message: 'Validation failed.',
+  },
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;

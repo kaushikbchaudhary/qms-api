@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "build": "tsc -p .",
     "dev": "nodemon src/server.ts",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "seed:master": "ts-node src/seeders/master.seeder.ts"
   },
   "repository": {
     "type": "git",
