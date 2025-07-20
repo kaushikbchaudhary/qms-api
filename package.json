@@ -11,7 +11,7 @@
     "build": "tsc -p .",
     "dev": "nodemon src/server.ts",
     "clean": "rm -rf dist",
-    "seed:master": "ts-node src/seeders/master.seeder.ts"
+    "seed:master": "ts-node src/seeders/masterSeeder.ts"
   },
   "repository": {
     "type": "git",
@@ -31,7 +31,8 @@
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "mongoose": "^8.16.4",
-    "redis": "^5.6.0"
+    "redis": "^5.6.0",
+    "zod": "^4.0.5"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",

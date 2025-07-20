@@ -2,6 +2,8 @@ import mongoose, { Schema, Document } from 'mongoose';
 
 export type MasterType = 'CUSTOMER_COMMUNICATION' | 'COMPLAINT_TYPE' | 'RESOLUTION_METHOD' | 'ROOT_CAUSE' | 'FINAL_DISPOSITION';
 
+export const MasterTypes = ['CUSTOMER_COMMUNICATION', 'COMPLAINT_TYPE', 'RESOLUTION_METHOD', 'ROOT_CAUSE', 'FINAL_DISPOSITION'];
+
 export interface IMaster extends Document {
   master_name: string;
   master_type: MasterType;
@@ -23,7 +25,7 @@ const MasterSchema: Schema = new Schema({
   master_type: {
     type: String,
     trim: true,
-    enum: ['CUSTOMER_COMMUNICATION', 'COMPLAINT_TYPE', 'RESOLUTION_METHOD', 'ROOT_CAUSE', 'FINAL_DISPOSITION'],
+    enum: MasterTypes,
     required: true
   },
   master_config: {

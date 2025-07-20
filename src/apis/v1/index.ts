@@ -1,5 +1,5 @@
 import express from 'express';
-import masterRouter from '../../modules/v1/master/routers/master.router';
+import masterRouter from '../../modules/v1/master/routers/masterRouter';
 import { successResponse } from '../../utils/httpResponse';
 
 export default () => {

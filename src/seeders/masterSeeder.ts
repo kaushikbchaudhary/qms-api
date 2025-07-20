@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-import { MasterModel } from '../models/master.model';
+import { MasterModel } from '../models/masterModel';
 import { connectToMongo } from '../config/mongoClient';
 
 dotenv.config({ override: true, quiet: true });

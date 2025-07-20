@@ -10,9 +10,8 @@ export const errorHandler = (
   let status = err.status || 500;
   let code = err.code || 'INTERNAL_ERROR';
   let message = err.message || 'Internal Server Error';
-  let errors: { field: string; message: string }[] | undefined;
+  let errors: { field: string; message: string }[] | undefined = err?.errors ?? null;
 
-  // Check if it's our custom AppError
   if (err instanceof AppError) {
     status = err.status;
     code = err.code;
