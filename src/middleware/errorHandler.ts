@@ -16,6 +16,7 @@ export const errorHandler = (
     status = err.status;
     code = err.code;
     message = err.message;
+    errors = err?.errors;
   }
 
   // Log the error

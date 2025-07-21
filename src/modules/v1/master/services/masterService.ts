@@ -1,5 +1,5 @@
 import { MasterModel } from "../../../../models/masterModel";
 
-export const masterLookupService = async (master_type: string) => {
-  return await MasterModel.find({ master_type }, { master_name: 1, master_type: 1 });
+export const lookupMaster = async (type: string) => {
+  return await MasterModel.find({ type }, { name: 1, type: 1 });
 }

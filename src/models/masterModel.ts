@@ -5,52 +5,52 @@ export type MasterType = 'CUSTOMER_COMMUNICATION' | 'COMPLAINT_TYPE' | 'RESOLUTI
 export const MasterTypes = ['CUSTOMER_COMMUNICATION', 'COMPLAINT_TYPE', 'RESOLUTION_METHOD', 'ROOT_CAUSE', 'FINAL_DISPOSITION'];
 
 export interface IMaster extends Document {
-  master_name: string;
-  master_type: MasterType;
-  master_config?: Record<string, any>;
-  master_created_on?: Date;
-  master_created_by?: Record<string, any>;
-  master_updated_on?: Date;
-  master_updated_by?: Record<string, any>;
-  master_archived_on?: Date;
-  master_archived_by?: Record<string, any>;
+  name: string;
+  type: MasterType;
+  config?: Record<string, any>;
+  created_on?: Date;
+  created_by?: Record<string, any>;
+  updated_on?: Date;
+  updated_by?: Record<string, any>;
+  archived_on?: Date;
+  archived_by?: Record<string, any>;
 }
 
 const MasterSchema: Schema = new Schema({
-  master_name: {
+  name: {
     type: String,
     trim: true,
     required: true
   },
-  master_type: {
+  type: {
     type: String,
     trim: true,
     enum: MasterTypes,
     required: true
   },
-  master_config: {
+  config: {
     type: Schema.Types.Mixed
   },
-  master_created_on: {
+  created_on: {
     type: Date,
     default: Date.now
   },
-  master_created_by: {
+  created_by: {
     type: Schema.Types.Mixed
   },
-  master_updated_on: {
+  updated_on: {
     type: Date,
     default: Date.now
   },
-  master_updated_by: {
+  updated_by: {
     type: Schema.Types.Mixed
   },
-  master_archived_on: {
+  archived_on: {
     type: Date
   },
-  master_archived_by: {
+  archived_by: {
     type: Schema.Types.Mixed
   }
 }, { timestamps: false });
 
-export const MasterModel = mongoose.model<IMaster>('Master', MasterSchema);
+export const MasterModel = mongoose.model<IMaster>('master', MasterSchema);

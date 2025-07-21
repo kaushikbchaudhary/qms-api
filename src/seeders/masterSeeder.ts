@@ -16,40 +16,40 @@ const seedMasters = async () => {
 
     const data = [
       // 1. Customer Communication Mode
-      { master_name: 'Email', master_type: 'CUSTOMER_COMMUNICATION' },
-      { master_name: 'Call', master_type: 'CUSTOMER_COMMUNICATION' },
-      { master_name: 'Letter', master_type: 'CUSTOMER_COMMUNICATION' },
-      { master_name: 'Other', master_type: 'CUSTOMER_COMMUNICATION' },
+      { name: 'Email', type: 'CUSTOMER_COMMUNICATION' },
+      { name: 'Call', type: 'CUSTOMER_COMMUNICATION' },
+      { name: 'Letter', type: 'CUSTOMER_COMMUNICATION' },
+      { name: 'Other', type: 'CUSTOMER_COMMUNICATION' },
 
       // 2. Type of Complaint
-      { master_name: 'Performance Issue', master_type: 'COMPLAINT_TYPE' },
-      { master_name: 'Faulty Equipment', master_type: 'COMPLAINT_TYPE' },
-      { master_name: 'Installation/Setup Problem', master_type: 'COMPLAINT_TYPE' },
-      { master_name: 'Communication or Connectivity Issue', master_type: 'COMPLAINT_TYPE' },
-      { master_name: 'User Interface Issue', master_type: 'COMPLAINT_TYPE' },
-      { master_name: 'Other', master_type: 'COMPLAINT_TYPE' },
+      { name: 'Performance Issue', type: 'COMPLAINT_TYPE' },
+      { name: 'Faulty Equipment', type: 'COMPLAINT_TYPE' },
+      { name: 'Installation/Setup Problem', type: 'COMPLAINT_TYPE' },
+      { name: 'Communication or Connectivity Issue', type: 'COMPLAINT_TYPE' },
+      { name: 'User Interface Issue', type: 'COMPLAINT_TYPE' },
+      { name: 'Other', type: 'COMPLAINT_TYPE' },
 
       // 3. Preferred Method of Resolution
-      { master_name: 'Replacement', master_type: 'RESOLUTION_METHOD' },
-      { master_name: 'Refund', master_type: 'RESOLUTION_METHOD' },
-      { master_name: 'Technical Assistance', master_type: 'RESOLUTION_METHOD' },
-      { master_name: 'Further Investigation', master_type: 'RESOLUTION_METHOD' },
-      { master_name: 'Other', master_type: 'RESOLUTION_METHOD' },
+      { name: 'Replacement', type: 'RESOLUTION_METHOD' },
+      { name: 'Refund', type: 'RESOLUTION_METHOD' },
+      { name: 'Technical Assistance', type: 'RESOLUTION_METHOD' },
+      { name: 'Further Investigation', type: 'RESOLUTION_METHOD' },
+      { name: 'Other', type: 'RESOLUTION_METHOD' },
 
       // 4. Root Cause Identified
-      { master_name: 'Device Failure', master_type: 'ROOT_CAUSE' },
-      { master_name: 'Manufacturing Issue', master_type: 'ROOT_CAUSE' },
-      { master_name: 'Labelling/IFU', master_type: 'ROOT_CAUSE' },
-      { master_name: 'Customer Misuse', master_type: 'ROOT_CAUSE' },
-      { master_name: 'No Fault Found', master_type: 'ROOT_CAUSE' },
-      { master_name: 'Other', master_type: 'ROOT_CAUSE' },
+      { name: 'Device Failure', type: 'ROOT_CAUSE' },
+      { name: 'Manufacturing Issue', type: 'ROOT_CAUSE' },
+      { name: 'Labelling/IFU', type: 'ROOT_CAUSE' },
+      { name: 'Customer Misuse', type: 'ROOT_CAUSE' },
+      { name: 'No Fault Found', type: 'ROOT_CAUSE' },
+      { name: 'Other', type: 'ROOT_CAUSE' },
 
       // 5. Final Disposition
-      { master_name: 'Confirmed Device Defect', master_type: 'FINAL_DISPOSITION' },
-      { master_name: 'No Fault Found', master_type: 'FINAL_DISPOSITION' },
-      { master_name: 'Misuse by Customer', master_type: 'FINAL_DISPOSITION' },
-      { master_name: 'Duplicate Complaint', master_type: 'FINAL_DISPOSITION' },
-      { master_name: 'Other', master_type: 'FINAL_DISPOSITION' },
+      { name: 'Confirmed Device Defect', type: 'FINAL_DISPOSITION' },
+      { name: 'No Fault Found', type: 'FINAL_DISPOSITION' },
+      { name: 'Misuse by Customer', type: 'FINAL_DISPOSITION' },
+      { name: 'Duplicate Complaint', type: 'FINAL_DISPOSITION' },
+      { name: 'Other', type: 'FINAL_DISPOSITION' },
     ];
 
     await MasterModel.insertMany(data);
