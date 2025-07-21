@@ -1,14 +1,18 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema, Model, Document } from 'mongoose';
+import paginate from './plugins/paginate';
+import { generateComplaintNumber } from '../utils/common';
 
 const ComplaintSchema: Schema = new Schema({
   submission_date: {
     type: Date,
-    required: true
+    default: Date.now
   },
   complaint_number: {
-    type: String,
+    type: Number,
     trim: true,
-    required: true
+    required: true,
+    unique: true,
+    default: generateComplaintNumber,
   },
   customer: {
     name: {
@@ -37,13 +41,10 @@ const ComplaintSchema: Schema = new Schema({
       trim: true,
       required: true
     },
-    unique_identifier: {
-      type: String,
-      trim: true
-    },
     serial_number: {
       type: String,
-      trim: true
+      trim: true,
+      required: true
     },
     purchase_date: {
       type: Date
@@ -78,7 +79,7 @@ const ComplaintSchema: Schema = new Schema({
       required: true
     },
     occurred_before: {
-      type: Boolean,
+      type: String,
       trim: true,
       required: true
     },
@@ -94,7 +95,7 @@ const ComplaintSchema: Schema = new Schema({
   },
   previous_contact: {
     reported_before: {
-      type: Boolean,
+      type: String,
       required: true
     },
     reference_number: {
@@ -111,7 +112,7 @@ const ComplaintSchema: Schema = new Schema({
   },
   customer_actions: {
     troubleshooting_done: {
-      type: Boolean
+      type: String
     },
     troubleshooting_description: {
       type: String,
@@ -127,7 +128,6 @@ const ComplaintSchema: Schema = new Schema({
     description: {
       type: String,
       trim: true,
-      required: true
     },
     config: {
       type: Schema.Types.Mixed,
@@ -152,6 +152,9 @@ const ComplaintSchema: Schema = new Schema({
       trim: true
     }
   ],
+  config: {
+    type: Schema.Types.Mixed
+  },
   created_on: {
     type: Date,
     default: Date.now
@@ -174,4 +177,5 @@ const ComplaintSchema: Schema = new Schema({
   }
 }, { timestamps: false });
 
+ComplaintSchema.plugin(paginate);
 export const ComplaintModel = mongoose.model('complaint', ComplaintSchema);
