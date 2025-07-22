@@ -28,14 +28,13 @@ export const handleAttachmentUpload = (req: Request, res: Response) => {
 export const getComplaintAttachment = (req: Request, res: Response) => {
   const { path: filePath } = req.query as { path: string };
 
-  // Basic security check: prevent directory traversal
-  if (filePath?.includes('..')) {
+  // Prevent directory traversal securely
+  const normalizedPath = path.normalize(filePath);
+  if (normalizedPath.includes('..')) {
     throw createError('INVALID_FILE_PATH');
   }
 
-  // Resolve the absolute file path
-  const absolutePath = path.join(process.cwd(), 'src', filePath);
-
+  const absolutePath = path.join(process.cwd(), normalizedPath);
   if (!fs.existsSync(absolutePath)) {
     throw createError('FILE_NOT_FOUND');
   }

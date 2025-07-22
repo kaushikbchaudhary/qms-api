@@ -50,7 +50,7 @@ const createFileUploader = (
 
 export const complaintAttachmentUpload = createFileUploader(
   'attachment',
-  path.join(__dirname, '../uploads/complaint-attachments'),
+  path.join(process.cwd(), 'uploads', 'complaint-attachments'),
   +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 5),
   [...IMAGE_MIME_TYPES, ...DOCUMENT_MIME_TYPES, ...VIDEO_MIME_TYPES]
 );
