@@ -1,7 +1,7 @@
-export const generateComplaintNumber = (): number => {
+export const generateComplaintNumber = (): string => {
   const timestampPart: string = Date.now().toString().slice(-6);
   const randomPart: number = Math.floor(1000 + Math.random() * 9000);
-  return parseInt(`${timestampPart}${randomPart}`);
+  return `${timestampPart}${randomPart}`;
 }
 
 export const escapeRegExp = (pattern: string) => {

@@ -8,9 +8,49 @@ const paginate = (schema: any) => {
     const skip = (page - 1) * limit;
     let filters: any = {}, globalFilter: any = [], fieldFilter: any = [];
 
-    if (data && data.global_value && data.global_filter && data.global_filter.length) {
-      (data.global_filter || []).forEach((item: any) => globalFilter.push({ [item]: { $regex: escapeRegExp(data.global_value), '$options': 'i' } }));
-    }
+    (data.global_filter || []).forEach((item: any) => {
+      const path = this.schema.path(item);
+      const fieldType = path?.instance;
+
+      switch (fieldType) {
+        case 'String':
+          globalFilter.push({
+            [item]: { $regex: escapeRegExp(data.global_value), '$options': 'i' }
+          });
+          break;
+
+        case 'Number':
+          const numValue = Number(data.global_value);
+          if (!isNaN(numValue)) {
+            globalFilter.push({ [item]: numValue });
+          }
+          break;
+
+        case 'Date':
+          const dateValue = new Date(data.global_value);
+
+          if (!isNaN(dateValue.getTime())) {
+            const start = new Date(Date.UTC(dateValue.getUTCFullYear(), dateValue.getUTCMonth(), dateValue.getUTCDate()));
+            const end = new Date(Date.UTC(dateValue.getUTCFullYear(), dateValue.getUTCMonth(), dateValue.getUTCDate() + 1));
+
+            globalFilter.push({
+              [item]: { $gte: start, $lt: end }
+            });
+          }
+          break;
+
+        case 'Boolean':
+          if (['true', 'false'].includes(data.global_value.toLowerCase())) {
+            globalFilter.push({
+              [item]: data.global_value.toLowerCase() === 'true'
+            });
+          }
+          break;
+
+        default:
+          break;
+      }
+    });
 
     if (data && data.filters && data.filters.length) {
       (data.filters || []).forEach((item: any) => fieldFilter.push({ [item.field]: queryFieldBuilder(item) }));

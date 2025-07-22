@@ -8,7 +8,7 @@ const ComplaintSchema: Schema = new Schema({
     default: Date.now
   },
   complaint_number: {
-    type: Number,
+    type: String,
     trim: true,
     required: true,
     unique: true,
