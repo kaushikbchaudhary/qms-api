@@ -1,1 +1,1 @@
-export * from './masterLookup';
+export * from './complainAttachment';

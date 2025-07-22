@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../utils/AppError';
+import { ErrorTypes } from '../constants/errors';
 
 export const errorHandler = (
   err: any,
@@ -11,6 +12,14 @@ export const errorHandler = (
   let code = err.code || 'INTERNAL_ERROR';
   let message = err.message || 'Internal Server Error';
   let errors: { field: string; message: string }[] | undefined = err?.errors ?? null;
+
+   // Handle Multer file size error first
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    const fileTooLarge = ErrorTypes.FILE_TOO_LARGE;
+    status = fileTooLarge.status;
+    code = fileTooLarge.code;
+    message = fileTooLarge.message;
+  }
 
   if (err instanceof AppError) {
     status = err.status;

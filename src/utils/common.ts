@@ -7,3 +7,7 @@ export const generateComplaintNumber = (): number => {
 export const escapeRegExp = (pattern: string) => {
   return (pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).trim();
 }
+
+export const getPublicFilePath = (folder: string, filename: string) => {
+  return `uploads/${folder}/${filename}`.replace(/\\/g, '/');
+}
