@@ -1,7 +1,8 @@
-import mongoose from 'mongoose';
+import mongoose, {Query} from 'mongoose';
 import mongooseLeanGetters from 'mongoose-lean-getters';
 import {role} from "../constants/common";
 import { encryptSync, decryptSync } from "../utils/cipher";
+import paginate from "./plugins/paginate";
 // import constVariable, { modelNames } from '../utils/const';
 // import { decrypt, encrypt } from '../utils/cipher';
 // import transactionController from '../controllers/transactionController';
@@ -52,7 +53,8 @@ export const userSchema = new mongoose.Schema(
             enum: [
                 role.super_admin,
                 role.support,
-                role.admin,
+                role.qa,
+                role.production
             ],
         },
         contact: {
@@ -101,13 +103,24 @@ export const userSchema = new mongoose.Schema(
         isVerified: {
             type: Boolean,
             default: false
-        }
+        },
+        active: {
+            type: Boolean,
+            default: true,
+            select: false,
+        },
     },
     options
 );
+
+userSchema.pre(/^find/, function (this: Query<any, any>, next) {
+    this.where({ active: { $ne: false } });
+    next();
+});
+
 userSchema.plugin(mongooseLeanId);
 userSchema.plugin(mongooseLeanGetters);
-
+userSchema.plugin(paginate);
 const User = mongoose.model('user', userSchema);
 // transactionController.create(User);
 export default User;

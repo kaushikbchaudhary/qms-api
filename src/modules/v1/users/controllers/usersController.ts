@@ -6,10 +6,11 @@ import { createError } from '../../../../utils/createError';
 import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
+import UserModal from "../../../../models/userModal";
 
 export const createUsers = async (req: Request, res: Response) => {
   const response = await userService.createUsers(req.body);
-  successResponse(res, "Complaint created successfully.", response);
+  successResponse(res, "User created successfully.", response);
 }
 
 export const listUsers = async (req: Request, res: Response) => {
@@ -17,6 +18,32 @@ export const listUsers = async (req: Request, res: Response) => {
   successResponse(res, "Complaint list fetched successfully.", response);
 }
 
+export const getUserById = async (req: Request, res: Response) => {
+    const userId = req.params.id;
+    if (!userId) throw createError("USER_ID_REQUIRED");
+
+    const response = await UserModal.findById(userId);
+    if (!response) throw createError("USER_NOT_FOUND");
+
+    successResponse(res, "User fetched successfully.", response);
+}
+
+export const updateUserById = async (req: Request, res: Response) => {
+    const userId = req.params.id;
+    if (!userId) throw createError("USER_ID_REQUIRED");
+
+    const response = await UserModal.findByIdAndUpdate({_id:userId}, req.body);
+    successResponse(res, "User updated successfully.", response);
+}
+
+export const deleteMe = async (req: any, res: Response) => {
+    const userId = req.params.id || req.user.id;
+     await UserModal.findByIdAndUpdate({id:userId}, {
+        active: false,
+        ...(req?.user?.id && { updatedBy: { id: req.user.id, name: `${req?.user?.firstName} ${req?.user?.lastName}` } }),
+    });
+    return res.status(204).end();
+}
 export const handleAttachmentUpload = (req: Request, res: Response) => {
   if (!req.file) throw createError("FILE_NOT_UPLOADED");
 

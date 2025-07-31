@@ -37,8 +37,7 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // Enable response compression
 app.use(compression());
-app.use(cookieParser()); // Add cookie parser middleware
-app.use(express.json());
+app.use(cookieParser());
 // Default route for the server
 app.get('/', (req: Request, res: Response) => {
   const mongoStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';

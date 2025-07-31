@@ -9,6 +9,11 @@ export const ErrorTypes = {
     code: 'NOT_FOUND',
     message: 'Resource not found.',
   },
+  USER_ID_REQUIRED:{
+    status: 400,
+    code: 'USER_ID_REQUIRED',
+    message: 'User ID is required.',
+  },
   UNAUTHORIZED: {
     status: 401,
     code: 'UNAUTHORIZED',

@@ -29,9 +29,9 @@ export const DOCUMENT_MIME_TYPES = [
 export enum role {
   'super_admin' = 'super-admin',
     'support' = 'support',
-    'user' = 'user',
+    'qa' = 'qa',
     'admin' = 'admin',
-    'guest' = 'guest',
+    'production' = 'production',
     'moderator' = 'moderator',
   'support_admin' = 'support-admin',
 }
