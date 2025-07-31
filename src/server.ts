@@ -13,6 +13,7 @@ import { initRedis, redisClient } from "./config/redisClient";
 import { connectToMongo } from "./config/mongoClient";
 import { successResponse } from "./utils/httpResponse";
 import { createError } from "./utils/createError";
+import config from "./utils/config";
 
 dotenv.config({ override: true, quiet: true });
 
@@ -24,7 +25,7 @@ app.use(helmet());
 
 // Enable cors
 app.use(cors({
-  origin: 'http://localhost:3000',
+  origin: config.app.allowOring,
   credentials: true,
 }));
 

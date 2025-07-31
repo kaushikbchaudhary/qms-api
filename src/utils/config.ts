@@ -43,7 +43,11 @@ const envSchema = z.object({
     // Application Configuration
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().default(3000),
-    API_PREFIX: z.string().default("/api/v1")
+    API_PREFIX: z.string().default("/api/v1"),
+    ALLOW_ORING: z
+        .string()
+        .optional()
+        .transform(val => val?.split(',').map(url => url.trim()) ?? [])
 });
 
 // Validate environment variables
@@ -116,7 +120,8 @@ const config = {
     app: {
         env: env.data.NODE_ENV,
         port: env.data.PORT,
-        apiPrefix: env.data.API_PREFIX
+        apiPrefix: env.data.API_PREFIX,
+        allowOring: env.data.ALLOW_ORING
     },
 
     // Secrets Management
