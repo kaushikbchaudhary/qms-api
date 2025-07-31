@@ -22,8 +22,7 @@ class AuthController {
             }
             // Determine OTP method
             const method = emailId ? 'email' : 'sms';
-            const otpDetail = await authService.generateOTP(user, method);
-            console.log('otpDetail:',otpDetail)
+            await authService.generateOTP(user, method);
             successResponse(res, `OTP sent to your ${method === 'email' ? 'email' : 'phone'}`);
     }
 

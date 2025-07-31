@@ -17,13 +17,10 @@ export let secretManagerClass: SecretManagerClass | null = null;
 
 export const getAndSetSecretsToRedis = async (): Promise<void> => {
   const encryptionKey = await getSecretMangerValueFromRedis(SecretManagerValues.ENCRYPTION_KEY);
-  console.log('encryptionKey:', encryptionKey);
-
   if (!encryptionKey) {
     await _setSecretManagerValuesIntoRedis();
   } else {
     const iv = await getSecretMangerValueFromRedis(SecretManagerValues.IV_STRING);
-    console.log('iv:', iv);
     secretManagerClass = new SecretManagerClass(encryptionKey, iv || '');
     console.log('Secrets already exist in Redis.');
   }

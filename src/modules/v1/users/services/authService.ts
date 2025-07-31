@@ -6,7 +6,6 @@ import User from "../../../../models/userModal";
 import config from '../../../../utils/config';
 import sgMail from '@sendgrid/mail';
 import {createError} from "../../../../utils/createError";
-console.log('config.email.sgMail', config.email.sgMail);
 sgMail.setApiKey(config.email.sgMail.apiKey!);
 
 // Initialize Twilio client

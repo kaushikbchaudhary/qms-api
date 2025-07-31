@@ -84,16 +84,10 @@ const algorithm = 'aes-256-cbc';
 
 export const encrypt = (text: any) => {
     if (!text) return text;
-    console.log('secretManagerClass>>>',secretManagerClass)
-
     text = text.toString();
-
-
-
     let iv = Buffer.from(secretManagerClass!.IV_STRING);
     let cipher = crypto.createCipheriv(algorithm, Buffer.from(secretManagerClass!.ENCRYPTION_KEY), iv);
     let encrypted = cipher.update(text);
-
     encrypted = Buffer.concat([encrypted, cipher.final()]);
     return iv.toString('hex') + ':' + encrypted.toString('hex');
 };

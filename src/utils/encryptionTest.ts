@@ -12,11 +12,9 @@ const testValues = [
     'kaushikchaudhary730@gmail.com'
 ];
 
-console.log('Testing encryption/decryption:');
 (async () => {
     const secrets = await ensureSecrets();
     const encrypted = await encrypt(testValues[0]);
-    console.log('_________________')
     console.log(encrypted);
     for (const value of testValues) {
         try {

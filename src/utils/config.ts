@@ -72,7 +72,7 @@ const config = {
             name: "jwt",
             maxAge: env.data.JWT_EXPIRES_IN ,
             httpOnly: true,
-            secure: env.data.NODE_ENV === "production",
+            secure: env.data.NODE_ENV === "development",
             sameSite: "lax" as const,
             domain: env.data.NODE_ENV === "development" ? 'localhost' : env.data.COOKIE_DOMAIN
         }
