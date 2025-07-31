@@ -25,3 +25,13 @@ export const DOCUMENT_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
   'text/plain', // .txt
 ]
+
+export enum role {
+  'super_admin' = 'super-admin',
+    'support' = 'support',
+    'user' = 'user',
+    'admin' = 'admin',
+    'guest' = 'guest',
+    'moderator' = 'moderator',
+  'support_admin' = 'support-admin',
+}

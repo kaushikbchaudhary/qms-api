@@ -1,6 +1,7 @@
 import { SecretManagerServiceClient } from '@google-cloud/secret-manager';
 import { SecretManagerClass } from '../utils/SecretManagerClass';
-import { redisClient } from './redisClient';
+import {initRedis, redisClient} from './redisClient';
+import {connectToMongo} from "./mongoClient";
 
 const googleCloudClient = new SecretManagerServiceClient();
 
@@ -16,11 +17,13 @@ export let secretManagerClass: SecretManagerClass | null = null;
 
 export const getAndSetSecretsToRedis = async (): Promise<void> => {
   const encryptionKey = await getSecretMangerValueFromRedis(SecretManagerValues.ENCRYPTION_KEY);
+  console.log('encryptionKey:', encryptionKey);
 
   if (!encryptionKey) {
     await _setSecretManagerValuesIntoRedis();
   } else {
     const iv = await getSecretMangerValueFromRedis(SecretManagerValues.IV_STRING);
+    console.log('iv:', iv);
     secretManagerClass = new SecretManagerClass(encryptionKey, iv || '');
     console.log('Secrets already exist in Redis.');
   }
@@ -62,3 +65,22 @@ export const getSecretMangerValueFromRedis = async (key: string): Promise<string
   }
   return null;
 }
+
+
+export const ensureSecrets = async () => {
+  if (!secretManagerClass) {
+    await initRedis();  // Redis connection
+    await getAndSetSecretsToRedis();  // Load secrets into Redis
+    // await connectToMongo();  // MongoDB connection
+    await getAndSetSecretsToRedis();
+  }
+
+  if (!secretManagerClass) {
+    throw new Error('Failed to initialize secret manager');
+  }
+
+  return {
+    encKey: secretManagerClass.ENCRYPTION_KEY,
+    iv: secretManagerClass.IV_STRING,
+  };
+};

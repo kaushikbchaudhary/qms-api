@@ -1,0 +1,27 @@
+import { Router } from 'express';
+import * as usersController from '../controllers/usersController';
+import { complaintAttachmentUpload } from '../../../../helpers/uploadFile';
+import { validateRequest } from "../../../../middleware/validateRequest";
+import {RequestOTPBody} from "../validators/auth";
+import {authenticate} from "../../../../middleware/auth";
+import {CreateUserBody} from "../validators/userSchema";
+// import { complaintAttachment } from '../validators';
+
+const router = Router();
+
+router.post('/',
+    validateRequest({
+        body: CreateUserBody
+    }),
+    authenticate,
+    usersController.createUsers);
+router.post('/list', usersController.listUsers);
+
+// router.post('/', complaintController.createComplaint);
+// router.post('/list', complaintController.listComplaint);
+// router.post('/complaint-attachment', complaintAttachmentUpload, complaintController.handleAttachmentUpload);
+
+// router.get('/complaint-attachment', validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
+
+
+export default router;

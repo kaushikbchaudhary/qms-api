@@ -1,7 +1,9 @@
 import express from 'express';
 import masterRouter from '../../modules/v1/master/routers/masterRouter';
 import complaintRouter from '../../modules/v1/complaint/routers/complaintRouter';
+import usersRouter from "../../modules/v1/users/routers/usersRouter";
 import { successResponse } from '../../utils/httpResponse';
+import authRouter from "../../modules/v1/users/routers/authRouter";
 
 export default () => {
   const api = express.Router();
@@ -9,6 +11,8 @@ export default () => {
   // Mount routes
   api.use('/master', masterRouter);
   api.use('/complaint', complaintRouter);
+  api.use('/users', usersRouter);
+  api.use('/auth', authRouter);
 
   api.get('/', (req, res) => {
     successResponse(res, 'Welcome to QMS API v1.', {

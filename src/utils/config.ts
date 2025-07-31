@@ -1,0 +1,137 @@
+import { z } from 'zod';
+import dotenv from 'dotenv';
+
+// Initialize environment variables
+dotenv.config( { override: true , debug: true });
+
+// Schema for environment variable validation
+const envSchema = z.object({
+    // MongoDB Configuration
+    MONGO_URI: z.string().min(1, "MongoDB URI is required"),
+
+    // JWT Configuration
+    JWT_SECRET: z.string().min(32, "JWT secret must be at least 32 characters"),
+    JWT_EXPIRES_IN: z.string().default("1d"),
+    COOKIE_DOMAIN: z.string(),
+
+    // OTP Configuration
+    OTP_EXPIRES_MINUTES: z.coerce.number().default(10),
+    OTP_LENGTH: z.coerce.number().default(6),
+
+    // Twilio Configuration (for SMS OTP)
+    TWILIO_SID: z.string().optional(),
+    TWILIO_AUTH_TOKEN: z.string().optional(),
+    TWILIO_PHONE_NUMBER: z.string().optional(),
+
+    // Email Configuration (for Email OTP)
+    EMAIL_HOST: z.string().optional(),
+    EMAIL_PORT: z.coerce.number().optional(),
+    EMAIL_USER: z.string().optional(),
+    EMAIL_PASSWORD: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
+
+    // Google Cloud Secret Manager (for encryption)
+    GOOGLE_PROJECT_ID: z.string().optional(),
+    GOOGLE_SECRET_MANAGER_NAME: z.string().optional(),
+    GOOGLE_SECRET_MANAGER_VERSION: z.string().optional(),
+
+    // Redis Configuration
+    REDIS_HOST: z.string().default("localhost"),
+    REDIS_PORT: z.coerce.number().default(6379),
+    REDIS_PASSWORD: z.string().optional(),
+
+    // Application Configuration
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    PORT: z.coerce.number().default(3000),
+    API_PREFIX: z.string().default("/api/v1")
+});
+
+// Validate environment variables
+const env = envSchema.safeParse(process.env);
+
+if (!env.success) {
+    console.error("Invalid environment variables:", env.error.flatten().fieldErrors);
+    throw new Error("Invalid environment variables");
+}
+
+// Application configuration
+const config = {
+    // Database
+    db: {
+        uri: env.data.MONGO_URI,
+        options: {
+            autoIndex: env.data.NODE_ENV === "development"
+        }
+    },
+
+    // Authentication
+    jwt: {
+        secret: env.data.JWT_SECRET,
+        expiresIn: env.data.JWT_EXPIRES_IN,
+        cookie: {
+            name: "jwt",
+            maxAge: env.data.JWT_EXPIRES_IN ,
+            httpOnly: true,
+            secure: env.data.NODE_ENV === "production",
+            sameSite: "lax" as const,
+            domain: env.data.NODE_ENV === "development" ? 'localhost' : env.data.COOKIE_DOMAIN
+        }
+    },
+
+    // OTP
+    otp: {
+        length: env.data.OTP_LENGTH,
+        expiresMinutes: env.data.OTP_EXPIRES_MINUTES,
+        charset: "0123456789" // Numeric OTPs
+    },
+
+    // SMS (Twilio)
+    sms: {
+        provider: "twilio",
+        twilio: {
+            sid: env.data.TWILIO_SID,
+            authToken: env.data.TWILIO_AUTH_TOKEN,
+            phoneNumber: env.data.TWILIO_PHONE_NUMBER
+        }
+    },
+
+    // Email
+    email: {
+        provider: "sgMail",
+        sgMail: {
+            apiKey: process.env.SENDGRID_API_KEY,
+            from:  process.env.FROM_EMAIL,
+            templateId: process.env.SENDGRID_TEMPLATE_ID_EMAIL_LOGIN_OTP
+        }
+    },
+
+    // Redis
+    redis: {
+        host: env.data.REDIS_HOST,
+        port: env.data.REDIS_PORT,
+        password: env.data.REDIS_PASSWORD
+    },
+
+    // App
+    app: {
+        env: env.data.NODE_ENV,
+        port: env.data.PORT,
+        apiPrefix: env.data.API_PREFIX
+    },
+
+    // Secrets Management
+    secrets: {
+        provider: env.data.GOOGLE_PROJECT_ID ? "google" : "local",
+        google: {
+            projectId: env.data.GOOGLE_PROJECT_ID,
+            secretName: env.data.GOOGLE_SECRET_MANAGER_NAME,
+            version: env.data.GOOGLE_SECRET_MANAGER_VERSION
+        }
+    }
+};
+
+// Export types
+export type Config = typeof config;
+export type EnvSchema = z.infer<typeof envSchema>;
+
+export default config;

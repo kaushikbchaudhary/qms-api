@@ -48,7 +48,27 @@ export const ErrorTypes = {
     status: 400,
     code: 'INVALID_FILE_PATH',
     message: 'Invalid file path.'
-  }
+  },
+  USER_NOT_FOUND: {
+    status: 404,
+    code: 'USER_NOT_FOUND',
+    message: 'User not found.'
+  },
+  EMAIL_SEND_FAILED: {
+    status: 500,
+    code: 'EMAIL_SEND_FAILED',
+    message: 'Email send failed.',
+  },
+  IDENTIFIER_OTP_NOT_PROVIDED: {
+    status: 400,
+    code: 'IDENTIFIER_OTP_NOT_PROVIDED',
+    message: 'Please provide identifier and OTP.',
+  },
+  INVALID_OTP_EXPIRED: {
+    status: 400,
+    code: 'INVALID_OTP_EXPIRED',
+    message: 'Invalid or expired OTP.'
+  },
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;
