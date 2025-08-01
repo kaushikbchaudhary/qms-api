@@ -3,10 +3,6 @@ import mongooseLeanGetters from 'mongoose-lean-getters';
 import {role} from "../constants/common";
 import { encryptSync, decryptSync } from "../utils/cipher";
 import paginate from "./plugins/paginate";
-// import constVariable, { modelNames } from '../utils/const';
-// import { decrypt, encrypt } from '../utils/cipher';
-// import transactionController from '../controllers/transactionController';
-// const i18n = require('../i18n/i18n.config');
 const mongooseLeanId = require('mongoose-lean-id');
 
 const options = {

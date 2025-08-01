@@ -17,10 +17,12 @@ export let secretManagerClass: SecretManagerClass | null = null;
 
 export const getAndSetSecretsToRedis = async (): Promise<void> => {
   const encryptionKey = await getSecretMangerValueFromRedis(SecretManagerValues.ENCRYPTION_KEY);
+  console.log('encryptionKey>>>', encryptionKey);
   if (!encryptionKey) {
     await _setSecretManagerValuesIntoRedis();
   } else {
     const iv = await getSecretMangerValueFromRedis(SecretManagerValues.IV_STRING);
+    console.log('iv_________', iv);
     secretManagerClass = new SecretManagerClass(encryptionKey, iv || '');
     console.log('Secrets already exist in Redis.');
   }
@@ -33,9 +35,12 @@ const _setSecretManagerValuesIntoRedis = async (): Promise<void> => {
     });
 
     const secretValues = JSON.parse(version.payload?.data?.toString() || '{}');
+    console.log('secretValues', secretValues);
 
     const encKey = secretValues[SecretManagerValues.ENCRYPTION_KEY];
+    console.log('encKey', encKey);
     const ivKey = secretValues[SecretManagerValues.IV_STRING];
+    console.log('ivKey', ivKey);
 
     if (!encKey || !ivKey) {
       throw new Error('Required ENCRYPTION_KEY or IV_STRING missing in secrets.');

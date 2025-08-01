@@ -90,8 +90,8 @@ process.on('SIGTERM', shutdown);
 // Startup
 const startServer = async () => {
   try {
-    await initRedis();  // Redis connection
-    await getAndSetSecretsToRedis();  // Load secrets into Redis
+    // await initRedis();  // Redis connection
+    // await getAndSetSecretsToRedis();  // Load secrets into Redis
     await connectToMongo();  // MongoDB connection
 
     // Specify the port number for the server

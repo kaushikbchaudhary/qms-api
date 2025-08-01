@@ -9,6 +9,10 @@ const envSchema = z.object({
     // MongoDB Configuration
     MONGO_URI: z.string().min(1, "MongoDB URI is required"),
 
+    // Encryption Configuration
+    ENCRYPTION_KEY: z.string().min(16, "ENCRYPTION_KEY must be at least 16 characters"),
+    IV_STRING: z.string().min(12, "IV_STRING must be at least 12 characters"),
+
     // JWT Configuration
     JWT_SECRET: z.string().min(32, "JWT secret must be at least 32 characters"),
     JWT_EXPIRES_IN: z.string().default("1d"),
@@ -131,6 +135,10 @@ const config = {
             projectId: env.data.GOOGLE_PROJECT_ID,
             secretName: env.data.GOOGLE_SECRET_MANAGER_NAME,
             version: env.data.GOOGLE_SECRET_MANAGER_VERSION
+        },
+        encryption:{
+            key: process.env.ENCRYPTION_KEY || '',
+            iv: process.env.IV_STRING || ''
         }
     }
 };
