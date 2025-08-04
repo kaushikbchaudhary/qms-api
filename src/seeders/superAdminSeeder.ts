@@ -9,7 +9,7 @@ import {ensureSecrets} from "../config/secretManager"; // Assuming you have this
 const mongo_url = 'mongodb://admin:HopsSlk2023@191.169.1.10:27017/oom-qms?authSource=admin&retryWrites=true&w=majority' ;
 const createSuperAdmin = async () => {
     try {
-        const secrets = await ensureSecrets();
+        // const secrets = await ensureSecrets();
 
         if (!mongo_url) {
             throw new Error('MONGO_URI is not defined in environment variables');

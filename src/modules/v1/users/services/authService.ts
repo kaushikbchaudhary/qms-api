@@ -14,7 +14,7 @@ const twilioClient = twilio(config.sms.twilio.sid, config.sms.twilio.authToken);
 class AuthService {
     async generateOTP(user: any, method: 'sms' | 'email') {
         // Generate 6-digit OTP
-        const otp = config.app.env === 'development' ? '123456' : crypto.randomInt(100000, 999999).toString();
+        const otp = config.app.env === 'development' || config.app.env === 'test' ? '123456' : crypto.randomInt(100000, 999999).toString();
         const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
         user.otp = otp;
@@ -48,7 +48,7 @@ class AuthService {
             dynamic_template_data: { otp }
         }
         try{
-            if (config.app.env !== 'development') {
+            if (config.app.env !== 'development' && config.app.env !== 'test') {
                 await sgMail.send(msg);
             }
         } catch (err: any) {
