@@ -19,6 +19,16 @@ export const ErrorTypes = {
     code: 'UNAUTHORIZED',
     message: 'Unauthorized access.',
   },
+  INVALID_STATUS_TRANSITION:{
+    status: 403,
+    code: 'INVALID_STATUS_TRANSITION',
+    message: 'Invalid status transition for your role.',
+  },
+  ACCESS_DENIED_TO_INVESTIGATION_SECTION:{
+    status: 403,
+    code: 'ACCESS_DENIED_TO_INVESTIGATION_SECTION',
+    message: 'Access denied to investigation section.',
+  },
   INTERNAL_ERROR: {
     status: 500,
     code: 'INTERNAL_ERROR',
@@ -74,6 +84,16 @@ export const ErrorTypes = {
     code: 'INVALID_OTP_EXPIRED',
     message: 'Invalid or expired OTP.'
   },
+  COMPLAINT_NOT_FOUND:{
+    status: 404,
+    code: 'COMPLAINT_NOT_FOUND',
+    message: 'Complaint not found.'
+  },
+  COMPLAINT_ID_REQUIRED:{
+    status: 400,
+    code: 'COMPLAINT_ID_REQUIRED',
+    message: 'Complaint ID is required.'
+  }
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;

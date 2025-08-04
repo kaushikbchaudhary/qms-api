@@ -7,10 +7,27 @@ import {authenticate} from "../../../../middleware/auth";
 
 const router = Router();
 
+// create complaint
 router.post('/',authenticate, complaintController.createComplaint);
 router.post('/list',authenticate ,complaintController.listComplaint);
 router.post('/complaint-attachment',authenticate ,complaintAttachmentUpload, complaintController.handleAttachmentUpload);
 router.get('/complaint-attachment',authenticate ,validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
+// Get complaint by ID (with role-based filtering)
+router.get('/:id', authenticate, complaintController.getComplaint);
+
+// Update complaint status
+router.put('/:id/status', authenticate, complaintController.StatusUpdateComplaint);
+
+// Update investigation section
+router.put('/:id/investigation', authenticate, complaintController.updateInvestigationSection);
+
+router.put('/:id/risk-management', authenticate, complaintController.updateRiskManagementSection);
+
+router.put('/:id/customer-communication', authenticate, complaintController.updateCustomerCommunicationSection);
+
+router.put('/:id/closure', authenticate, complaintController.updateClosureSection);
+
+router.put('/:id/received-info', authenticate, complaintController.updateReceivedInfoSection);
 
 export default router;

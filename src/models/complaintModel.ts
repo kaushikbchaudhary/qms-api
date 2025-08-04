@@ -1,6 +1,7 @@
 import mongoose, { Schema, Model, Document } from 'mongoose';
 import paginate from './plugins/paginate';
 import { generateComplaintNumber } from '../utils/common';
+import {ComplaintStatus} from "../constants/common";
 
 const ComplaintSchema: Schema = new Schema({
   submission_date: {
@@ -174,6 +175,94 @@ const ComplaintSchema: Schema = new Schema({
   },
   archived_by: {
     type: Schema.Types.Mixed
+  },
+  // New workflow fields
+  status: {
+    type: String,
+    enum: [ComplaintStatus.SUBMITTED, ComplaintStatus.UNDER_INVESTIGATION, ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED, ComplaintStatus.CLOSED],
+    default: 'SUBMITTED'
+  },
+  status_history: [{
+    status: String,
+    changed_by: { type: Schema.Types.ObjectId, ref: 'user' },
+    changed_at: { type: Date, default: Date.now },
+    comments: String
+  }],
+
+  // Received Info
+  received_info: {
+    receiver_name: { type: String, trim: true },
+    receiver_role: { type: String, trim: true },
+    received_date: { type: Date }
+  },
+
+  // Investigation
+  investigation: {
+    investigation_date: { type: Date },
+    investigating_officers: [{
+      sr_no: Number,
+      name: String,
+      designation: String,
+      signature: String // Consider storing signature as a reference to a file
+    }],
+    root_cause: {
+      identified: {
+        type: String,
+        enum: ['Device Failure', 'Manufacturing Issue', 'Labeling/IFU',
+          'Customer Misuse', 'No Fault Found', 'Other']
+      },
+      description: String
+    },
+    corrective_action: String,
+    capa: {
+      initiated: { type: Boolean, default: false },
+      number: String,
+      details: String
+    },
+    action_taken: String,
+    completion_details: {
+      name: String,
+      signature: String,
+      date: Date
+    }
+  },
+
+  // Customer Communication
+  customer_communication: {
+    response_date: Date,
+    mode: {
+      type: String,
+      enum: ['Email', 'Call', 'Letter', 'Other']
+    },
+    summary: String,
+    attachments: [String] // References to communication documents
+  },
+
+  // Risk Management
+  risk_management: {
+    update_required: { type: Boolean, default: false },
+    details: String
+  },
+
+  // Complaint Closure
+  closure: {
+    final_disposition: {
+      type: String,
+      enum: ['Confirmed Device Defect', 'No Fault Found',
+        'Customer Misuse', 'Duplicate', 'Other']
+    },
+    reviewed_by: [{
+      sr_no: Number,
+      name: String,
+      designation: String,
+      signature: String
+    }],
+    approved_by: {
+      qa_head_name: String,
+      signature: String,
+      date: Date
+    },
+    closure_comments: String
   }
 }, { timestamps: false });
 

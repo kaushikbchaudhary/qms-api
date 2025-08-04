@@ -30,8 +30,17 @@ export enum role {
   'super_admin' = 'super-admin',
     'support' = 'support',
     'qa' = 'qa',
-    'admin' = 'admin',
     'production' = 'production',
-    'moderator' = 'moderator',
-  'support_admin' = 'support-admin',
 }
+export type Role = typeof role
+export type RoleType = "super-admin" | "support" | "qa" | "production";
+
+export enum ComplaintStatus {
+  SUBMITTED = 'SUBMITTED',
+  UNDER_INVESTIGATION = 'UNDER_INVESTIGATION',
+  RESOLVED = 'RESOLVED',
+  REJECTED = 'REJECTED',
+  CLOSED = 'CLOSED',
+}
+
+export type ComplaintStatusType = "SUBMITTED" | "UNDER_INVESTIGATION" | "RESOLVED" | "REJECTED" | "CLOSED";

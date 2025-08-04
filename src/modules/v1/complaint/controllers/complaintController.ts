@@ -5,6 +5,8 @@ import { createError } from '../../../../utils/createError';
 import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
+import {ComplaintModel} from "../../../../models/complaintModel";
+import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
 
 export const createComplaint = async (req: Request, res: Response) => {
   const response = await complaintService.createComplaint(req.body);
@@ -40,4 +42,142 @@ export const getComplaintAttachment = (req: Request, res: Response) => {
   }
 
   res.sendFile(absolutePath);
+}
+
+export const getComplaint = async (req: any, res: Response) => {
+  const { id } = req.params;
+  if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+  const complaint = await ComplaintModel.findById(id);
+  if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+  const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
+  successResponse(res, "Complaint fetched successfully.", filteredComplaint);
+}
+
+export const StatusUpdateComplaint = async (req: any, res: Response) => {
+    const { id } = req.params;
+    const { newStatus, comments } = req.body;
+
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+    const complaint:any = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+    // Validate transition
+    if (!isValidTransition(req.user.role[0], complaint.status, newStatus)) {
+        throw createError("INVALID_STATUS_TRANSITION");
+    }
+
+    // Update status and add to history
+    complaint.status = newStatus;
+    complaint.status_history.push({
+        status: newStatus,
+        changed_by: req.user._id,
+        comments
+    });
+
+    await complaint.save();
+    successResponse(res, "Complaint status updated successfully.", complaint);
+}
+
+export const updateInvestigationSection = async (req: any, res: Response) => {
+
+    if (!hasFieldAccess(req.user.role[0], 'investigation')) {
+        // return res.status(403).json({ error: 'Access denied to investigation section' });
+        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+    }
+
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (complaint.investigation) {
+        complaint.investigation = { ...complaint.investigation, ...req.body };
+        await complaint.save();
+        successResponse(res, "Investigation section updated successfully.", complaint);
+    } else {
+        console.log('complaint.investigation', complaint.investigation);
+        throw createError("INTERNAL_ERROR");
+    }
+}
+
+export const updateRiskManagementSection = async (req: any, res: Response) => {
+
+    if (!hasFieldAccess(req.user.role[0], 'risk_management')) {
+        // return res.status(403).json({ error: 'Access denied to risk management section' });
+        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+    }
+
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+    if (complaint.risk_management) {
+        complaint.risk_management = { ...complaint.risk_management, ...req.body };
+        await complaint.save();
+        successResponse(res, "Risk management section updated successfully.", complaint);
+    } else {
+        throw createError("INTERNAL_ERROR");
+    }
+}
+
+export const updateCustomerCommunicationSection = async (req: any, res: Response) => {
+
+    if (!hasFieldAccess(req.user.role[0], 'customer_communication')) {
+        // return res.status(403).json({ error: 'Access denied to customer communication section' });
+        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+    }
+
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+    if (complaint.customer_communication) {
+        complaint.customer_communication = { ...complaint.customer_communication, ...req.body };
+        await complaint.save();
+        successResponse(res, "Customer communication section updated successfully.", complaint);
+    } else {
+        throw createError("INTERNAL_ERROR");
+    }
+}
+
+export const updateClosureSection = async (req: any, res: Response) => {
+    if (!hasFieldAccess(req.user.role[0], 'closure')) {
+        // return res.status(403).json({ error: 'Access denied to closure section' });
+        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+    }
+
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+    if (complaint.closure) {
+        complaint.closure = { ...complaint.closure, ...req.body };
+        await complaint.save();
+        successResponse(res, "Closure section updated successfully.", complaint);
+    } else {
+        throw createError("INTERNAL_ERROR");
+    }
+}
+
+export const updateReceivedInfoSection = async (req: any, res: Response) => {
+    if (!hasFieldAccess(req.user.role[0], 'received_info')) {
+        // return res.status(403).json({ error: 'Access denied to received info section' });
+        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+    }
+
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+    if (complaint.received_info) {
+        complaint.received_info = { ...complaint.received_info, ...req.body };
+        await complaint.save();
+        successResponse(res, "Received info section updated successfully.", complaint);
+    } else {
+        throw createError("INTERNAL_ERROR");
+    }
 }
