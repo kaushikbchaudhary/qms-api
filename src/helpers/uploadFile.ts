@@ -54,3 +54,10 @@ export const complaintAttachmentUpload = createFileUploader(
   +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
   [...IMAGE_MIME_TYPES, ...DOCUMENT_MIME_TYPES, ...VIDEO_MIME_TYPES]
 );
+
+export const investigatorSignatureUpload = createFileUploader(
+    'signature',
+    path.join(process.cwd(), 'uploads', 'investigator-signatures'),
+    +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
+    [...IMAGE_MIME_TYPES, ]
+);

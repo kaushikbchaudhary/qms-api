@@ -27,6 +27,15 @@ export const handleAttachmentUpload = (req: Request, res: Response) => {
   });
 }
 
+export const handleSignatureUpload = (req: Request, res: Response) => {
+    if (!req.file) throw createError("FILE_NOT_UPLOADED");
+
+    successResponse(res, "Signature uploaded successfully.", {
+        filename: req.file.filename,
+        path: getPublicFilePath('investigator-signatures', req.file.filename)
+    });
+}
+
 export const getComplaintAttachment = (req: Request, res: Response) => {
   const { path: filePath } = req.query as { path: string };
 

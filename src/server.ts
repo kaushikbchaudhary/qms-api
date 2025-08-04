@@ -14,6 +14,9 @@ import { connectToMongo } from "./config/mongoClient";
 import { successResponse } from "./utils/httpResponse";
 import { createError } from "./utils/createError";
 import config from "./utils/config";
+import fs from "fs";
+import * as https from "node:https";
+import path from "path";
 
 dotenv.config({ override: true, quiet: true });
 
@@ -95,12 +98,28 @@ const startServer = async () => {
     await connectToMongo();  // MongoDB connection
 
     // Specify the port number for the server
-    const port: number = Number(process?.env?.PORT || 7002);
+    const port: number = Number(config.app.port || 7002);
 
     // Start the server and listen on the specified port
-    app.listen(port, () => {
-      console.log(`Server is running on http://localhost:${port}`);
-    });
+    config.app.env === 'development' && console.log(`Server running in ${config.app.env} mode`);
+    // console.log(`Starting server on port ${port}...`,fs.readFileSync(path.join(__dirname, '../key.pem')).toString().length > 0 ? '🔐' : '🔓');
+    if(config.app.env === 'development') {
+      app.listen(port, () => {
+        console.log(`Server is running on http://localhost:${port}`);
+      });
+    }else{
+      const keyPem = path.join(__dirname, '../../qms-web/key.pem');
+      const certPem = path.join(__dirname, '../../qms-web/cert.pem');
+
+      const sslOptions = {
+        key: fs.readFileSync(keyPem),
+        cert: fs.readFileSync(certPem),
+      };
+
+      https.createServer(sslOptions, app).listen(port, '0.0.0.0', () => {
+        console.log(`🔐 Server is running on https://0.0.0.0:${port}`);
+      });
+    }
   } catch (err: any) {
     console.error("Startup failed:", err.message);
     process.exit(1);
