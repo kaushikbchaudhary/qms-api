@@ -77,7 +77,7 @@ const config = {
         secret: env.data.JWT_SECRET,
         expiresIn: env.data.JWT_EXPIRES_IN,
         cookie: {
-            name: "jwt",
+            name: "jwt_qms",
             maxAge: env.data.JWT_EXPIRES_IN ,
             httpOnly: true,
             secure: env.data.NODE_ENV === "development",

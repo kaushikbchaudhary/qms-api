@@ -8,8 +8,7 @@ import cookieParser from 'cookie-parser';
 
 import apiV1 from './apis/v1';
 import { errorHandler } from "./middleware/errorHandler";
-import { getAndSetSecretsToRedis } from "./config/secretManager";
-import { initRedis, redisClient } from "./config/redisClient";
+import { redisClient } from "./config/redisClient";
 import { connectToMongo } from "./config/mongoClient";
 import { successResponse } from "./utils/httpResponse";
 import { createError } from "./utils/createError";
@@ -111,9 +110,15 @@ const startServer = async () => {
       const keyPem = path.join(__dirname, '../../qms-web/key.pem');
       const certPem = path.join(__dirname, '../../qms-web/cert.pem');
 
+      // const sslOptions = {
+      //   key: fs.readFileSync(keyPem),
+      //   cert: fs.readFileSync(certPem),
+      // };
+      const sslDir = path.join(__dirname, '../../ssl');
       const sslOptions = {
-        key: fs.readFileSync(keyPem),
-        cert: fs.readFileSync(certPem),
+        key: fs.readFileSync(path.join(sslDir, 'server-key.pem')),
+        cert: fs.readFileSync(path.join(sslDir, 'server-cert.pem')),
+        ca: fs.readFileSync(path.join(sslDir, 'ca.pem'))
       };
 
       https.createServer(sslOptions, app).listen(port, '0.0.0.0', () => {
