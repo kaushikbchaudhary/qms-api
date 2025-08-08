@@ -93,6 +93,11 @@ export const ErrorTypes = {
     status: 400,
     code: 'COMPLAINT_ID_REQUIRED',
     message: 'Complaint ID is required.'
+  },
+  RECEIVED_INFO_ALREADY_EXISTS:{
+    status: 409,
+    code: 'RECEIVED_INFO_ALREADY_EXISTS',
+    message: 'Received information already exists for this complaint.'
   }
 } as const;
 

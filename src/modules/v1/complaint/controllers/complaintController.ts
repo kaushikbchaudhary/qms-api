@@ -7,9 +7,18 @@ import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
 import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
+import {ComplaintStatus} from "../../../../constants/common";
+import {updateComplaintStatus} from "../services/complaintService";
 
-export const createComplaint = async (req: Request, res: Response) => {
-  const response = await complaintService.createComplaint(req.body);
+export const createComplaint = async (req: any, res: Response) => {
+  const response:any = await complaintService.createComplaint(req.body);
+    // Update status to under_investigation
+    await updateComplaintStatus({
+        id: response?._id || response.id,
+        newStatus: ComplaintStatus.UNDER_INVESTIGATION,
+        comments: "Received info completed, moving to investigation stage",
+        user: req.user
+    });
   successResponse(res, "Complaint created successfully.", response);
 }
 
@@ -36,6 +45,24 @@ export const handleSignatureUpload = (req: Request, res: Response) => {
     });
 }
 
+export const deleteFile = (req: Request, res: Response) => {
+    const { path: filePath } = req.query as { path: string };
+
+    // Prevent directory traversal securely
+    const normalizedPath = path.normalize(filePath);
+    if (normalizedPath.includes('..')) {
+        throw createError('INVALID_FILE_PATH');
+    }
+
+    const absolutePath = path.join(process.cwd(), normalizedPath);
+    if (!fs.existsSync(absolutePath)) {
+        throw createError('FILE_NOT_FOUND');
+    }
+
+    fs.unlinkSync(absolutePath);
+    successResponse(res, "File deleted successfully.");
+}
+
 export const getComplaintAttachment = (req: Request, res: Response) => {
   const { path: filePath } = req.query as { path: string };
 
@@ -55,6 +82,7 @@ export const getComplaintAttachment = (req: Request, res: Response) => {
 
 export const getComplaint = async (req: any, res: Response) => {
   const { id } = req.params;
+  console.log('getComplaint id', id);
   if (!id) throw createError("COMPLAINT_ID_REQUIRED");
   const complaint = await ComplaintModel.findById(id);
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
@@ -62,29 +90,46 @@ export const getComplaint = async (req: any, res: Response) => {
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
 }
 
+// export const StatusUpdateComplaint = async (req: any, res: Response) => {
+//     const { id } = req.params;
+//     const { newStatus, comments } = req.body;
+//
+//     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+//     const complaint:any = await ComplaintModel.findById(id);
+//     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+//     // Validate transition
+//     if (!isValidTransition(req.user.role[0], complaint.status, newStatus)) {
+//         throw createError("INVALID_STATUS_TRANSITION");
+//     }
+//
+//     // Update status and add to history
+//     complaint.status = newStatus;
+//
+//     complaint.status_history.push({
+//         status: newStatus,
+//         changed_by: req.user._id,
+//         comments
+//     });
+//
+//     await complaint.save();
+//     successResponse(res, "Complaint status updated successfully.", complaint);
+// }
 export const StatusUpdateComplaint = async (req: any, res: Response) => {
+    console.log('StatusUpdateComplaint req.body', req.body);
     const { id } = req.params;
     const { newStatus, comments } = req.body;
 
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
-    const complaint:any = await ComplaintModel.findById(id);
-    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-    // Validate transition
-    if (!isValidTransition(req.user.role[0], complaint.status, newStatus)) {
-        throw createError("INVALID_STATUS_TRANSITION");
-    }
 
-    // Update status and add to history
-    complaint.status = newStatus;
-    complaint.status_history.push({
-        status: newStatus,
-        changed_by: req.user._id,
-        comments
+    const updatedComplaint = await updateComplaintStatus({
+        id,
+        newStatus,
+        comments,
+        user: req.user
     });
 
-    await complaint.save();
-    successResponse(res, "Complaint status updated successfully.", complaint);
-}
+    successResponse(res, "Complaint status updated successfully.", updatedComplaint);
+};
 
 export const updateInvestigationSection = async (req: any, res: Response) => {
 
@@ -173,20 +218,29 @@ export const updateClosureSection = async (req: any, res: Response) => {
 
 export const updateReceivedInfoSection = async (req: any, res: Response) => {
     if (!hasFieldAccess(req.user.role[0], 'received_info')) {
-        // return res.status(403).json({ error: 'Access denied to received info section' });
         throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
     }
 
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
-    const complaint = await ComplaintModel.findById(id);
+    const complaint: any = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-    if (complaint.received_info) {
-        complaint.received_info = { ...complaint.received_info, ...req.body };
-        await complaint.save();
-        successResponse(res, "Received info section updated successfully.", complaint);
-    } else {
-        throw createError("INTERNAL_ERROR");
+
+    if (complaint.received_info?.receiver_name && complaint.received_info?.receiver_role && complaint.received_info?.received_date) {
+        throw createError("RECEIVED_INFO_ALREADY_EXISTS");
     }
-}
+
+    complaint.received_info = { ...complaint.received_info, ...req.body };
+    await complaint.save();
+
+    // Update status to under_investigation
+    await updateComplaintStatus({
+        id,
+        newStatus: ComplaintStatus.UNDER_INVESTIGATION,
+        comments: "Received info completed, moving to investigation stage",
+        user: req.user
+    });
+
+    successResponse(res, "Received info section updated successfully.", complaint);
+};

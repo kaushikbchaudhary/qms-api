@@ -7,13 +7,14 @@ import {createError} from "../utils/createError";
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        console.log('authenticate');
         let token;
         if (req.cookies?.[config.jwt.cookie.name]) {
             token = req.cookies[config.jwt.cookie.name];
         } else if (req.headers.authorization?.startsWith('Bearer')) {
             token = req.headers.authorization.split(' ')[1];
         }
-
+console.log('Token:', token); // Debugging line to check the token
         if (!token) {
             throw createError('UNAUTHORIZED')
         }

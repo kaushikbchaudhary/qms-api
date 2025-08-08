@@ -14,7 +14,13 @@ router.post('/list',authenticate ,complaintController.listComplaint);
 router.post('/complaint-attachment',authenticate ,complaintAttachmentUpload, complaintController.handleAttachmentUpload);
 router.post('/investigator-signatures',authenticate ,investigatorSignatureUpload, complaintController.handleSignatureUpload);
 
+// Delete file
+router.delete('/delete-file', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.deleteFile);
+
 router.get('/complaint-attachment',authenticate ,validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
+
+// signatures
+router.get('/investigator-signatures', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
 // Get complaint by ID (with role-based filtering)
 router.get('/:id', authenticate, complaintController.getComplaint);

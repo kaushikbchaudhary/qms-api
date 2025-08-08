@@ -193,7 +193,7 @@ const ComplaintSchema: Schema = new Schema({
   received_info: {
     receiver_name: { type: String, trim: true },
     receiver_role: { type: String, trim: true },
-    received_date: { type: Date }
+    received_date: { type: Date , default: Date.now }
   },
 
   // Investigation
