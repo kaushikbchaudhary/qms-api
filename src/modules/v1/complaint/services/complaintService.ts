@@ -26,6 +26,7 @@ export const updateComplaintStatus = async ({
 }) => {
     console.log('newStatus______', newStatus);
   const complaint: any = await ComplaintModel.findById(id);
+  console.log('complaint', complaint);
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
   if (!isValidTransition(user.role[0], complaint.status, newStatus)) {

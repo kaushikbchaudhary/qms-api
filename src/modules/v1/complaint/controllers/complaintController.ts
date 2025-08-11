@@ -15,8 +15,8 @@ export const createComplaint = async (req: any, res: Response) => {
     // Update status to under_investigation
     await updateComplaintStatus({
         id: response?._id || response.id,
-        newStatus: ComplaintStatus.UNDER_INVESTIGATION,
-        comments: "Received info completed, moving to investigation stage",
+        newStatus: ComplaintStatus.SUBMITTED,
+        comments: "Complaint created, waiting for investigation",
         user: req.user
     });
   successResponse(res, "Complaint created successfully.", response);
@@ -210,6 +210,12 @@ export const updateClosureSection = async (req: any, res: Response) => {
     if (complaint.closure) {
         complaint.closure = { ...complaint.closure, ...req.body };
         await complaint.save();
+        // const updatedComplaint = await updateComplaintStatus({ update status to closed
+        //     id,
+        //     newStatus,
+        //     comments,
+        //     user: req.user
+        // });
         successResponse(res, "Closure section updated successfully.", complaint);
     } else {
         throw createError("INTERNAL_ERROR");

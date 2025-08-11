@@ -10,8 +10,8 @@ export const permissions = {
         },
         [role.support]: {
             view: ['*'],
-            edit: ['received_info', 'customer_communication'],
-            state_transitions: ['UNDER_INVESTIGATION', 'REJECTED']
+            edit: ['*'],
+            state_transitions: ['*']
         },
         [role.qa]: {
             view: ['*'],
@@ -48,16 +48,16 @@ export const permissions = {
 
     // Field-level access control
     fieldAccess: {
-        received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN'],
+        received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.qa,role.production],
         investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN'],
-        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN'],
+        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin],
         risk_management: ['QA_HEAD', 'SUPER_ADMIN'],
-        closure: ['QA_HEAD', 'SUPER_ADMIN']
+        closure: ['QA_HEAD', 'SUPER_ADMIN',role.super_admin]
     },
 
     // State transition rules
     stateTransitions: {
-        SUBMITTED: ['UNDER_INVESTIGATION', 'REJECTED'],
+        SUBMITTED: ['SUBMITTED','UNDER_INVESTIGATION', 'REJECTED'],
         UNDER_INVESTIGATION: ['RESOLVED', 'REJECTED'],
         RESOLVED: ['CLOSED'],
         REJECTED: ['CLOSED'],
