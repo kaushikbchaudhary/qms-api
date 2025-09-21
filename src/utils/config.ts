@@ -125,7 +125,7 @@ const config = {
         env: env.data.NODE_ENV,
         port: env.data.PORT,
         apiPrefix: env.data.API_PREFIX,
-        allowOring: env.data.ALLOW_ORING
+        allowOring: 'http://localhost:3000' // env.data.ALLOW_ORING
     },
 
     // Secrets Management

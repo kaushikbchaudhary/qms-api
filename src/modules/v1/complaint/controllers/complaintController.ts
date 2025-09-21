@@ -9,6 +9,7 @@ import {ComplaintModel} from "../../../../models/complaintModel";
 import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
 import {updateComplaintStatus} from "../services/complaintService";
+import {generateComplaintPDF} from "../services/pdfDownload";
 
 export const createComplaint = async (req: any, res: Response) => {
   const response:any = await complaintService.createComplaint(req.body);
@@ -89,6 +90,23 @@ export const getComplaint = async (req: any, res: Response) => {
   const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
 }
+
+export const downloadComplaintReport = async (req: any, res: Response) => {
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await ComplaintModel.findById(id)
+        .populate('status_history.changed_by', 'firstName lastName emailId role');
+
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    const logoEnvPath = process.env.COMPLAINT_PDF_LOGO_PATH;
+    const logoPath = logoEnvPath
+        ? (path.isAbsolute(logoEnvPath) ? logoEnvPath : path.join(process.cwd(), logoEnvPath))
+        : null;
+
+    await generateComplaintPDF(complaint, res, { logoPath });
+};
 
 // export const StatusUpdateComplaint = async (req: any, res: Response) => {
 //     const { id } = req.params;
