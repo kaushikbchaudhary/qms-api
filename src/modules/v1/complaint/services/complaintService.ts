@@ -1,5 +1,6 @@
 import { ComplaintModel } from "../../../../models/complaintModel";
 import NotificationModel from "../../../../models/notificationModel";
+import UserModel from "../../../../models/userModal";
 import {createError} from "../../../../utils/createError";
 import {isValidTransition} from "../../../../utils/complaintHelpers";
 import {ComplaintStatusType} from "../../../../constants/common";
@@ -64,6 +65,7 @@ export const updateComplaintStatus = async ({
   });
 
   await complaint.save();
+  await complaint.populate('status_history.changed_by', 'firstName lastName emailId role');
   return complaint;
 };
 
@@ -244,4 +246,110 @@ export const markInvestigationAssignmentRead = async ({
   );
 
   return complaint;
+};
+
+export const getComplaintStats = async () => {
+  const [aggregated] = await ComplaintModel.aggregate([
+    {
+      $facet: {
+        statusCounts: [
+          {
+            $group: {
+              _id: '$status',
+              count: { $sum: 1 }
+            }
+          }
+        ],
+        assignmentCounts: [
+          {
+            $group: {
+              _id: {
+                $cond: [
+                  { $ifNull: ['$assigned_to', false] },
+                  'assigned',
+                  'unassigned'
+                ]
+              },
+              count: { $sum: 1 }
+            }
+          }
+        ],
+        topAssignees: [
+          { $match: { assigned_to: { $ne: null } } },
+          {
+            $group: {
+              _id: '$assigned_to',
+              count: { $sum: 1 }
+            }
+          },
+          { $sort: { count: -1 } },
+          { $limit: 5 }
+        ],
+        recentComplaints: [
+          { $sort: { created_on: -1, created_at: -1 } },
+          { $limit: 5 },
+          {
+            $project: {
+              _id: 1,
+              complaint_number: 1,
+              status: 1,
+              assigned_to: 1,
+              created_on: 1,
+              created_at: 1,
+              customer: {
+                name: '$customer.name',
+                company: '$customer.company'
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]);
+
+  const statusCounts = (aggregated?.statusCounts || []).reduce((acc: Record<string, number>, item: any) => {
+    if (!item?._id) return acc;
+    acc[item._id] = item.count;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const assignmentSummary = (aggregated?.assignmentCounts || []).reduce(
+    (acc: Record<'assigned' | 'unassigned', number>, item: any) => {
+      if (item?._id === 'assigned') acc.assigned = item.count;
+      if (item?._id === 'unassigned') acc.unassigned = item.count;
+      return acc;
+    },
+    { assigned: 0, unassigned: 0 }
+  );
+
+  const totalComplaints = Object.values(statusCounts).reduce<number>(
+    (sum, value) => sum + Number(value ?? 0),
+    0
+  );
+
+  const topAssigneesRaw = aggregated?.topAssignees || [];
+  const topAssigneeIds = topAssigneesRaw.map((item: any) => item?._id).filter(Boolean);
+
+  const assigneeDetails = topAssigneeIds.length
+    ? await UserModel.find({ _id: { $in: topAssigneeIds } })
+        .select('firstName lastName emailId role')
+        .lean({ getters: true })
+    : [];
+
+  const assigneeMap = new Map<string, any>(
+    assigneeDetails.map((user: any) => [user._id?.toString(), user])
+  );
+
+  const topAssignees = topAssigneesRaw.map((item: any) => ({
+    count: item.count,
+    user: assigneeMap.get(item._id?.toString()) ?? null
+  }));
+
+  return {
+    total: totalComplaints,
+    statusCounts,
+    assignmentSummary,
+    topAssignees,
+    recentComplaints: aggregated?.recentComplaints || []
+  };
 };

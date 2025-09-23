@@ -13,7 +13,8 @@ import {
     assignComplaint as assignComplaintService,
     assignInvestigators as assignInvestigatorsService,
     markComplaintAssignmentRead,
-    markInvestigationAssignmentRead
+    markInvestigationAssignmentRead,
+    getComplaintStats as getComplaintStatsService
 } from "../services/complaintService";
 import {generateComplaintPDF} from "../services/pdfDownload";
 
@@ -91,7 +92,8 @@ export const getComplaint = async (req: any, res: Response) => {
   const { id } = req.params;
   console.log('getComplaint id', id);
   if (!id) throw createError("COMPLAINT_ID_REQUIRED");
-  const complaint = await ComplaintModel.findById(id);
+  const complaint = await ComplaintModel.findById(id)
+      .populate('status_history.changed_by', 'firstName lastName emailId role');
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
   const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
@@ -156,6 +158,7 @@ export const StatusUpdateComplaint = async (req: any, res: Response) => {
 };
 
 export const updateInvestigationSection = async (req: any, res: Response) => {
+    console.log('req.user.role[0]', req.user.role[0]);
 
     if (!hasFieldAccess(req.user.role[0], 'investigation')) {
         // return res.status(403).json({ error: 'Access denied to investigation section' });
@@ -289,6 +292,15 @@ export const markInvestigationAssignmentAsRead = async (req: any, res: Response)
     });
 
     successResponse(res, "Investigation assignment read receipt updated.", complaint);
+};
+
+export const getComplaintStats = async (req: any, res: Response) => {
+    if (!req.user?.role?.includes('super-admin')) {
+        throw createError('UNAUTHORIZED');
+    }
+
+    const stats = await getComplaintStatsService();
+    successResponse(res, "Complaint stats fetched successfully.", stats);
 };
 
 export const updateClosureSection = async (req: any, res: Response) => {

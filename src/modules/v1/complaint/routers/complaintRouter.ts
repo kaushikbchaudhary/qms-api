@@ -27,6 +27,7 @@ router.get('/complaint-attachment',authenticate ,validateRequest({ query: compla
 router.get('/investigator-signatures', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
 router.get('/:id/pdf', authenticate, complaintController.downloadComplaintReport);
+router.get('/stats', authenticate, complaintController.getComplaintStats);
 
 // Get complaint by ID (with role-based filtering)
 router.get('/:id', authenticate, complaintController.getComplaint);
