@@ -94,6 +94,26 @@ export const ErrorTypes = {
     code: 'COMPLAINT_ID_REQUIRED',
     message: 'Complaint ID is required.'
   },
+  ASSIGNEE_ID_REQUIRED: {
+    status: 400,
+    code: 'ASSIGNEE_ID_REQUIRED',
+    message: 'Assignee ID is required.'
+  },
+  INVESTIGATION_ASSIGNEES_REQUIRED: {
+    status: 400,
+    code: 'INVESTIGATION_ASSIGNEES_REQUIRED',
+    message: 'At least one investigating officer must be provided.'
+  },
+  COMPLAINT_NOT_ASSIGNED_TO_USER: {
+    status: 403,
+    code: 'COMPLAINT_NOT_ASSIGNED_TO_USER',
+    message: 'Complaint is not assigned to the current user.'
+  },
+  INVESTIGATION_ASSIGNMENT_NOT_FOUND: {
+    status: 404,
+    code: 'INVESTIGATION_ASSIGNMENT_NOT_FOUND',
+    message: 'Investigation assignment not found for the current user.'
+  },
   RECEIVED_INFO_ALREADY_EXISTS:{
     status: 409,
     code: 'RECEIVED_INFO_ALREADY_EXISTS',

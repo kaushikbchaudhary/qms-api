@@ -4,6 +4,7 @@ import complaintRouter from '../../modules/v1/complaint/routers/complaintRouter'
 import usersRouter from "../../modules/v1/users/routers/usersRouter";
 import { successResponse } from '../../utils/httpResponse';
 import authRouter from "../../modules/v1/users/routers/authRouter";
+import notificationRouter from "../../modules/v1/notification/routers/notificationRouter";
 
 export default () => {
   const api = express.Router();
@@ -13,6 +14,7 @@ export default () => {
   api.use('/complaint', complaintRouter);
   api.use('/users', usersRouter);
   api.use('/auth', authRouter);
+  api.use('/notifications', notificationRouter);
 
   api.get('/', (req, res) => {
     successResponse(res, 'Welcome to QMS API v1.', {

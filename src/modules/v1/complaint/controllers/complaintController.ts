@@ -8,7 +8,13 @@ import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
 import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
-import {updateComplaintStatus} from "../services/complaintService";
+import {
+    updateComplaintStatus,
+    assignComplaint as assignComplaintService,
+    assignInvestigators as assignInvestigatorsService,
+    markComplaintAssignmentRead,
+    markInvestigationAssignmentRead
+} from "../services/complaintService";
 import {generateComplaintPDF} from "../services/pdfDownload";
 
 export const createComplaint = async (req: any, res: Response) => {
@@ -213,6 +219,77 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
         throw createError("INTERNAL_ERROR");
     }
 }
+
+export const assignComplaint = async (req: any, res: Response) => {
+    const { id } = req.params;
+    const { assigneeId, note } = req.body;
+
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+    if (!assigneeId) throw createError("ASSIGNEE_ID_REQUIRED");
+
+    const assignRoles = ['support', 'qa', 'super-admin'];
+    if (!assignRoles.includes(req.user?.role?.[0])) {
+        throw createError('UNAUTHORIZED');
+    }
+
+    const complaint = await assignComplaintService({
+        id,
+        assigneeId,
+        assignedBy: req.user,
+        note
+    });
+
+    successResponse(res, "Complaint assigned successfully.", complaint);
+};
+
+export const assignInvestigationOfficers = async (req: any, res: Response) => {
+    const { id } = req.params;
+    const { assignees } = req.body as { assignees: { userId: string; note?: string }[] };
+
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+    if (!assignees || !Array.isArray(assignees) || !assignees.length) {
+        throw createError("INVESTIGATION_ASSIGNEES_REQUIRED");
+    }
+
+    const assignRoles = ['qa', 'super-admin'];
+    if (!assignRoles.includes(req.user?.role?.[0])) {
+        throw createError('UNAUTHORIZED');
+    }
+
+    const complaint = await assignInvestigatorsService({
+        id,
+        assignees,
+        assignedBy: req.user
+    });
+
+    successResponse(res, "Investigation officers assigned successfully.", complaint);
+};
+
+export const markComplaintAsRead = async (req: any, res: Response) => {
+    const { id } = req.params;
+
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await markComplaintAssignmentRead({
+        id,
+        userId: req.user?._id?.toString?.() ?? req.user?._id ?? req.user?.id ?? ''
+    });
+
+    successResponse(res, "Complaint assignment read receipt updated.", complaint);
+};
+
+export const markInvestigationAssignmentAsRead = async (req: any, res: Response) => {
+    const { id } = req.params;
+
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint = await markInvestigationAssignmentRead({
+        id,
+        userId: req.user?._id?.toString?.() ?? req.user?._id ?? req.user?.id ?? ''
+    });
+
+    successResponse(res, "Investigation assignment read receipt updated.", complaint);
+};
 
 export const updateClosureSection = async (req: any, res: Response) => {
     if (!hasFieldAccess(req.user.role[0], 'closure')) {

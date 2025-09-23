@@ -13,6 +13,10 @@ router.post('/',authenticate, complaintController.createComplaint);
 router.post('/list',authenticate ,complaintController.listComplaint);
 router.post('/complaint-attachment',authenticate ,complaintAttachmentUpload, complaintController.handleAttachmentUpload);
 router.post('/investigator-signatures',authenticate ,investigatorSignatureUpload, complaintController.handleSignatureUpload);
+router.post('/:id/assign', authenticate, complaintController.assignComplaint);
+router.post('/:id/investigation/assignments', authenticate, complaintController.assignInvestigationOfficers);
+router.patch('/:id/assignee/read', authenticate, complaintController.markComplaintAsRead);
+router.patch('/:id/investigation/assignments/read', authenticate, complaintController.markInvestigationAssignmentAsRead);
 
 // Delete file
 router.delete('/delete-file', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.deleteFile);

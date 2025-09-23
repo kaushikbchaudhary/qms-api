@@ -192,6 +192,23 @@ const ComplaintSchema: Schema = new Schema({
     changed_at: { type: Date, default: Date.now },
     comments: String
   }],
+  assigned_to: {
+    type: Schema.Types.ObjectId,
+    ref: 'user',
+    default: null
+  },
+  assigned_at: {
+    type: Date
+  },
+  assignee_read_at: {
+    type: Date
+  },
+  assignment_history: [{
+    assigned_to: { type: Schema.Types.ObjectId, ref: 'user' },
+    assigned_by: { type: Schema.Types.ObjectId, ref: 'user' },
+    assigned_at: { type: Date, default: Date.now },
+    note: { type: String, trim: true }
+  }],
 
   // Received Info
   received_info: {
@@ -208,6 +225,19 @@ const ComplaintSchema: Schema = new Schema({
       name: String,
       designation: String,
       signature: String // Consider storing signature as a reference to a file
+    }],
+    assignments: [{
+      user: { type: Schema.Types.ObjectId, ref: 'user', required: true },
+      assigned_by: { type: Schema.Types.ObjectId, ref: 'user' },
+      assigned_at: { type: Date, default: Date.now },
+      read_at: { type: Date },
+      accepted_at: { type: Date },
+      status: {
+        type: String,
+        enum: ['pending', 'accepted', 'declined'],
+        default: 'pending'
+      },
+      note: { type: String, trim: true }
     }],
     root_cause: {
       identified: {
