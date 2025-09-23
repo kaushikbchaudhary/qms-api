@@ -1,241 +1,399 @@
-import PDFDocument from 'pdfkit'
+import path from 'node:path'
+import { existsSync, promises as fs } from 'node:fs'
 import { Response } from 'express'
+import puppeteer, { Browser } from 'puppeteer'
 
 type ComplaintDocument = Record<string, any> & {
   complaint_number?: string
 }
 
+const INLINE_PLACEHOLDER = '__________'
+const BLOCK_PLACEHOLDER = '________________________________________'
+const CHECKED = '☑'
+const UNCHECKED = '☐'
+
 const formatDate = (value?: string | Date | null) => {
-  if (!value) return undefined
+  if (!value) return INLINE_PLACEHOLDER
   const date = value instanceof Date ? value : new Date(value)
-  return Number.isNaN(date.getTime()) ? undefined : date.toLocaleDateString()
+  return Number.isNaN(date.getTime()) ? INLINE_PLACEHOLDER : date.toLocaleDateString()
 }
 
-const checkbox = (checked: boolean) => (checked ? '[X]' : '[ ]')
-const line = (length = 40) => '_'.repeat(length)
-const multilinePlaceholder = (lines = 3, length = 90) =>
-  Array.from({ length: lines }, () => line(length)).join('\n')
-
-/**
- * Draw a simple table
- * @param doc PDFDocument
- * @param startX left margin
- * @param startY top position
- * @param colWidths array of widths per column
- * @param headers array of header labels
- * @param rows array of row arrays
- */
-function drawTable(
-  doc: PDFKit.PDFDocument,
-  startX: number,
-  startY: number,
-  colWidths: number[],
-  headers: string[],
-  rows: string[][]
-) {
-  const rowHeight = 20
-  const tableWidth = colWidths.reduce((a, b) => a + b, 0)
-
-  // draw header background
-  doc.rect(startX, startY, tableWidth, rowHeight).fill('#eeeeee').stroke()
-  doc.fillColor('#000').font('Helvetica-Bold').fontSize(9)
-
-  // headers
-  let x = startX
-  headers.forEach((h, i) => {
-    doc.text(h, x + 4, startY + 5, { width: colWidths[i] - 8, align: 'left' })
-    x += colWidths[i]
+const escapeHtml = (input: string) =>
+  input.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case '"':
+        return '&quot;'
+      case "'":
+        return '&#39;'
+      default:
+        return char
+    }
   })
 
-  // rows
-  let y = startY + rowHeight
-  doc.font('Helvetica').fontSize(9)
-  rows.forEach((row) => {
-    x = startX
-    row.forEach((cell, i) => {
-      doc.rect(x, y, colWidths[i], rowHeight).stroke()
-      doc.text(cell ?? '', x + 4, y + 5, { width: colWidths[i] - 8, align: 'left' })
-      x += colWidths[i]
-    })
-    y += rowHeight
-  })
-
-  return y // return last y for continuing content
+const sanitizeInline = (value?: unknown) => {
+  if (value === undefined || value === null) return INLINE_PLACEHOLDER
+  const str = String(value).trim()
+  return str.length === 0 ? INLINE_PLACEHOLDER : escapeHtml(str)
 }
 
+const sanitizeBlock = (value?: unknown) => {
+  if (value === undefined || value === null) return BLOCK_PLACEHOLDER
+  const str = String(value).trim()
+  if (str.length === 0) return BLOCK_PLACEHOLDER
+  return escapeHtml(str).replace(/\r?\n/g, '<br>')
+}
+
+const checkbox = (checked: boolean) => (checked ? CHECKED : UNCHECKED)
+
+const normalizeYesNo = (value: any) => {
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (['yes', 'y', 'true', '1'].includes(normalized)) return 'yes'
+    if (['no', 'n', 'false', '0'].includes(normalized)) return 'no'
+  }
+  if (typeof value === 'boolean') return value ? 'yes' : 'no'
+  return undefined
+}
+
+const yesNoCheckboxes = (value: any) => {
+  const normalized = normalizeYesNo(value)
+  return {
+    yes: checkbox(normalized === 'yes'),
+    no: checkbox(normalized === 'no'),
+  }
+}
+
+const resolveTemplatePath = () => {
+  const candidates = [
+    path.resolve(process.cwd(), 'report.html'),
+    path.resolve(process.cwd(), 'qms-api', 'report.html'),
+    path.resolve(__dirname, '../../../../report.html'),
+  ]
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate
+    }
+  }
+
+  throw new Error('report.html template not found')
+}
+
+let cachedTemplate: string | null = null
+let cachedTemplatePath: string | null = null
+
+const loadTemplate = async () => {
+  const templatePath = resolveTemplatePath()
+  if (cachedTemplate && cachedTemplatePath === templatePath) {
+    return cachedTemplate
+  }
+
+  const template = await fs.readFile(templatePath, 'utf-8')
+  cachedTemplate = template
+  cachedTemplatePath = templatePath
+  return template
+}
+
+const applyTemplate = (template: string, tokens: Record<string, string>) =>
+  template.replace(/{{\s*([\w]+)\s*}}/g, (_, key: string) => tokens[key] ?? '')
+
+const renderInvestigatingOfficers = (complaint: ComplaintDocument) => {
+  const officers: any[] = complaint?.investigation?.investigating_officers ?? []
+  const rowCount = Math.max(officers.length, 2)
+  const rows: string[] = []
+
+  for (let index = 0; index < rowCount; index += 1) {
+    const officer = officers[index]
+    const srNo = officer?.sr_no ?? index + 1
+    const name = officer?.name ? escapeHtml(String(officer.name)) : '&nbsp;'
+    const designation = officer?.designation ? escapeHtml(String(officer.designation)) : '&nbsp;'
+    const signature = officer?.signature ? escapeHtml(String(officer.signature)) : '&nbsp;'
+
+    rows.push(
+      `<tr><td>${escapeHtml(String(srNo))}</td><td>${name}</td><td>${designation}</td><td>${signature}</td></tr>`
+    )
+  }
+
+  return rows.join('\n')
+}
+
+const createLogoMarkup = async (logoPath?: string | null) => {
+  if (!logoPath) return 'LOGO'
+
+  try {
+    const binary = await fs.readFile(logoPath)
+    const ext = path.extname(logoPath).toLowerCase()
+    const mime =
+      ext === '.png'
+        ? 'image/png'
+        : ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.svg'
+            ? 'image/svg+xml'
+            : 'image/png'
+
+    const dataUri = `data:${mime};base64,${binary.toString('base64')}`
+    return `<img src="${dataUri}" alt="Logo" />`
+  } catch (error) {
+    console.warn('Failed to load logo for PDF generation:', error)
+    return 'LOGO'
+  }
+}
+
+function complaintTypeHandledOtherLabel(description: string) {
+  return description && description.trim().length > 0
+    ? escapeHtml(description)
+    : '__________'
+}
+
+const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | null) => {
+  const complaintTypeName = complaint?.complaint_type?.name ?? ''
+  const complaintTypeDescription = complaint?.complaint_type?.description ?? ''
+  const complaintType = complaintTypeName.toLowerCase()
+
+  const matchesType = (...needles: string[]) => {
+    if (!complaintType) return false
+    return needles.some((needle) => complaintType.includes(needle))
+  }
+
+  const naturePerformance = matchesType('performance')
+  const natureFaulty = matchesType('faulty', 'equipment')
+  const natureInstallation = matchesType('installation', 'setup', 'set-up')
+  const natureConnectivity = matchesType('connectivity')
+  const natureUI = matchesType('interface', 'ui')
+  const natureHandled = naturePerformance || natureFaulty || natureInstallation || natureConnectivity || natureUI
+
+  const preferredResolutionName = complaint?.preferred_resolution_method?.name ?? ''
+  const preferredResolution = preferredResolutionName.toLowerCase()
+  const matchesResolution = (...needles: string[]) => {
+    if (!preferredResolution) return false
+    return needles.some((needle) => preferredResolution.includes(needle))
+  }
+
+  const preferredReplacement = matchesResolution('replace', 'replacement')
+  const preferredRefund = matchesResolution('refund')
+  const preferredTechnical = matchesResolution('technical', 'assist')
+  const preferredInvestigation = matchesResolution('investigation')
+  const preferredHandled =
+    preferredReplacement || preferredRefund || preferredTechnical || preferredInvestigation
+
+  const rootCauseIdentified = complaint?.investigation?.root_cause?.identified ?? ''
+  const rootCause = String(rootCauseIdentified).toLowerCase()
+  const matchesRootCause = (...needles: string[]) => {
+    if (!rootCause) return false
+    return needles.some((needle) => rootCause.includes(needle))
+  }
+
+  const closureDisposition = complaint?.closure?.final_disposition ?? ''
+  const closure = String(closureDisposition).toLowerCase()
+  const matchesClosure = (...needles: string[]) => {
+    if (!closure) return false
+    return needles.some((needle) => closure.includes(needle))
+  }
+
+  const issueOccurred = yesNoCheckboxes(complaint?.issue_details?.occurred_before)
+  const reportedBefore = yesNoCheckboxes(complaint?.previous_contact?.reported_before)
+  const troubleshootingDone = yesNoCheckboxes(complaint?.customer_actions?.troubleshooting_done)
+  const capaInitiated = yesNoCheckboxes(complaint?.investigation?.capa?.initiated)
+
+  const communicationMode = String(complaint?.customer_communication?.mode ?? '').toLowerCase()
+
+  const attachments = Array.isArray(complaint?.attachments) && complaint.attachments.length
+    ? complaint.attachments.map((attachment: any, index: number) => {
+        const label = attachment?.name ?? attachment?.originalname ?? attachment
+        return `${index + 1}. ${escapeHtml(String(label))}`
+      }).join('<br>')
+    : 'No attachments provided.'
+
+  const receivedInfo = complaint?.received_info
+  const receivedParts = [receivedInfo?.receiver_name, receivedInfo?.receiver_role]
+    .filter((part) => part && String(part).trim().length > 0)
+    .map((part) => escapeHtml(String(part)))
+  if (receivedInfo?.received_date) {
+    receivedParts.push(formatDate(receivedInfo.received_date))
+  }
+  const receivedBy = receivedParts.length > 0
+    ? receivedParts.join(', ')
+    : '__________ (Name, Position, Date)'
+
+  const investigatingOfficersRows = renderInvestigatingOfficers(complaint)
+
+  const reviewedByEntries = Array.isArray(complaint?.closure?.reviewed_by)
+    ? complaint.closure.reviewed_by
+        .filter((entry: any) => entry?.name)
+        .map(
+          (entry: any) =>
+            `${escapeHtml(String(entry.name))}${entry?.designation ? ` (${escapeHtml(String(entry.designation))})` : ''}`
+        )
+    : []
+  const reviewedBy = reviewedByEntries.length > 0 ? reviewedByEntries.join('<br>') : INLINE_PLACEHOLDER
+
+  const approvedByInfo = complaint?.closure?.approved_by
+  const approvedBy = approvedByInfo?.qa_head_name
+    ? `${escapeHtml(String(approvedByInfo.qa_head_name))}${approvedByInfo?.date ? `, Date: ${formatDate(approvedByInfo.date)}` : ''}`
+    : INLINE_PLACEHOLDER
+
+  const logo = await createLogoMarkup(logoPath)
+
+  const rootCauseDescription = complaint?.investigation?.root_cause?.description ?? ''
+  const otherRootCause =
+    !matchesRootCause('device', 'failure') &&
+    !matchesRootCause('manufacturing') &&
+    !matchesRootCause('customer', 'misuse') &&
+    !matchesRootCause('no fault', 'no-fault') &&
+    (rootCauseIdentified || rootCauseDescription)
+
+  const closureOtherValue =
+    !matchesClosure('device defect') &&
+    !matchesClosure('no fault') &&
+    !matchesClosure('misuse') &&
+    !matchesClosure('duplicate') &&
+    closureDisposition
+
+  return {
+    logo,
+    submissionDate: formatDate(complaint?.submission_date),
+    complaintNumber: sanitizeInline(complaint?.complaint_number),
+    customerName: sanitizeInline(complaint?.customer?.name),
+    customerCompany: sanitizeInline(complaint?.customer?.company),
+    customerContact: sanitizeInline(complaint?.customer?.contact_number),
+    customerEmail: sanitizeInline(complaint?.customer?.email),
+    productName: sanitizeInline(complaint?.product_details?.model),
+    productBatch: sanitizeInline(complaint?.product_details?.batch_number),
+    productSerial: sanitizeInline(complaint?.product_details?.serial_number),
+    purchaseDate: formatDate(complaint?.product_details?.purchase_date),
+    naturePerformance: checkbox(naturePerformance),
+    natureFaulty: checkbox(natureFaulty),
+    natureInstallation: checkbox(natureInstallation),
+    natureConnectivity: checkbox(natureConnectivity),
+    natureUI: checkbox(natureUI),
+    natureOther: natureHandled
+      ? `${UNCHECKED} Other: ${complaintTypeHandledOtherLabel(complaintTypeDescription)}`
+      : complaintTypeName
+        ? `${CHECKED} Other: ${escapeHtml(complaintTypeName)}`
+        : `${UNCHECKED} Other: __________`,
+    issueDescription: sanitizeBlock(complaint?.issue_details?.description),
+    problemStartDate: formatDate(complaint?.issue_details?.problem_start_date),
+    issueOccurredBeforeYes: issueOccurred.yes,
+    issueOccurredBeforeNo: issueOccurred.no,
+    replicationSteps: sanitizeBlock(complaint?.issue_details?.replication_steps),
+    customerImpact: sanitizeBlock(complaint?.customer_impact),
+    reportedBeforeYes: reportedBefore.yes,
+    reportedBeforeNo: reportedBefore.no,
+    referenceNumber: sanitizeInline(complaint?.previous_contact?.reference_number),
+    contactDate: formatDate(complaint?.previous_contact?.contact_date),
+    personContacted: sanitizeInline(complaint?.previous_contact?.person_contacted),
+    troubleshootingDoneYes: troubleshootingDone.yes,
+    troubleshootingDoneNo: troubleshootingDone.no,
+    troubleshootingDescription: sanitizeBlock(complaint?.customer_actions?.troubleshooting_description),
+    preferredReplacement: checkbox(preferredReplacement),
+    preferredRefund: checkbox(preferredRefund),
+    preferredTechnical: checkbox(preferredTechnical),
+    preferredInvestigation: checkbox(preferredInvestigation),
+    preferredOther: preferredHandled
+      ? `${UNCHECKED} Other: __________`
+      : preferredResolutionName
+        ? `${CHECKED} Other: ${escapeHtml(preferredResolutionName)}`
+        : `${UNCHECKED} Other: __________`,
+    attachments,
+    receivedBy,
+    investigatingOfficersRows,
+    rootCauseDeviceFailure: checkbox(matchesRootCause('device', 'failure')),
+    rootCauseManufacturing: checkbox(matchesRootCause('manufacturing')),
+    rootCauseCustomerMisuse: checkbox(matchesRootCause('customer', 'misuse')),
+    rootCauseNoFaultFound: checkbox(matchesRootCause('no fault', 'no-fault')),
+    rootCauseOther: otherRootCause
+      ? `${CHECKED} Other: ${escapeHtml(String(rootCauseIdentified || rootCauseDescription))}`
+      : `${UNCHECKED} Other: __________`,
+    capaInitiatedYes: capaInitiated.yes,
+    capaInitiatedNo: capaInitiated.no,
+    capaNumber: sanitizeInline(complaint?.investigation?.capa?.number),
+    actionTaken: sanitizeBlock(
+      complaint?.investigation?.action_taken ||
+        complaint?.investigation?.corrective_action ||
+        complaint?.investigation?.capa?.details
+    ),
+    investigationCompletionDate: formatDate(
+      complaint?.investigation?.completion_details?.date ||
+        complaint?.investigation?.investigation_date
+    ),
+    responseDate: formatDate(complaint?.customer_communication?.response_date),
+    modeEmail: checkbox(communicationMode.includes('email')),
+    modeCall: checkbox(communicationMode.includes('call')),
+    modeLetter: checkbox(communicationMode.includes('letter')),
+    modeOther: checkbox(
+      communicationMode.length > 0 &&
+        !communicationMode.includes('email') &&
+        !communicationMode.includes('call') &&
+        !communicationMode.includes('letter')
+    ),
+    communicationSummary: sanitizeBlock(complaint?.customer_communication?.summary),
+    closureDeviceDefect: checkbox(matchesClosure('device defect')), 
+    closureNoFault: checkbox(matchesClosure('no fault')), 
+    closureMisuse: checkbox(matchesClosure('misuse')), 
+    closureDuplicate: checkbox(matchesClosure('duplicate')), 
+    closureOther: closureOtherValue
+      ? `${CHECKED} Other: ${escapeHtml(String(closureDisposition))}`
+      : `${UNCHECKED} Other: __________`,
+    reviewedBy,
+    approvedBy,
+  }
+}
 
 export const generateComplaintPDF = async (
   complaintDoc: ComplaintDocument,
   res: Response,
-  _options: { logoPath?: string | null } = {}
+  options: { logoPath?: string | null } = {}
 ) => {
+  let browser: Browser | undefined
+
   try {
     const complaint =
       typeof (complaintDoc as any).toObject === 'function'
         ? (complaintDoc as any).toObject({ getters: true, virtuals: false })
         : complaintDoc
 
-    const doc = new PDFDocument({ size: 'A4', margin: 50 })
+    const template = await loadTemplate()
+    const tokens = await buildTokens(complaint, options.logoPath)
+    const html = applyTemplate(template, tokens)
 
-    res.setHeader('Content-Type', 'application/pdf')
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="complaint-${complaint.complaint_number ?? 'report'}.pdf"`
-    )
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    })
 
-    doc.pipe(res)
+    const page = await browser.newPage()
+    await page.setContent(html, { waitUntil: 'networkidle0' })
 
-    // ====== HEADER ======
-    // ====== HEADER ======
-// ====== HEADER ======
-const headerY = 40
+    const pdfBuffer = await page.pdf({ format: 'A4', printBackground: true, margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' } })
 
-// Left: Logo
-if (_options.logoPath) {
-  try {
-    doc.image(_options.logoPath, 50, headerY, { width: 100, height: 50 })
-  } catch {
-    doc.rect(50, headerY, 100, 50).stroke()
-    doc.fontSize(8).text('LOGO', 85, headerY + 20, { align: 'center' })
-  }
-} else {
-  doc.rect(50, headerY, 100, 50).stroke()
-  doc.fontSize(8).text('LOGO', 85, headerY + 20, { align: 'center' })
-}
-
-// Right: Metadata block
-const metaX = 180 // start just to the right of logo
-doc.font('Helvetica').fontSize(9)
-doc.text('Kali MedTech Pvt. Ltd.', metaX, headerY)
-doc.text('Document number: FOR/SMD/001/04', metaX)
-doc.text('Complaint Form', metaX)
-doc.text('Revision No.: 02', metaX)
-doc.text('Effective date: __________', metaX)
-
-// Reset cursor to full-width flow below header
-doc.moveTo(50, headerY + 70) // horizontal line if you want a divider
-doc.lineTo(545, headerY + 70).stroke()
-
-doc.y = headerY + 80 // drop cursor below header row
-doc.x = 50           // reset to left margin
-
-
-    // Utility printers
-    const printField = (label: string, value?: string | number | null, length = 40) => {
-      const stringValue =
-        value === undefined || value === null || value === '' ? line(length) : String(value)
-      doc.font('Helvetica-Bold').fontSize(10).text(`${label}: `, { continued: true })
-      doc.font('Helvetica').fontSize(10).text(stringValue)
-      doc.moveDown(0.2)
-    }
-
-    const printParagraph = (label: string, value?: string | null, lines = 3) => {
-      doc.font('Helvetica-Bold').fontSize(10).text(`${label}:`)
-      doc.font('Helvetica').fontSize(10)
-      if (value && value.trim().length > 0) {
-        doc.text(value)
-      } else {
-        doc.text(multilinePlaceholder(lines))
-      }
-      doc.moveDown(0.4)
-    }
-
-    const printCheckboxRow = (options: { label: string; checked: boolean }[], indent = 0) => {
-      const row = options.map((o) => `${checkbox(o.checked)} ${o.label}`).join('    ')
-      doc.font('Helvetica').fontSize(10).text(row, { indent })
-      doc.moveDown(0.2)
-    }
-
-    const normalizeYesNo = (value: any) => {
-      if (typeof value === 'string') {
-        const n = value.trim().toLowerCase()
-        if (['yes', 'y', 'true', '1'].includes(n)) return 'yes'
-        if (['no', 'n', 'false', '0'].includes(n)) return 'no'
-      }
-      if (typeof value === 'boolean') return value ? 'yes' : 'no'
-      return undefined
-    }
-
-    const printYesNoQuestion = (label: string, value: any) => {
-      const normalized = normalizeYesNo(value)
-      doc.font('Helvetica-Bold').fontSize(10).text(`${label}:`)
-      doc.font('Helvetica').fontSize(10).text(
-        `${checkbox(normalized === 'yes')} Yes    ${checkbox(normalized === 'no')} No`
+    if (!res.headersSent) {
+      res.setHeader('Content-Type', 'application/pdf')
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="complaint-${complaint.complaint_number ?? 'report'}.pdf"`
       )
-      doc.moveDown(0.2)
     }
 
-    // ====== FORM CONTENT ======
-    printField('Date of Complaint Submission', formatDate(complaint.submission_date))
-    printField('Complaint No', complaint.complaint_number)
-
-    doc.moveDown(0.4)
-    doc.font('Helvetica-Bold').fontSize(12).text('Customer Details:')
-    printField('Customer Name', complaint.customer?.name)
-    printField('Company (if applicable)', complaint.customer?.company)
-    printField('Contact Number', complaint.customer?.contact_number)
-    printField('Email Address', complaint.customer?.email)
-
-    doc.moveDown(0.4)
-    doc.font('Helvetica-Bold').fontSize(12).text('Product Details:')
-    printField('Product Name/Model', complaint.product_details?.model)
-    printField('Batch no.', complaint.product_details?.batch_number)
-    printField('Serial Number', complaint.product_details?.serial_number)
-    printField('Date of Purchase/Rental/Lease', formatDate(complaint.product_details?.purchase_date))
-
-    doc.moveDown(0.4)
-    doc.font('Helvetica-Bold').fontSize(12).text('Nature of Complaint:')
-    doc.font('Helvetica').fontSize(10).text('Type of Complaint (Select one):')
-    printCheckboxRow([
-      { label: 'Performance issue', checked: false },
-      { label: 'Faulty equipment', checked: false },
-    ])
-    printCheckboxRow([
-      { label: 'Installation/Setup problem', checked: false },
-      { label: 'Connectivity issue', checked: false },
-    ])
-    printCheckboxRow([
-      { label: 'User interface issue', checked: false },
-      { label: 'Other (please specify)', checked: false },
-    ])
-
-    // ====== Investigation Officers Table ======
-doc.font('Helvetica-Bold').fontSize(11).text('12.2 Investigating Officer:')
-
-const tableStartY = doc.y + 10
-const headers = ['Sr No.', 'Name', 'Designation', 'Sign']
-const colWidths = [50, 150, 150, 100]
-
-// sample rows (replace with complaint.investigation.investigating_officers)
-const rows = [
-  ['1', 'Dr. A. Kumar', 'QA Officer', ''],
-  ['2', '', '', '']
-]
-
-const endY = drawTable(doc, 50, tableStartY, colWidths, headers, rows)
-
-// move cursor below the table
-doc.y = endY + 10
-
-
-    doc.moveDown(0.4)
-    doc.font('Helvetica-Bold').fontSize(12).text('Detailed Description of the Issue:')
-    printParagraph('Issue Description')
-    printField('When did the problem start?')
-    printYesNoQuestion('Has the issue occurred before?', undefined)
-    printParagraph('Steps to replicate the issue (if applicable)', '', 3)
-
-    // === Keep adding other sections same as your existing code ===
-    // Customer Impact, Previous Contact, Action Taken, Resolution, Attachments, Handling Section, etc.
-
-    // Finish
-    doc.end()
+    res.send(pdfBuffer)
   } catch (error: any) {
-    console.error('Error generating PDF:', error)
+    console.error('Error generating complaint PDF:', error)
     if (!res.headersSent) {
       res.status(500).json({
         error: 'Failed to generate PDF',
         details: error?.message ?? 'Unknown error',
+      })
+    }
+  } finally {
+    if (browser) {
+      await browser.close().catch((closeError: unknown) => {
+        console.warn('Failed to close Puppeteer browser:', closeError)
       })
     }
   }

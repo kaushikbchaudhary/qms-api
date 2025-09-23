@@ -61,3 +61,10 @@ export const investigatorSignatureUpload = createFileUploader(
     +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
     [...IMAGE_MIME_TYPES, ]
 );
+
+export const userSignatureUpload = createFileUploader(
+  'signature',
+  path.join(process.cwd(), 'uploads', 'user-signatures'),
+  +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
+  [...IMAGE_MIME_TYPES]
+)

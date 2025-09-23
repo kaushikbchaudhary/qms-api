@@ -44,6 +44,20 @@ export const userSchema = new mongoose.Schema(
         profilePicture: {
             type: Object,
         },
+        signature: {
+            filename: {
+                type: String,
+                trim: true,
+            },
+            path: {
+                type: String,
+                trim: true,
+            },
+            uploadedAt: {
+                type: Date,
+                default: Date.now,
+            },
+        },
         role: {
             type: [String],
             enum: [
@@ -120,4 +134,3 @@ userSchema.plugin(paginate);
 const User = mongoose.model('user', userSchema);
 // transactionController.create(User);
 export default User;
-

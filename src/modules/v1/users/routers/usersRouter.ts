@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as usersController from '../controllers/usersController';
-import { complaintAttachmentUpload } from '../../../../helpers/uploadFile';
+import { userSignatureUpload } from '../../../../helpers/uploadFile';
 import { validateRequest } from "../../../../middleware/validateRequest";
 import {RequestOTPBody} from "../validators/auth";
 import {authenticate} from "../../../../middleware/auth";
@@ -17,8 +17,12 @@ router.post('/',
     usersController.createUsers);
 router.post('/list', usersController.listUsers);
 router.get('/:id', usersController.getUserById);
-router.patch('/:id', usersController.updateUserById);
+router.patch('/:id', authenticate, usersController.updateUserById);
 router.delete('/deleteMe/:id',authenticate,usersController.deleteMe)
+
+router.post('/signature', authenticate, userSignatureUpload, usersController.uploadSignature);
+router.get('/signature', authenticate, usersController.getSignature);
+router.delete('/signature', authenticate, usersController.deleteSignature);
 
 // router.post('/', complaintController.createComplaint);
 // router.post('/list', complaintController.listComplaint);

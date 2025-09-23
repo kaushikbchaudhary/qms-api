@@ -32,7 +32,7 @@ export const updateUserById = async (req: Request, res: Response) => {
     const userId = req.params.id;
     if (!userId) throw createError("USER_ID_REQUIRED");
 
-    const response = await UserModal.findByIdAndUpdate({_id:userId}, req.body);
+    const response = await UserModal.findByIdAndUpdate({_id:userId}, req.body, { new: true, runValidators: true });
     successResponse(res, "User updated successfully.", response);
 }
 
@@ -68,4 +68,52 @@ export const getComplaintAttachment = (req: Request, res: Response) => {
   }
 
   res.sendFile(absolutePath);
+}
+
+export const uploadSignature = (req: Request, res: Response) => {
+  if (!req.file) throw createError('FILE_NOT_UPLOADED');
+
+  successResponse(res, 'Signature uploaded successfully.', {
+    filename: req.file.filename,
+    path: getPublicFilePath('user-signatures', req.file.filename),
+    uploadedAt: new Date(),
+  });
+}
+
+export const getSignature = (req: Request, res: Response) => {
+  const { path: filePath } = req.query as { path: string };
+  if (!filePath) throw createError('FILE_NOT_FOUND');
+
+  const normalizedPath = path.normalize(filePath);
+  if (!normalizedPath.startsWith('uploads/user-signatures/')) {
+    throw createError('INVALID_FILE_PATH');
+  }
+
+  const absolutePath = path.join(process.cwd(), normalizedPath);
+  if (!fs.existsSync(absolutePath)) {
+    throw createError('FILE_NOT_FOUND');
+  }
+
+  res.sendFile(absolutePath);
+}
+
+export const deleteSignature = async (req: Request, res: Response) => {
+  const { path: filePath } = req.query as { path: string };
+  if (!filePath) throw createError('FILE_NOT_FOUND');
+
+  const normalizedPath = path.normalize(filePath);
+  if (!normalizedPath.startsWith('uploads/user-signatures/')) {
+    throw createError('INVALID_FILE_PATH');
+  }
+
+  const absolutePath = path.join(process.cwd(), normalizedPath);
+  if (fs.existsSync(absolutePath)) {
+    try {
+      await fs.promises.unlink(absolutePath);
+    } catch (error) {
+      console.warn('Failed to remove signature file:', error);
+    }
+  }
+
+  successResponse(res, 'Signature deleted successfully.', {});
 }

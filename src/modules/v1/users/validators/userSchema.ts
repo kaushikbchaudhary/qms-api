@@ -24,7 +24,12 @@ export const CreateUserBody = z.object({
             if (!val) return undefined;
             return Array.isArray(val) ? val : [val];
         }),
-    organization: encryptedStringSchema.optional()
+    organization: encryptedStringSchema.optional(),
+    signature: z.object({
+        path: z.string().min(1, { message: 'Signature path is required' }),
+        filename: z.string().min(1, { message: 'Signature filename is required' }).optional(),
+        uploadedAt: z.string().optional(),
+    }).optional()
 }).strict(); // This will reject any extra fields
 
 export type CreateUserBodyType = z.infer<typeof CreateUserBody>;
