@@ -42,6 +42,10 @@ const ComplaintSchema: Schema = new Schema({
       trim: true,
       required: true
     },
+    batch_number: {
+      type: String,
+      trim: true
+    },
     serial_number: {
       type: String,
       trim: true,
