@@ -6,13 +6,18 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
+import {
+    applyInvestigationOfficerDetails,
+    filterFieldsByRole,
+    getInvestigationPopulateConfig,
+    hasFieldAccess,
+    isValidTransition
+} from "../../../../utils/complaintHelpers";
+import { role } from "../../../../constants/common";
 import {ComplaintStatus} from "../../../../constants/common";
 import {
     updateComplaintStatus,
-    assignComplaint as assignComplaintService,
     assignInvestigators as assignInvestigatorsService,
-    markComplaintAssignmentRead,
     markInvestigationAssignmentRead,
     getComplaintStats as getComplaintStatsService
 } from "../services/complaintService";
@@ -93,8 +98,10 @@ export const getComplaint = async (req: any, res: Response) => {
   console.log('getComplaint id', id);
   if (!id) throw createError("COMPLAINT_ID_REQUIRED");
   const complaint = await ComplaintModel.findById(id)
-      .populate('status_history.changed_by', 'firstName lastName emailId role');
+      .populate('status_history.changed_by', 'firstName lastName emailId role')
+      .populate(getInvestigationPopulateConfig());
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+  applyInvestigationOfficerDetails(complaint);
   const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
 }
@@ -104,7 +111,8 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
     const complaint = await ComplaintModel.findById(id)
-        .populate('status_history.changed_by', 'firstName lastName emailId role');
+        .populate('status_history.changed_by', 'firstName lastName emailId role')
+        .populate(getInvestigationPopulateConfig());
 
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
@@ -113,6 +121,7 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
         ? (path.isAbsolute(logoEnvPath) ? logoEnvPath : path.join(process.cwd(), logoEnvPath))
         : null;
 
+    applyInvestigationOfficerDetails(complaint);
     await generateComplaintPDF(complaint, res, { logoPath });
 };
 
@@ -171,9 +180,32 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
+    const userRoles: string[] = Array.isArray(req.user.role) ? req.user.role : [req.user.role];
+    const userId = req.user?._id?.toString?.() ?? req.user?.id ?? '';
+    const isQaUser = userRoles.includes(role.qa);
+    const investigationAssignments = (complaint as any)?.investigation?.assignments || [];
+    const isAssignedInvestigator = investigationAssignments.some(
+        (assignment: any) => {
+            const assignmentUser = assignment?.user;
+            if (!assignmentUser) return false;
+            if (typeof assignmentUser === 'string') {
+                return assignmentUser === userId;
+            }
+            const assignmentUserId = assignmentUser?._id?.toString?.() ?? assignmentUser?.id ?? assignmentUser?.toString?.();
+            return assignmentUserId === userId;
+        }
+    );
+
+    if (!isQaUser && !isAssignedInvestigator) {
+        throw createError('UNAUTHORIZED');
+    }
+
     if (complaint.investigation) {
-        complaint.investigation = { ...complaint.investigation, ...req.body };
+        const { investigating_officers, ...restBody } = req.body ?? {};
+        complaint.investigation = { ...complaint.investigation, ...restBody };
         await complaint.save();
+        await complaint.populate(getInvestigationPopulateConfig());
+        applyInvestigationOfficerDetails(complaint);
         successResponse(res, "Investigation section updated successfully.", complaint);
     } else {
         console.log('complaint.investigation', complaint.investigation);
@@ -223,28 +255,6 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
     }
 }
 
-export const assignComplaint = async (req: any, res: Response) => {
-    const { id } = req.params;
-    const { assigneeId, note } = req.body;
-
-    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
-    if (!assigneeId) throw createError("ASSIGNEE_ID_REQUIRED");
-
-    const assignRoles = ['support', 'qa', 'super-admin'];
-    if (!assignRoles.includes(req.user?.role?.[0])) {
-        throw createError('UNAUTHORIZED');
-    }
-
-    const complaint = await assignComplaintService({
-        id,
-        assigneeId,
-        assignedBy: req.user,
-        note
-    });
-
-    successResponse(res, "Complaint assigned successfully.", complaint);
-};
-
 export const assignInvestigationOfficers = async (req: any, res: Response) => {
     const { id } = req.params;
     const { assignees } = req.body as { assignees: { userId: string; note?: string }[] };
@@ -254,9 +264,17 @@ export const assignInvestigationOfficers = async (req: any, res: Response) => {
         throw createError("INVESTIGATION_ASSIGNEES_REQUIRED");
     }
 
-    const assignRoles = ['qa', 'super-admin'];
-    if (!assignRoles.includes(req.user?.role?.[0])) {
-        throw createError('UNAUTHORIZED');
+    const assignRoles = new Set(['qa', 'super-admin', 'support']);
+    const rawRoles = Array.isArray(req.user?.role)
+        ? req.user.role
+        : req.user?.role
+            ? [req.user.role]
+            : [];
+    const normalizedRoles = rawRoles.map((role: string) => String(role).toLowerCase());
+
+    const canAssign = normalizedRoles.some((role: string) => assignRoles.has(role));
+    if (!canAssign) {
+        throw createError('ACCESS_DENIED_TO_INVESTIGATION_SECTION');
     }
 
     const complaint = await assignInvestigatorsService({
@@ -266,19 +284,6 @@ export const assignInvestigationOfficers = async (req: any, res: Response) => {
     });
 
     successResponse(res, "Investigation officers assigned successfully.", complaint);
-};
-
-export const markComplaintAsRead = async (req: any, res: Response) => {
-    const { id } = req.params;
-
-    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
-
-    const complaint = await markComplaintAssignmentRead({
-        id,
-        userId: req.user?._id?.toString?.() ?? req.user?._id ?? req.user?.id ?? ''
-    });
-
-    successResponse(res, "Complaint assignment read receipt updated.", complaint);
 };
 
 export const markInvestigationAssignmentAsRead = async (req: any, res: Response) => {

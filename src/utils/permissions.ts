@@ -49,8 +49,8 @@ export const permissions = {
     // Field-level access control
     fieldAccess: {
         received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.qa,role.production],
-        investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production],
-        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production],
+        investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production,role.qa],
+        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa],
         risk_management: ['QA_HEAD', 'SUPER_ADMIN'],
         closure: ['QA_HEAD', 'SUPER_ADMIN',role.super_admin]
     },

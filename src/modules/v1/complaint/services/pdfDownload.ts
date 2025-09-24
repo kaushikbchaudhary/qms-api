@@ -2,6 +2,7 @@ import path from 'node:path'
 import { existsSync, promises as fs } from 'node:fs'
 import { Response } from 'express'
 import puppeteer, { Browser } from 'puppeteer'
+import { mapAssignmentsToInvestigatingOfficers } from '../../../../utils/complaintHelpers'
 
 type ComplaintDocument = Record<string, any> & {
   complaint_number?: string
@@ -103,8 +104,50 @@ const loadTemplate = async () => {
 const applyTemplate = (template: string, tokens: Record<string, string>) =>
   template.replace(/{{\s*([\w]+)\s*}}/g, (_, key: string) => tokens[key] ?? '')
 
-const renderInvestigatingOfficers = (complaint: ComplaintDocument) => {
-  const officers: any[] = complaint?.investigation?.investigating_officers ?? []
+const resolveFilePath = (targetPath: string) => {
+  if (!targetPath) return targetPath
+  if (path.isAbsolute(targetPath)) return targetPath
+  return path.resolve(process.cwd(), targetPath)
+}
+
+const createSignatureMarkup = async (signaturePath?: string | null) => {
+  if (!signaturePath) return '&nbsp;'
+
+  if (signaturePath.startsWith('data:')) {
+    return `<img src="${signaturePath}" alt="Signature" style="max-width:90px; max-height:45px; object-fit:contain; display:block; margin:0 auto;" />`
+  }
+
+  const absolutePath = resolveFilePath(signaturePath)
+
+  try {
+    const binary = await fs.readFile(absolutePath)
+    const ext = path.extname(absolutePath).toLowerCase()
+    const mime =
+      ext === '.png'
+        ? 'image/png'
+        : ext === '.jpg' || ext === '.jpeg'
+          ? 'image/jpeg'
+          : ext === '.svg'
+            ? 'image/svg+xml'
+            : 'image/png'
+
+    const dataUri = `data:${mime};base64,${binary.toString('base64')}`
+    return `<img src="${dataUri}" alt="Signature" style="max-width:90px; max-height:45px; object-fit:contain; display:block; margin:0 auto;" />`
+  } catch (error) {
+    console.warn('Failed to load signature for PDF generation:', signaturePath, error)
+    return 'Signature not available'
+  }
+}
+
+const renderInvestigatingOfficers = async (complaint: ComplaintDocument) => {
+  const officersFromComplaint: any[] = Array.isArray(complaint?.investigation?.investigating_officers)
+    ? complaint.investigation.investigating_officers
+    : []
+  const derivedOfficers = mapAssignmentsToInvestigatingOfficers(
+    complaint?.investigation?.assignments ?? [],
+    officersFromComplaint
+  )
+  const officers: any[] = officersFromComplaint.length > 0 ? officersFromComplaint : derivedOfficers
   const rowCount = Math.max(officers.length, 2)
   const rows: string[] = []
 
@@ -113,10 +156,10 @@ const renderInvestigatingOfficers = (complaint: ComplaintDocument) => {
     const srNo = officer?.sr_no ?? index + 1
     const name = officer?.name ? escapeHtml(String(officer.name)) : '&nbsp;'
     const designation = officer?.designation ? escapeHtml(String(officer.designation)) : '&nbsp;'
-    const signature = officer?.signature ? escapeHtml(String(officer.signature)) : '&nbsp;'
+    const signatureMarkup = await createSignatureMarkup(officer?.signature)
 
     rows.push(
-      `<tr><td>${escapeHtml(String(srNo))}</td><td>${name}</td><td>${designation}</td><td>${signature}</td></tr>`
+      `<tr><td>${escapeHtml(String(srNo))}</td><td>${name}</td><td>${designation}</td><td>${signatureMarkup}</td></tr>`
     )
   }
 
@@ -222,7 +265,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
     ? receivedParts.join(', ')
     : '__________ (Name, Position, Date)'
 
-  const investigatingOfficersRows = renderInvestigatingOfficers(complaint)
+  const investigatingOfficersRows = await renderInvestigatingOfficers(complaint)
 
   const reviewedByEntries = Array.isArray(complaint?.closure?.reviewed_by)
     ? complaint.closure.reviewed_by

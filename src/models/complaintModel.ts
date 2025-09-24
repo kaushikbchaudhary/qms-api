@@ -222,6 +222,7 @@ const ComplaintSchema: Schema = new Schema({
     investigation_date: { type: Date },
     investigating_officers: [{
       sr_no: Number,
+      user: { type: Schema.Types.ObjectId, ref: 'user' },
       name: String,
       designation: String,
       signature: String // Consider storing signature as a reference to a file

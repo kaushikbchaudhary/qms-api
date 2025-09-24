@@ -2,7 +2,13 @@ import { ComplaintModel } from "../../../../models/complaintModel";
 import NotificationModel from "../../../../models/notificationModel";
 import UserModel from "../../../../models/userModal";
 import {createError} from "../../../../utils/createError";
-import {isValidTransition} from "../../../../utils/complaintHelpers";
+import {
+  applyInvestigationOfficerDetails,
+  buildUserDisplayName,
+  formatDesignation,
+  getInvestigationPopulateConfig,
+  isValidTransition
+} from "../../../../utils/complaintHelpers";
 import {ComplaintStatusType} from "../../../../constants/common";
 
 export const createComplaint = async (data: any) => {
@@ -69,52 +75,6 @@ export const updateComplaintStatus = async ({
   return complaint;
 };
 
-export const assignComplaint = async ({
-  id,
-  assigneeId,
-  assignedBy,
-  note
-}: {
-  id: string;
-  assigneeId: string;
-  assignedBy: any;
-  note?: string;
-}) => {
-  const complaint: any = await ComplaintModel.findById(id);
-  if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-
-  const now = new Date();
-
-  complaint.assigned_to = assigneeId;
-  complaint.assigned_at = now;
-  complaint.assignee_read_at = null;
-
-  complaint.assignment_history = complaint.assignment_history || [];
-  complaint.assignment_history.push({
-    assigned_to: assigneeId,
-    assigned_by: assignedBy?._id ?? assignedBy,
-    assigned_at: now,
-    note
-  });
-
-  await complaint.save();
-
-  await NotificationModel.create({
-    user: assigneeId,
-    type: 'COMPLAINT_ASSIGNED',
-    complaint: complaint._id,
-    payload: {
-      complaint_number: complaint.complaint_number,
-      note
-    },
-    metadata: {
-      created_by: assignedBy?._id ?? assignedBy
-    }
-  });
-
-  return complaint;
-};
-
 export const assignInvestigators = async ({
   id,
   assignees,
@@ -164,7 +124,35 @@ export const assignInvestigators = async ({
     }
   });
 
+  const userIds = uniqueAssignees.map(({ userId }) => userId);
+  const users = userIds.length
+    ? await UserModel.find({ _id: { $in: userIds } })
+    : [];
+
+  const investigatorDetails = uniqueAssignees.map(({ userId }, index) => {
+    const userDoc = users.find((doc: any) => doc._id?.toString?.() === userId);
+    const name = userDoc ? buildUserDisplayName(userDoc) : userId;
+    const designation = userDoc ? formatDesignation(userDoc) : 'Investigation Officer';
+    const signaturePath = userDoc?.signature?.path ?? '';
+
+    return {
+      sr_no: index + 1,
+      user: userId,
+      name,
+      designation,
+      signature: signaturePath,
+    };
+  });
+
+  if (investigatorDetails.length > 0) {
+    complaint.investigation.investigating_officers = investigatorDetails;
+    complaint.markModified('investigation.investigating_officers');
+  }
+
   await complaint.save();
+
+  await complaint.populate(getInvestigationPopulateConfig());
+  applyInvestigationOfficerDetails(complaint);
 
   if (uniqueAssignees.length) {
     await NotificationModel.insertMany(
@@ -182,36 +170,6 @@ export const assignInvestigators = async ({
       }))
     );
   }
-
-  return complaint;
-};
-
-export const markComplaintAssignmentRead = async ({
-  id,
-  userId
-}: {
-  id: string;
-  userId: string;
-}) => {
-  const complaint: any = await ComplaintModel.findById(id);
-  if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-
-  if (!complaint.assigned_to || complaint.assigned_to.toString() !== userId) {
-    throw createError('COMPLAINT_NOT_ASSIGNED_TO_USER');
-  }
-
-  complaint.assignee_read_at = new Date();
-  await complaint.save();
-
-  await NotificationModel.updateMany(
-    {
-      user: userId,
-      complaint: complaint._id,
-      type: 'COMPLAINT_ASSIGNED',
-      read_at: { $exists: false }
-    },
-    { read_at: new Date() }
-  );
 
   return complaint;
 };
@@ -234,6 +192,9 @@ export const markInvestigationAssignmentRead = async ({
 
   assignment.read_at = new Date();
   await complaint.save();
+
+  await complaint.populate(getInvestigationPopulateConfig());
+  applyInvestigationOfficerDetails(complaint);
 
   await NotificationModel.updateMany(
     {
