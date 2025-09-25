@@ -16,7 +16,7 @@ const envSchema = z.object({
     // JWT Configuration
     JWT_SECRET: z.string().min(32, "JWT secret must be at least 32 characters"),
     JWT_EXPIRES_IN: z.string().default("1d"),
-    COOKIE_DOMAIN: z.string(),
+    COOKIE_DOMAIN: z.string().optional(),
 
     // OTP Configuration
     OTP_EXPIRES_MINUTES: z.coerce.number().default(10),
@@ -78,11 +78,11 @@ const config = {
         expiresIn: env.data.JWT_EXPIRES_IN,
         cookie: {
             name: "jwt_qms",
-            maxAge: env.data.JWT_EXPIRES_IN ,
+            maxAge: env.data.JWT_EXPIRES_IN,
             httpOnly: true,
-            secure: env.data.NODE_ENV === "development",
-            sameSite: "lax" as const,
-            domain: env.data.NODE_ENV === "development" ? 'localhost' : env.data.COOKIE_DOMAIN
+            secure: env.data.NODE_ENV !== "development",
+            sameSite: env.data.NODE_ENV !== "development" ? ("none" as const) : ("lax" as const),
+            domain: env.data.COOKIE_DOMAIN || undefined
         }
     },
 
@@ -125,7 +125,7 @@ const config = {
         env: env.data.NODE_ENV,
         port: env.data.PORT,
         apiPrefix: env.data.API_PREFIX,
-        allowOring: 'http://localhost:3000' // env.data.ALLOW_ORING
+        allowOring: '*' // 'http://localhost:3000' // env.data.ALLOW_ORING
     },
 
     // Secrets Management

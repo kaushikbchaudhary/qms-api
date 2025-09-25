@@ -26,10 +26,29 @@ const app: Application = express();
 app.use(helmet());
 
 // Enable cors
-app.use(cors({
-  origin: config.app.allowOring,
-  credentials: true,
-}));
+// app.use(cors({
+//   origin: "https://thumbs-street-specs-suffering.trycloudflare.com",
+//   credentials: true,
+// }));
+
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://lyric-benchmark-rent-review.trycloudflare.com', // front-end tunnel
+  'https://thumbs-street-specs-suffering.trycloudflare.com', // optional fallback
+];
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // allow REST tools / same-origin requests
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS: ${origin} not allowed`));
+    },
+    credentials: true,
+  }),
+);
 
 // Parse JSON request body
 app.use(express.json({ limit: '50mb' }));

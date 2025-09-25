@@ -5,6 +5,7 @@ import authService from "../services/authService";
 import {clearTokenCookie, setTokenCookie} from "../../../../utils/cookie";
 import {createError} from "../../../../utils/createError";
 import {successResponse} from "../../../../utils/httpResponse";
+import config from "../../../../utils/config";
 
 class AuthController {
     async requestOTP(req: Request, res: Response) {
@@ -34,9 +35,12 @@ class AuthController {
                 throw createError('IDENTIFIER_OTP_NOT_PROVIDED');
             }
             const { user, token } = await authService.verifyOTP(identifier, otp);
-            // Set JWT in HTTP-only cookie
-            setTokenCookie(res, token);
-            successResponse(res, `OTP Verified successfully`, user);
+
+            if (config.app.env === 'production') {
+                setTokenCookie(res, token);
+            }
+
+            successResponse(res, `OTP Verified successfully`, { user, token });
     }
 
     async logout(req: Request, res: Response) {
