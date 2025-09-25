@@ -208,9 +208,9 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
   const naturePerformance = matchesType('performance')
   const natureFaulty = matchesType('faulty', 'equipment')
   const natureInstallation = matchesType('installation', 'setup', 'set-up')
-  const natureConnectivity = matchesType('connectivity')
+  const natureCommunication = matchesType('communication', 'connectivity')
   const natureUI = matchesType('interface', 'ui')
-  const natureHandled = naturePerformance || natureFaulty || natureInstallation || natureConnectivity || natureUI
+  const natureHandled = naturePerformance || natureFaulty || natureInstallation || natureCommunication || natureUI
 
   const preferredResolutionName = complaint?.preferred_resolution_method?.name ?? ''
   const preferredResolution = preferredResolutionName.toLowerCase()
@@ -222,9 +222,9 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
   const preferredReplacement = matchesResolution('replace', 'replacement')
   const preferredRefund = matchesResolution('refund')
   const preferredTechnical = matchesResolution('technical', 'assist')
-  const preferredInvestigation = matchesResolution('investigation')
+  const preferredFurtherInvestigation = matchesResolution('further', 'investigation')
   const preferredHandled =
-    preferredReplacement || preferredRefund || preferredTechnical || preferredInvestigation
+    preferredReplacement || preferredRefund || preferredTechnical || preferredFurtherInvestigation
 
   const rootCauseIdentified = complaint?.investigation?.root_cause?.identified ?? ''
   const rootCause = String(rootCauseIdentified).toLowerCase()
@@ -288,6 +288,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
   const otherRootCause =
     !matchesRootCause('device', 'failure') &&
     !matchesRootCause('manufacturing') &&
+    !matchesRootCause('labelling', 'labeling', 'ifu') &&
     !matchesRootCause('customer', 'misuse') &&
     !matchesRootCause('no fault', 'no-fault') &&
     (rootCauseIdentified || rootCauseDescription)
@@ -314,7 +315,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
     naturePerformance: checkbox(naturePerformance),
     natureFaulty: checkbox(natureFaulty),
     natureInstallation: checkbox(natureInstallation),
-    natureConnectivity: checkbox(natureConnectivity),
+    natureCommunication: checkbox(natureCommunication),
     natureUI: checkbox(natureUI),
     natureOther: natureHandled
       ? `${UNCHECKED} Other: ${complaintTypeHandledOtherLabel(complaintTypeDescription)}`
@@ -338,7 +339,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
     preferredReplacement: checkbox(preferredReplacement),
     preferredRefund: checkbox(preferredRefund),
     preferredTechnical: checkbox(preferredTechnical),
-    preferredInvestigation: checkbox(preferredInvestigation),
+    preferredFurtherInvestigation: checkbox(preferredFurtherInvestigation),
     preferredOther: preferredHandled
       ? `${UNCHECKED} Other: __________`
       : preferredResolutionName
@@ -349,6 +350,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
     investigatingOfficersRows,
     rootCauseDeviceFailure: checkbox(matchesRootCause('device', 'failure')),
     rootCauseManufacturing: checkbox(matchesRootCause('manufacturing')),
+    rootCauseLabelling: checkbox(matchesRootCause('labelling', 'labeling', 'ifu')),
     rootCauseCustomerMisuse: checkbox(matchesRootCause('customer', 'misuse')),
     rootCauseNoFaultFound: checkbox(matchesRootCause('no fault', 'no-fault')),
     rootCauseOther: otherRootCause

@@ -243,7 +243,7 @@ const ComplaintSchema: Schema = new Schema({
     root_cause: {
       identified: {
         type: String,
-        enum: ['Device Failure', 'Manufacturing Issue', 'Labeling/IFU',
+        enum: ['Device Failure', 'Manufacturing Issue', 'Labelling/IFU',
           'Customer Misuse', 'No Fault Found', 'Other']
       },
       description: String
@@ -284,7 +284,7 @@ const ComplaintSchema: Schema = new Schema({
     final_disposition: {
       type: String,
       enum: ['Confirmed Device Defect', 'No Fault Found',
-        'Customer Misuse', 'Duplicate', 'Other']
+        'Customer Misuse', 'Duplicate Complaint', 'Other']
     },
     reviewed_by: [{
       sr_no: Number,

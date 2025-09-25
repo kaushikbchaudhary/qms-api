@@ -22,18 +22,18 @@ const seedMasters = async () => {
       { name: 'Other', type: 'CUSTOMER_COMMUNICATION' },
 
       // 2. Type of Complaint
-      { name: 'Performance Issue', type: 'COMPLAINT_TYPE' },
-      { name: 'Faulty Equipment', type: 'COMPLAINT_TYPE' },
-      { name: 'Installation/Setup Problem', type: 'COMPLAINT_TYPE' },
-      { name: 'Communication or Connectivity Issue', type: 'COMPLAINT_TYPE' },
-      { name: 'User Interface Issue', type: 'COMPLAINT_TYPE' },
+      { name: 'Performance issue', type: 'COMPLAINT_TYPE' },
+      { name: 'Faulty equipment', type: 'COMPLAINT_TYPE' },
+      { name: 'Installation/Setup problem', type: 'COMPLAINT_TYPE' },
+      { name: 'Communication or connectivity issue', type: 'COMPLAINT_TYPE' },
+      { name: 'User interface issue', type: 'COMPLAINT_TYPE' },
       { name: 'Other', type: 'COMPLAINT_TYPE' },
 
       // 3. Preferred Method of Resolution
       { name: 'Replacement', type: 'RESOLUTION_METHOD' },
       { name: 'Refund', type: 'RESOLUTION_METHOD' },
-      { name: 'Technical Assistance', type: 'RESOLUTION_METHOD' },
-      { name: 'Further Investigation', type: 'RESOLUTION_METHOD' },
+      { name: 'Technical assistance', type: 'RESOLUTION_METHOD' },
+      { name: 'Further investigation', type: 'RESOLUTION_METHOD' },
       { name: 'Other', type: 'RESOLUTION_METHOD' },
 
       // 4. Root Cause Identified
