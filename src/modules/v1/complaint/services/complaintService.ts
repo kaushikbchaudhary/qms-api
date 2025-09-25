@@ -64,13 +64,18 @@ export const updateComplaintStatus = async ({
   }
 
   if (newStatus === ComplaintStatus.RESOLVED) {
-    const assignments = (complaint.investigation?.assignments ?? []).filter(
+    const assignments = complaint.investigation?.assignments ?? [];
+    const activeAssignments = assignments.filter(
       (assignment: any) => assignment?.status !== 'declined'
     );
 
-    const pendingAcknowledgements = assignments.filter((assignment: any) => !assignment?.read_at);
+    if (activeAssignments.length === 0) {
+      throw createError('INVESTIGATION_ASSIGNMENTS_REQUIRED');
+    }
 
-    if (assignments.length > 0 && pendingAcknowledgements.length > 0) {
+    const pendingAcknowledgements = activeAssignments.filter((assignment: any) => !assignment?.read_at);
+
+    if (pendingAcknowledgements.length > 0) {
       throw createError('INVESTIGATION_ASSIGNMENTS_PENDING');
     }
   }
