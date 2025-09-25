@@ -9,7 +9,7 @@ import {
   getInvestigationPopulateConfig,
   isValidTransition
 } from "../../../../utils/complaintHelpers";
-import {ComplaintStatusType} from "../../../../constants/common";
+import {ComplaintStatus, ComplaintStatusType} from "../../../../constants/common";
 
 export const createComplaint = async (data: any) => {
   return await ComplaintModel.create(data);
@@ -61,6 +61,18 @@ export const updateComplaintStatus = async ({
 
   if (!isValidTransition(user.role[0], complaint.status, newStatus)) {
     throw createError("INVALID_STATUS_TRANSITION");
+  }
+
+  if (newStatus === ComplaintStatus.RESOLVED) {
+    const assignments = (complaint.investigation?.assignments ?? []).filter(
+      (assignment: any) => assignment?.status !== 'declined'
+    );
+
+    const pendingAcknowledgements = assignments.filter((assignment: any) => !assignment?.read_at);
+
+    if (assignments.length > 0 && pendingAcknowledgements.length > 0) {
+      throw createError('INVESTIGATION_ASSIGNMENTS_PENDING');
+    }
   }
 
   complaint.status = newStatus;

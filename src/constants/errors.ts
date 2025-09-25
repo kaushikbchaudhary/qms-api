@@ -114,6 +114,11 @@ export const ErrorTypes = {
     code: 'INVESTIGATION_ASSIGNMENT_NOT_FOUND',
     message: 'Investigation assignment not found for the current user.'
   },
+  INVESTIGATION_ASSIGNMENTS_PENDING: {
+    status: 409,
+    code: 'INVESTIGATION_ASSIGNMENTS_PENDING',
+    message: 'All assigned investigators must acknowledge the complaint before it can be resolved.'
+  },
   RECEIVED_INFO_ALREADY_EXISTS:{
     status: 409,
     code: 'RECEIVED_INFO_ALREADY_EXISTS',
