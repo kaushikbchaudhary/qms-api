@@ -5,9 +5,21 @@ import authService from "../services/authService";
 import {clearTokenCookie, setTokenCookie} from "../../../../utils/cookie";
 import {createError} from "../../../../utils/createError";
 import {successResponse} from "../../../../utils/httpResponse";
+import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
+import { LoginMode } from "../../../../models/siteConfigModel";
+
+const ensureLoginMode = async (requiredMode: LoginMode) => {
+    const config = await getSiteConfig();
+    const mode = config?.loginMode ?? 'OTP';
+    if (mode !== requiredMode) {
+        throw createError('LOGIN_METHOD_DISABLED');
+    }
+    return config;
+};
 
 class AuthController {
     async requestOTP(req: Request, res: Response) {
+            await ensureLoginMode('OTP');
             const { email, countryCode, contact } = req.body;
             const emailId = email?.toLowerCase().trim() || null;
             // Find user by email or contact
@@ -27,6 +39,7 @@ class AuthController {
     }
 
     async verifyOTP(req: Request, res: Response) {
+            await ensureLoginMode('OTP');
             const { email, countryCode, contact, otp } = req.body;
             const emailId = email?.toLowerCase().trim() || null;
             const identifier = emailId || contact;
@@ -37,6 +50,15 @@ class AuthController {
             // Set JWT in HTTP-only cookie
             setTokenCookie(res, token);
             successResponse(res, `OTP Verified successfully`, user);
+    }
+
+    async loginWithPassword(req: Request, res: Response) {
+        const { email, password } = req.body;
+        await ensureLoginMode('PASSWORD');
+
+        const { user, token } = await authService.verifyPasswordCredentials(email, password);
+        setTokenCookie(res, token);
+        successResponse(res, 'Logged in successfully.', user);
     }
 
     async logout(req: Request, res: Response) {

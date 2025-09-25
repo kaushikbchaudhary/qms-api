@@ -37,7 +37,10 @@ const createSuperAdmin = async () => {
             profilePicture: null, // or add a default profile picture object
             organization: 'Admin Organization',
             loginLimit: 0, // or whatever default you want
-            loginLimitDate: null
+            loginLimitDate: null,
+            password: '000000',
+            isPasswordTemporary: true,
+            isVerified: true,
         });
 
         console.log('Super admin created successfully:', {

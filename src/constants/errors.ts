@@ -24,6 +24,11 @@ export const ErrorTypes = {
     code: 'INVALID_STATUS_TRANSITION',
     message: 'Invalid status transition for your role.',
   },
+  INVALID_CREDENTIALS: {
+    status: 401,
+    code: 'INVALID_CREDENTIALS',
+    message: 'Invalid email or password.',
+  },
   ACCESS_DENIED_TO_INVESTIGATION_SECTION:{
     status: 403,
     code: 'ACCESS_DENIED_TO_INVESTIGATION_SECTION',
@@ -114,6 +119,11 @@ export const ErrorTypes = {
     code: 'INVESTIGATION_ASSIGNMENT_NOT_FOUND',
     message: 'Investigation assignment not found for the current user.'
   },
+  LOGIN_METHOD_DISABLED: {
+    status: 403,
+    code: 'LOGIN_METHOD_DISABLED',
+    message: 'This login method is currently disabled.',
+  },
   INVESTIGATION_ASSIGNMENTS_REQUIRED: {
     status: 409,
     code: 'INVESTIGATION_ASSIGNMENTS_REQUIRED',
@@ -128,6 +138,11 @@ export const ErrorTypes = {
     status: 409,
     code: 'RECEIVED_INFO_ALREADY_EXISTS',
     message: 'Received information already exists for this complaint.'
+  },
+  PASSWORD_MISMATCH: {
+    status: 400,
+    code: 'PASSWORD_MISMATCH',
+    message: 'Current password is incorrect.',
   }
 } as const;
 

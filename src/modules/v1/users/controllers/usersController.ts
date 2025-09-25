@@ -7,6 +7,7 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import UserModal from "../../../../models/userModal";
+import { verifyPassword } from "../../../../utils/password";
 
 export const createUsers = async (req: Request, res: Response) => {
   const response = await userService.createUsers(req.body);
@@ -34,6 +35,35 @@ export const updateUserById = async (req: Request, res: Response) => {
 
     const response = await UserModal.findByIdAndUpdate({_id:userId}, req.body, { new: true, runValidators: true });
     successResponse(res, "User updated successfully.", response);
+}
+
+export const updatePassword = async (req: any, res: Response) => {
+    const userId = req.params.id;
+    if (!userId) throw createError("USER_ID_REQUIRED");
+
+    const requesterId = req.user?._id?.toString?.() ?? req.user?.id;
+    if (!requesterId || requesterId !== userId) {
+        throw createError('UNAUTHORIZED');
+    }
+
+    const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
+
+    const user: any = await UserModal.findById(userId).select('+password');
+    if (!user) throw createError("USER_NOT_FOUND");
+
+    if (!user.password || !verifyPassword(currentPassword, user.password)) {
+        throw createError('PASSWORD_MISMATCH');
+    }
+
+    if (currentPassword === newPassword) {
+        throw createError('VALIDATION_ERROR', 'New password must be different from the current password.');
+    }
+
+    user.password = newPassword;
+    user.isPasswordTemporary = false;
+    await user.save();
+
+    successResponse(res, 'Password updated successfully.');
 }
 
 export const deleteMe = async (req: any, res: Response) => {

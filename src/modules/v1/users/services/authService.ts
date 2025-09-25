@@ -1,17 +1,38 @@
 
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import twilio from 'twilio';
 import crypto from 'crypto';
 import User from "../../../../models/userModal";
 import config from '../../../../utils/config';
 import sgMail from '@sendgrid/mail';
 import {createError} from "../../../../utils/createError";
+import { verifyPassword } from "../../../../utils/password";
 sgMail.setApiKey(config.email.sgMail.apiKey!);
 
 // Initialize Twilio client
 const twilioClient = twilio(config.sms.twilio.sid, config.sms.twilio.authToken);
 
 class AuthService {
+    private generateToken(user: any) {
+        const payload = {
+            id: user.id,
+            role: user.role
+        };
+
+        const secretKey = config.jwt.secret;
+
+        if (!secretKey) {
+            throw new Error('JWT secret is not configured.');
+        }
+
+        const signOptions: SignOptions = {
+            expiresIn: config.jwt.expiresIn as any,
+            algorithm: 'HS256',
+        };
+
+        return jwt.sign(payload, secretKey, signOptions);
+    }
+
     async generateOTP(user: any, method: 'sms' | 'email') {
         // Generate 6-digit OTP
         const otp = config.app.env === 'development' || config.app.env === 'test' ? '123456' : crypto.randomInt(100000, 999999).toString();
@@ -75,22 +96,43 @@ class AuthService {
         user.isVerified = true;
         await user.save({ validateBeforeSave: false });
 
-        const payload = {
-            id: user.id,
-            role:user.role
-        };
+        const token = this.generateToken(user);
+        return { user, token };
+    }
 
-        const expiresIn = config.jwt.expiresIn;
-        const secretKey = 'a5f02ed047817d7a9ffdd20cb450e695';
+    async verifyPasswordCredentials(email: string, password: string) {
+        const emailId = email?.toLowerCase?.().trim();
+        if (!emailId) {
+            throw createError('INVALID_CREDENTIALS');
+        }
 
-        // Generate JWT token
-        // @ts-ignore
-        const token = jwt.sign(
-            payload,
-            secretKey as string,
-            { expiresIn: expiresIn as string | number,
-            algorithm: 'HS256' }
-        );
+        const user: any = await User.findOne({ emailId }).select('+password');
+
+        if (!user) {
+            throw createError('INVALID_CREDENTIALS');
+        }
+
+        if (!user.password) {
+            user.password = '000000';
+            user.isPasswordTemporary = true;
+            await user.save();
+        }
+
+        const storedPassword = user.password;
+
+        if (!verifyPassword(password, storedPassword)) {
+            throw createError('INVALID_CREDENTIALS');
+        }
+
+        if (!user.isVerified) {
+            user.isVerified = true;
+            await user.save({ validateBeforeSave: false });
+        }
+
+        user.password = undefined;
+
+        const token = this.generateToken(user);
+
         return { user, token };
     }
 }

@@ -111,3 +111,10 @@ export const VerifyOTPBody = z.object({
 // Type Definitions
 export type RequestOTPInput = z.infer<typeof RequestOTPBody>;
 export type VerifyOTPInput = z.infer<typeof VerifyOTPBody>;
+
+export const LoginWithPasswordBody = z.object({
+    email: emailSchema,
+    password: z.string().min(6, { message: 'Password must be at least 6 characters' }).max(256, { message: 'Password cannot exceed 256 characters' }),
+});
+
+export type LoginWithPasswordInput = z.infer<typeof LoginWithPasswordBody>;

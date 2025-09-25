@@ -5,6 +5,7 @@ import { validateRequest } from "../../../../middleware/validateRequest";
 import {RequestOTPBody} from "../validators/auth";
 import {authenticate} from "../../../../middleware/auth";
 import {CreateUserBody} from "../validators/userSchema";
+import { UpdatePasswordBody } from "../validators/password";
 // import { complaintAttachment } from '../validators';
 
 const router = Router();
@@ -22,6 +23,12 @@ router.delete('/signature', authenticate, usersController.deleteSignature);
 
 router.get('/:id', usersController.getUserById);
 router.patch('/:id', authenticate, usersController.updateUserById);
+router.patch(
+    '/:id/password',
+    authenticate,
+    validateRequest({ body: UpdatePasswordBody }),
+    usersController.updatePassword
+);
 router.delete('/deleteMe/:id',authenticate,usersController.deleteMe)
 
 // router.post('/', complaintController.createComplaint);

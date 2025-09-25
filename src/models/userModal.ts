@@ -3,6 +3,7 @@ import mongooseLeanGetters from 'mongoose-lean-getters';
 import {role} from "../constants/common";
 import { encryptSync, decryptSync } from "../utils/cipher";
 import paginate from "./plugins/paginate";
+import { hashPassword } from "../utils/password";
 const mongooseLeanId = require('mongoose-lean-id');
 
 const options = {
@@ -102,6 +103,17 @@ export const userSchema = new mongoose.Schema(
         loginLimitDate: {
             type: Date,
         },
+        password: {
+            type: String,
+            select: false,
+        },
+        passwordChangedAt: {
+            type: Date,
+        },
+        isPasswordTemporary: {
+            type: Boolean,
+            default: true,
+        },
         otp: {
             type: String,
             select: false
@@ -125,6 +137,17 @@ export const userSchema = new mongoose.Schema(
 
 userSchema.pre(/^find/, function (this: Query<any, any>, next) {
     this.where({ active: { $ne: false } });
+    next();
+});
+
+userSchema.pre('save', function (next) {
+    const user: any = this;
+    if (!user.isModified('password') || typeof user.password !== 'string' || user.password.length === 0) {
+        return next();
+    }
+
+    user.password = hashPassword(user.password);
+    user.passwordChangedAt = new Date();
     next();
 });
 

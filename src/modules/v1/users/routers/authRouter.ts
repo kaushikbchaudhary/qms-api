@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {validateRequest} from "../../../../middleware/validateRequest";
-import {RequestOTPBody, VerifyOTPBody} from "../validators/auth";
+import {RequestOTPBody, VerifyOTPBody, LoginWithPasswordBody} from "../validators/auth";
 import authController from "../controllers/authController";
 import {authenticate} from "../../../../middleware/auth";
 
@@ -20,6 +20,14 @@ router.post(
         body: VerifyOTPBody
     }),
     authController.verifyOTP
+);
+
+router.post(
+    '/login',
+    validateRequest({
+        body: LoginWithPasswordBody
+    }),
+    authController.loginWithPassword
 );
 
 router.get('/logout',authenticate, authController.logout);
