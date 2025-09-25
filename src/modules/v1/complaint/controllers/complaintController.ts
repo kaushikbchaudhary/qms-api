@@ -106,10 +106,28 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
 
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
-    const logoEnvPath = process.env.COMPLAINT_PDF_LOGO_PATH;
-    const logoPath = logoEnvPath
-        ? (path.isAbsolute(logoEnvPath) ? logoEnvPath : path.join(process.cwd(), logoEnvPath))
-        : null;
+    const resolveLogoPath = () => {
+        const candidates: string[] = [];
+
+        const envPath = process.env.COMPLAINT_PDF_LOGO_PATH;
+        if (envPath) {
+            candidates.push(path.isAbsolute(envPath) ? envPath : path.resolve(process.cwd(), envPath));
+        }
+
+        const defaultRelative = 'public/logo/oom_logo_black.svg';
+        candidates.push(path.resolve(process.cwd(), defaultRelative));
+        candidates.push(path.resolve(__dirname, '../../../../', defaultRelative));
+
+        for (const candidate of candidates) {
+            if (candidate && fs.existsSync(candidate)) {
+                return candidate;
+            }
+        }
+
+        return null;
+    };
+
+    const logoPath = resolveLogoPath();
 
     await generateComplaintPDF(complaint, res, { logoPath });
 };

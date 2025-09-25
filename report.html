@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Complaint Report</title>
+  <style>
+    @page {
+      margin: 25mm 15mm 20mm 15mm;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 12pt;
+      line-height: 1.4;
+      margin: 0;
+    }
+    /* Header table */
+    .header-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 15px;
+    }
+    .header-table th, .header-table td {
+      border: 1px solid #000;
+      padding: 6px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .header-table .logo {
+      width: 120px;
+      height: 60px;
+    }
+    .header-table .logo img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    h1 {
+      text-align: center;
+      text-decoration: underline;
+      margin-bottom: 15px;
+    }
+    .section { margin-bottom: 18px; }
+    .section-title { font-weight: bold; margin-bottom: 5px; }
+    ul { margin: 0; padding-left: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    table td, table th { border: 1px solid #000; padding: 4px; font-size: 11pt; }
+    .footer-note { margin-top: 25px; font-size: 10pt; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <!-- Header in table format -->
+  <table class="header-table">
+    <tr>
+      <td rowspan="3" class="logo">{{logo}}</td>
+      <th><strong>Kali MedTech Pvt. Ltd.</strong></th>
+      <td><strong>Document number</strong></td>
+      <td>FOR/SMD/001/04</td>
+    </tr>
+    <tr>
+      <td rowspan="2"><strong>Complaint Form</strong></td>
+      <td><strong>Revision No.</strong></td>
+      <td>02</td>
+    </tr>
+    <tr>
+      <td><strong>Effective date</strong></td>
+      <td></td>
+    </tr>
+  </table>
+
+  <!-- Body content -->
+  <h1>Complaint Form</h1>
+
+  <div class="section">
+    <div class="section-title">1. Date of Complaint Submission:</div>
+    <ul>
+      <li>Date: {{submissionDate}}</li>
+      <li>Complaint No: {{complaintNumber}}</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-title">2. Customer Details:</div>
+    <ul>
+      <li>Customer Name: {{customerName}}</li>
+      <li>Company (if applicable): {{customerCompany}}</li>
+      <li>Contact Number: {{customerContact}}</li>
+      <li>Email Address: {{customerEmail}}</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-title">3. Product Details:</div>
+    <ul>
+      <li>Product Name/Model: {{productName}}</li>
+      <li>Batch Number: {{productBatch}}</li>
+      <li>Serial Number: {{productSerial}}</li>
+      <li>Purchase Date: {{purchaseDate}}</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-title">4. Nature of Complaint:</div>
+    <ul>
+      <li>{{naturePerformance}} Performance issue</li>
+      <li>{{natureFaulty}} Faulty equipment</li>
+      <li>{{natureInstallation}} Installation/Setup problem</li>
+      <li>{{natureCommunication}} Communication/Connectivity</li>
+      <li>{{natureUI}} User interface issue</li>
+      <li>{{natureOther}}</li>
+    </ul>
+  </div>
+
+
+  <div class="section">
+    <div class="section-title">5. Detailed Description of Complaint:</div>
+    {{issueDescription}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">6. Problem Start Date:</div>
+    {{problemStartDate}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">7. Has this issue occurred before?</div>
+    {{issueOccurredBeforeYes}} Yes / {{issueOccurredBeforeNo}} No
+  </div>
+
+  <div class="section">
+    <div class="section-title">8. Steps to Replicate:</div>
+    {{replicationSteps}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">9. Customer Impact:</div>
+    {{customerImpact}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">10. Previous Contact History:</div>
+    Reported Before: {{reportedBeforeYes}} Yes / {{reportedBeforeNo}} No <br>
+    Reference No: {{referenceNumber}} <br>
+    Contact Date: {{contactDate}} <br>
+    Person Contacted: {{personContacted}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">11. Troubleshooting Done by Customer:</div>
+    {{troubleshootingDoneYes}} Yes / {{troubleshootingDoneNo}} No <br>
+    Description: {{troubleshootingDescription}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">12. Preferred Resolution:</div>
+    {{preferredReplacement}} Replacement <br>
+    {{preferredRefund}} Refund <br>
+    {{preferredTechnical}} Technical Assistance <br>
+    {{preferredFurtherInvestigation}} Further Investigation <br>
+    {{preferredOther}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">13. Attachments:</div>
+    {{attachments}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">14. Complaint Received By:</div>
+    {{receivedBy}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">15. Investigating Officers:</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Sr. No</th>
+          <th>Name</th>
+          <th>Designation</th>
+          <th>Signature</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{investigatingOfficersRows}}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">16. Investigation Findings:</div>
+    <b>Root Cause:</b><br>
+    {{rootCauseDeviceFailure}} Device Failure <br>
+    {{rootCauseManufacturing}} Manufacturing Defect <br>
+    {{rootCauseLabelling}} Labelling/IFU Issue <br>
+    {{rootCauseCustomerMisuse}} Customer Misuse <br>
+    {{rootCauseNoFaultFound}} No Fault Found <br>
+    {{rootCauseOther}} <br><br>
+
+    CAPA Initiated: {{capaInitiatedYes}} Yes / {{capaInitiatedNo}} No <br>
+    CAPA Number: {{capaNumber}} <br>
+    Action Taken: {{actionTaken}} <br>
+    Investigation Completion Date: {{investigationCompletionDate}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">17. Communication with Customer:</div>
+    Response Date: {{responseDate}} <br>
+    Mode: {{modeEmail}} Email &nbsp;&nbsp; {{modeCall}} Call &nbsp;&nbsp; {{modeLetter}} Letter &nbsp;&nbsp; {{modeOther}} Other <br>
+    Summary: {{communicationSummary}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">18. Complaint Closure:</div>
+    {{closureDeviceDefect}} Device Defect <br>
+    {{closureNoFault}} No Fault <br>
+    {{closureMisuse}} Misuse <br>
+    {{closureDuplicate}} Duplicate <br>
+    {{closureOther}} <br><br>
+
+    Reviewed By: {{reviewedBy}} <br>
+    Approved By: {{approvedBy}}
+  </div>
+
+  <div class="footer-note">
+    Generated Complaint Report - Confidential
+  </div>
+
+</body>
+</html>
