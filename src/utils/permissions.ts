@@ -50,9 +50,9 @@ export const permissions = {
     fieldAccess: {
         received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.qa,role.production],
         investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production,role.qa],
-        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa],
+        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa,role.support],
         risk_management: ['QA_HEAD', 'SUPER_ADMIN'],
-        closure: ['QA_HEAD', 'SUPER_ADMIN',role.super_admin]
+        closure: ['QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.production,role.qa],
     },
 
     // State transition rules

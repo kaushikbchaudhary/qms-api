@@ -16,13 +16,13 @@ router.post('/',
     authenticate,
     usersController.createUsers);
 router.post('/list', usersController.listUsers);
-router.get('/:id', usersController.getUserById);
-router.patch('/:id', authenticate, usersController.updateUserById);
-router.delete('/deleteMe/:id',authenticate,usersController.deleteMe)
-
 router.post('/signature', authenticate, userSignatureUpload, usersController.uploadSignature);
 router.get('/signature', authenticate, usersController.getSignature);
 router.delete('/signature', authenticate, usersController.deleteSignature);
+
+router.get('/:id', usersController.getUserById);
+router.patch('/:id', authenticate, usersController.updateUserById);
+router.delete('/deleteMe/:id',authenticate,usersController.deleteMe)
 
 // router.post('/', complaintController.createComplaint);
 // router.post('/list', complaintController.listComplaint);

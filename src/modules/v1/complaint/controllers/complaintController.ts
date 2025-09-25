@@ -6,14 +6,7 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {
-    applyInvestigationOfficerDetails,
-    filterFieldsByRole,
-    getInvestigationPopulateConfig,
-    hasFieldAccess,
-    isValidTransition
-} from "../../../../utils/complaintHelpers";
-import { role } from "../../../../constants/common";
+import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
 import {
     updateComplaintStatus,
@@ -98,10 +91,8 @@ export const getComplaint = async (req: any, res: Response) => {
   console.log('getComplaint id', id);
   if (!id) throw createError("COMPLAINT_ID_REQUIRED");
   const complaint = await ComplaintModel.findById(id)
-      .populate('status_history.changed_by', 'firstName lastName emailId role')
-      .populate(getInvestigationPopulateConfig());
+      .populate('status_history.changed_by', 'firstName lastName emailId role');
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-  applyInvestigationOfficerDetails(complaint);
   const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
 }
@@ -111,8 +102,7 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
     const complaint = await ComplaintModel.findById(id)
-        .populate('status_history.changed_by', 'firstName lastName emailId role')
-        .populate(getInvestigationPopulateConfig());
+        .populate('status_history.changed_by', 'firstName lastName emailId role');
 
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
@@ -121,7 +111,6 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
         ? (path.isAbsolute(logoEnvPath) ? logoEnvPath : path.join(process.cwd(), logoEnvPath))
         : null;
 
-    applyInvestigationOfficerDetails(complaint);
     await generateComplaintPDF(complaint, res, { logoPath });
 };
 
@@ -180,32 +169,55 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
-    const userRoles: string[] = Array.isArray(req.user.role) ? req.user.role : [req.user.role];
-    const userId = req.user?._id?.toString?.() ?? req.user?.id ?? '';
-    const isQaUser = userRoles.includes(role.qa);
-    const investigationAssignments = (complaint as any)?.investigation?.assignments || [];
-    const isAssignedInvestigator = investigationAssignments.some(
-        (assignment: any) => {
-            const assignmentUser = assignment?.user;
-            if (!assignmentUser) return false;
-            if (typeof assignmentUser === 'string') {
-                return assignmentUser === userId;
-            }
-            const assignmentUserId = assignmentUser?._id?.toString?.() ?? assignmentUser?.id ?? assignmentUser?.toString?.();
-            return assignmentUserId === userId;
-        }
-    );
-
-    if (!isQaUser && !isAssignedInvestigator) {
-        throw createError('UNAUTHORIZED');
-    }
-
     if (complaint.investigation) {
-        const { investigating_officers, ...restBody } = req.body ?? {};
-        complaint.investigation = { ...complaint.investigation, ...restBody };
+        const updatePayload = Object.entries(req.body ?? {}).reduce<Record<string, any>>((acc, [key, value]) => {
+            if (value !== undefined) {
+                acc[key] = value;
+            }
+            return acc;
+        }, {});
+
+        const currentInvestigation = (complaint.investigation as any)?.toObject?.() ?? complaint.investigation;
+
+        const mergedInvestigation = {
+            ...currentInvestigation,
+            ...updatePayload,
+        } as Record<string, any>;
+        console.log('mergedInvestigation', mergedInvestigation,mergedInvestigation.completion_details);
+
+        console.log(!mergedInvestigation.completion_details,Object.keys(mergedInvestigation.completion_details).length === 0); 
+        if (!mergedInvestigation.completion_details || Object.keys(mergedInvestigation.completion_details).length === 0) {
+            console.log('Setting completion_details');
+            const userFirstName = typeof req.user?.firstName === 'string' ? req.user.firstName : '';
+            const userLastName = typeof req.user?.lastName === 'string' ? req.user.lastName : '';
+            const name = `${userFirstName} ${userLastName}`.trim() || req.user?.emailId || req.user?._id?.toString?.() || 'System';
+
+            const signaturePath = (req.user as any)?.signature?.path
+                ?? (typeof (req.user as any)?.signature === 'string' ? (req.user as any).signature : '');
+
+            mergedInvestigation.completion_details = {
+                name,
+                signature: signaturePath,
+                date: new Date(),
+            };
+        }
+
+        complaint.investigation = mergedInvestigation;
+
         await complaint.save();
-        await complaint.populate(getInvestigationPopulateConfig());
-        applyInvestigationOfficerDetails(complaint);
+
+// await notifyNewComplaint({
+//     complaintNumber: complaint.number,
+//     customerName: complaint.customerName,
+//     issue: complaint.issue,
+//   })
+
+// await notifyComplaintAssignment({
+//     complaintNumber: complaint.number,
+//     component: complaint.component,
+//     assignedUsers: users, // array of { name, email }
+//   })
+
         successResponse(res, "Investigation section updated successfully.", complaint);
     } else {
         console.log('complaint.investigation', complaint.investigation);

@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 // import * as complaintService from '../services/complaintService';
 import * as userService from '../services/usersService';
 import { successResponse } from '../../../../utils/httpResponse';
@@ -80,7 +80,7 @@ export const uploadSignature = (req: Request, res: Response) => {
   });
 }
 
-export const getSignature = (req: Request, res: Response) => {
+export const getSignature = (req: Request, res: Response, next: NextFunction) => {
   const { path: filePath } = req.query as { path: string };
   if (!filePath) throw createError('FILE_NOT_FOUND');
 
@@ -94,7 +94,18 @@ export const getSignature = (req: Request, res: Response) => {
     throw createError('FILE_NOT_FOUND');
   }
 
-  res.sendFile(absolutePath);
+  return res.sendFile(absolutePath, (error) => {
+    if (error) {
+      console.error('Failed to stream signature file:', error);
+      if (!res.headersSent) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          next(createError('FILE_NOT_FOUND'));
+        } else {
+          next(error);
+        }
+      }
+    }
+  });
 }
 
 export const deleteSignature = async (req: Request, res: Response) => {
