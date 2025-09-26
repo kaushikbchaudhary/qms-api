@@ -318,3 +318,13 @@ Each section update (`/investigation`, `/risk-management`, `/customer-communicat
 
 ---
 For deeper implementation details, refer to the corresponding controllers and services under `src/modules/v1/**`.
+
+## OpenAPI & Postman Collection
+
+The repository now ships with an OpenAPI 3.0 specification at `docs/openapi.yaml`. You can regenerate a Postman collection that tracks the latest spec without any paid tooling:
+
+```bash
+npm run postman:generate
+```
+
+This command uses the free `openapi-to-postmanv2` CLI (fetched via `npx`) to produce `docs/postman_collection.json`, which can be imported or synced with Postman.
