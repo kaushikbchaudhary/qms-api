@@ -1,11 +1,14 @@
 import { createClient } from 'redis';
+import config from '../utils/config';
 
-const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
-const redisDb = parseInt(process.env.REDIS_DB || '0');
+const redisUrl = config.redis.url;
+const redisDb = config.redis.db ?? 0;
+const redisPassword = config.redis.password;
 
 export const redisClient = createClient({
   url: redisUrl,
   database: redisDb,
+  ...(redisPassword ? { password: redisPassword } : {}),
 });
 
 redisClient.on('error', (err) => {

@@ -16,7 +16,7 @@ const envSchema = z.object({
     // JWT Configuration
     JWT_SECRET: z.string().min(32, "JWT secret must be at least 32 characters"),
     JWT_EXPIRES_IN: z.string().default("1d"),
-    COOKIE_DOMAIN: z.string(),
+    COOKIE_DOMAIN: z.string().optional(),
 
     // OTP Configuration
     OTP_EXPIRES_MINUTES: z.coerce.number().default(10),
@@ -43,6 +43,8 @@ const envSchema = z.object({
     REDIS_HOST: z.string().default("localhost"),
     REDIS_PORT: z.coerce.number().default(6379),
     REDIS_PASSWORD: z.string().optional(),
+    REDIS_URL: z.string().optional(),
+    REDIS_DB: z.coerce.number().optional(),
 
     // Application Configuration
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -51,7 +53,7 @@ const envSchema = z.object({
     ALLOW_ORING: z
         .string()
         .optional()
-        .transform(val => val?.split(',').map(url => url.trim()) ?? [])
+        .transform(val => val?.split(',').map(url => url.trim()).filter(Boolean) ?? [])
 });
 
 // Validate environment variables
@@ -78,11 +80,11 @@ const config = {
         expiresIn: env.data.JWT_EXPIRES_IN,
         cookie: {
             name: "jwt_qms",
-            maxAge: env.data.JWT_EXPIRES_IN ,
+            maxAge: env.data.JWT_EXPIRES_IN,
             httpOnly: true,
-            secure: env.data.NODE_ENV === "development",
+            secure: env.data.NODE_ENV !== "development",
             sameSite: "lax" as const,
-            domain: env.data.NODE_ENV === "development" ? 'localhost' : env.data.COOKIE_DOMAIN
+            domain: env.data.NODE_ENV === "development" ? undefined : env.data.COOKIE_DOMAIN
         }
     },
 
@@ -115,8 +117,8 @@ const config = {
 
     // Redis
     redis: {
-        host: env.data.REDIS_HOST,
-        port: env.data.REDIS_PORT,
+        url: env.data.REDIS_URL ?? `redis://${env.data.REDIS_HOST}:${env.data.REDIS_PORT}`,
+        db: env.data.REDIS_DB,
         password: env.data.REDIS_PASSWORD
     },
 
@@ -125,7 +127,7 @@ const config = {
         env: env.data.NODE_ENV,
         port: env.data.PORT,
         apiPrefix: env.data.API_PREFIX,
-        allowOring: 'http://localhost:3000' // env.data.ALLOW_ORING
+        allowOring: env.data.ALLOW_ORING.length ? env.data.ALLOW_ORING : ['http://localhost:3000']
     },
 
     // Secrets Management
