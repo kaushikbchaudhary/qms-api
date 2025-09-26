@@ -1,0 +1,320 @@
+# QMS API Reference
+
+This document summarises the public HTTP endpoints exposed by the QMS backend (`qms-api`). All routes are mounted under the `/api/v1` prefix. Unless stated otherwise, responses follow the same envelope:
+
+```json
+{
+  "success": true,
+  "message": "Human-readable summary",
+  "data": { /* endpoint-specific payload */ }
+}
+```
+
+Errors return `success: false` together with an HTTP status code and a machine-readable `code` drawn from `src/constants/errors.ts`.
+
+## Authentication & Sessions
+
+The API supports two mutually exclusive login flows, controlled by the site configuration (`OTP` or `PASSWORD`).
+
+* **OTP flow** – Request an OTP via email or phone and verify it. Successful verification sets an HTTP-only cookie named `jwt_qms` containing a JWT.
+* **Password flow** – Submit email/password credentials. Successful login also sets the `jwt_qms` cookie.
+
+Authenticated routes read the JWT from either the `jwt_qms` cookie or a `Bearer` token in the `Authorization` header. Logout clears the cookie but does not revoke tokens server-side.
+
+## Common Concepts
+
+* **Roles** – `super-admin`, `support`, `qa`, `production`.
+* **Complaint status** – `SUBMITTED`, `UNDER_INVESTIGATION`, `RESOLVED`, `REJECTED`, `CLOSED`.
+* **Paginated list responses** – `POST /complaint/list` and `POST /users/list` return `{ count, list }`, where `count` is the total matches and `list` contains the current page.
+* **File uploads** – Multipart uploads use specific field names (`attachment`, `signature`). Successful uploads return the stored filename and public path.
+
+## Authentication Module
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/auth/otp/request` | Trigger OTP delivery to email or phone. | No |
+| `POST` | `/auth/otp/verify` | Validate OTP and establish a session. | No |
+| `POST` | `/auth/login` | Email + password login (enabled when login mode is `PASSWORD`). | No |
+| `GET` | `/auth/logout` | Clear the session cookie. | Yes |
+
+### Request Bodies
+
+#### `POST /auth/otp/request`
+```json
+{
+  "email": "user@example.com"
+  // OR
+  // "countryCode": "+91",
+  // "contact": "9000000000"
+}
+```
+Exactly one identifier (email or `countryCode` + `contact`) must be provided.
+
+#### `POST /auth/otp/verify`
+```json
+{
+  "email": "user@example.com",
+  "otp": "123456"
+}
+```
+Returns the authenticated user object in `data` and sets `jwt_qms`.
+
+#### `POST /auth/login`
+```json
+{
+  "email": "user@example.com",
+  "password": "000000"
+}
+```
+Returns the authenticated user and sets `jwt_qms`. New users start with password `000000` until they change it.
+
+## Site Configuration Module
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `GET` | `/site-config/public` | Public snapshot of the login settings. | No |
+| `GET` | `/site-config` | Full site config (includes metadata). | Yes (super-admin) |
+| `PATCH` | `/site-config` | Update site configuration. | Yes (super-admin) |
+
+### `PATCH /site-config`
+```json
+{
+  "loginMode": "OTP" // or "PASSWORD"
+}
+```
+Returns the persisted document:
+```json
+{
+  "_id": "default",
+  "loginMode": "PASSWORD",
+  "updatedBy": {
+    "id": "64f…",
+    "name": "Jane Doe"
+  },
+  "createdAt": "2024-02-15T10:12:30.000Z",
+  "updatedAt": "2024-02-21T07:03:11.000Z"
+}
+```
+
+## Users Module
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/users` | Create a user. | Yes |
+| `POST` | `/users/list` | Paginated user listing. | *(should be protected – currently unauthenticated)* |
+| `POST` | `/users/signature` | Upload a profile signature (`multipart/form-data`, field `signature`). | Yes |
+| `GET` | `/users/signature?path=…` | Download a signature file. | Yes |
+| `DELETE` | `/users/signature?path=…` | Delete a signature file. | Yes |
+| `GET` | `/users/:id` | Fetch a user by id. | No |
+| `PATCH` | `/users/:id` | Update a user (partial payload). | Yes |
+| `PATCH` | `/users/:id/password` | Change the caller’s password. | Yes (must match `:id`) |
+| `DELETE` | `/users/deleteMe/:id` | Soft-delete (deactivate) a user. | Yes |
+
+### Payloads
+
+#### Create / Update User
+Derived from `CreateUserBody`:
+```json
+{
+  "firstName": "John",
+  "middleName": "Q",
+  "lastName": "Public",
+  "contact": "9000000000",
+  "countryCode": "+1",
+  "emailId": "john.public@example.com",
+  "role": ["support"],
+  "organization": "Acme Corp",
+  "signature": {
+    "path": "uploads/user-signatures/signature-12345.png",
+    "filename": "signature.png"
+  }
+}
+```
+All string fields are stored encrypted. `role` is optional; omitted values default based on the seeder.
+
+#### `POST /users/list`
+```json
+{
+  "page_size": 25,
+  "page_index": 1,
+  "global_value": "john",
+  "global_filter": ["firstName", "lastName", "emailId"],
+  "sort_by": "updated_on",
+  "sort_order": -1,
+  "filters": []
+}
+```
+Returns `{ "count": number, "list": User[] }`.
+
+#### `PATCH /users/:id/password`
+```json
+{
+  "currentPassword": "000000",
+  "newPassword": "N3wP@ss"
+}
+```
+Rejects identical passwords or invalid current credentials.
+
+## Notifications Module
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `GET` | `/notifications` | List notifications. Optional query: `status=unread`, `limit=20`. | Yes |
+| `PATCH` | `/notifications/:id/read` | Mark a notification as read. | Yes |
+| `PATCH` | `/notifications/read/all` | Mark all notifications as read. | Yes |
+
+List responses return an array of notification documents with fields such as `_id`, `title`, `body`, `type`, `created_at`, and `read_at`.
+
+## Master Data Module
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `GET` | `/master/lookup?type=COMPLAINT_TYPE` | Fetch lookup entries for the supplied master data type. | No |
+
+The response is an array of master records `{ _id, name, description, config }` that can be used to populate dropdowns in the UI.
+
+## Complaints Module
+
+All complaint endpoints require authentication. Certain updates enforce role-based access and status transition rules.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/complaint` | Create a complaint. |
+| `POST` | `/complaint/list` | Paginated query. |
+| `POST` | `/complaint/complaint-attachment` | Upload an attachment (`multipart/form-data`, field `attachment`). |
+| `POST` | `/complaint/investigator-signatures` | Upload an investigator signature (`multipart/form-data`, field `signature`). |
+| `POST` | `/complaint/:id/investigation/assignments` | Assign investigation officers. |
+| `PATCH` | `/complaint/:id/investigation/assignments/read` | Mark the caller’s assignment as read. |
+| `DELETE` | `/complaint/delete-file` | Delete a previously uploaded file (`?path=`). |
+| `GET` | `/complaint/complaint-attachment` | Download an attachment (`?path=`). |
+| `GET` | `/complaint/investigator-signatures` | Download an investigator signature (`?path=`). |
+| `GET` | `/complaint/:id/pdf` | Generate and stream a PDF report. |
+| `GET` | `/complaint/stats` | Aggregated complaint metrics. |
+| `GET` | `/complaint/:id` | Retrieve a single complaint (fields filtered by caller’s role). |
+| `PUT` | `/complaint/:id/status` | Transition to a new status. |
+| `PUT` | `/complaint/:id/investigation` | Update investigation details (role restricted). |
+| `PUT` | `/complaint/:id/risk-management` | Update the risk management section. |
+| `PUT` | `/complaint/:id/customer-communication` | Update customer communication info. |
+| `PUT` | `/complaint/:id/closure` | Update closure information. |
+| `PUT` | `/complaint/:id/received-info` | Record who received the complaint (auto-moves to `UNDER_INVESTIGATION`). |
+
+### Create Complaint (`POST /complaint`)
+Payload mirrors the `Complaint` schema:
+```json
+{
+  "customer": {
+    "name": "Jane Customer",
+    "company": "Acme Hospital",
+    "contact_number": "9876543210",
+    "email": "jane@example.com"
+  },
+  "product_details": {
+    "model": "Device X",
+    "serial_number": "SN-123",
+    "purchase_date": "2024-02-01T00:00:00.000Z"
+  },
+  "complaint_type": {
+    "name": "Hardware Failure",
+    "description": "Device stopped"
+  },
+  "issue_details": {
+    "description": "Unit rebooted unexpectedly",
+    "problem_start_date": "2024-02-10T00:00:00.000Z",
+    "occurred_before": "No",
+    "replication_steps": "Press start"
+  },
+  "customer_impact": "Production stopped",
+  "previous_contact": {
+    "reported_before": "No"
+  },
+  "customer_actions": {
+    "troubleshooting_done": "Yes",
+    "troubleshooting_description": "Reboot attempted"
+  },
+  "preferred_resolution_method": {
+    "name": "Replacement"
+  },
+  "replacement_details": {
+    "serial_number": "SN-999"
+  },
+  "attachments": [
+    "uploads/complaint-attachments/attachment-12345.pdf"
+  ]
+}
+```
+Upon creation the backend seeds the status history and sets status to `SUBMITTED`.
+
+### Complaint Listing (`POST /complaint/list`)
+```json
+{
+  "page_size": 10,
+  "page_index": 1,
+  "global_value": "serial",
+  "global_filter": [
+    "customer.name",
+    "product_details.serial_number",
+    "complaint_type.name"
+  ],
+  "sort_by": "submission_date",
+  "sort_order": -1,
+  "filters": [
+    { "field": "status", "operator": "eq", "value": "UNDER_INVESTIGATION" },
+    {
+      "field": "submission_date",
+      "operator": "ltegte",
+      "subType": "date",
+      "value": { "min": "2024-02-01", "max": "2024-02-29" }
+    }
+  ],
+  "assigned_to": "65a…",           // optional, limits to assignee
+  "assignee_read": "unread",       // optional ("unread" | undefined)
+  "investigator_user": "65a…",     // optional, limits to investigator assignments
+  "investigator_read": "unread"    // optional ("unread" | undefined)
+}
+```
+Returns `{ "count": number, "list": Complaint[] }`.
+
+### Status Transition (`PUT /complaint/:id/status`)
+```json
+{
+  "newStatus": "RESOLVED",
+  "comments": "Investigation complete"
+}
+```
+The service enforces:
+* Valid role-based transitions.
+* At least one active investigation assignment before moving to `RESOLVED`.
+* All assigned investigators must acknowledge (`read_at` set) before resolving.
+
+### Section Updates
+Each section update (`/investigation`, `/risk-management`, `/customer-communication`, `/closure`, `/received-info`) accepts a partial JSON payload and merges it into the existing section. Only roles with the required access can modify specific sections (e.g. investigation updates require investigation access per `complaintHelpers`).
+
+### Assignment Endpoints
+* `POST /complaint/:id/investigation/assignments` – `{ "assignees": [{ "userId": "…", "note": "Optional" }] }`. Reuses existing assignments, resetting read/accepted timestamps.
+* `PATCH /complaint/:id/investigation/assignments/read` – no body; marks the current user’s assignment as read.
+
+### File Management
+* Upload attachment – `multipart/form-data` with a single `attachment` file (< 50 MB), allowed types include images, PDF, Office docs, and common video formats.
+* Upload investigator signature – `multipart/form-data` with `signature` image file.
+* Delete/download endpoints expect a `path` query pointing to a stored file (`uploads/...`). Paths are validated to prevent directory traversal.
+
+### PDF Export
+`GET /complaint/:id/pdf` streams a generated PDF summary. The response is a binary file (`application/pdf`).
+
+### Complaint Statistics
+`GET /complaint/stats` returns aggregated counters in the shape produced by `complaintService.getComplaintStats`, including status counts, assignment summary, top assignees, and recent complaints.
+
+## Error Handling & Validation
+
+* Validation is enforced via `zod` schemas and middleware; invalid payloads return `400` with details under `errors`.
+* Common error codes include `UNAUTHORIZED`, `USER_NOT_FOUND`, `INVALID_CREDENTIALS`, `INVALID_FILE_TYPE`, `INVESTIGATION_ASSIGNMENTS_REQUIRED`, etc.
+* File endpoints may respond with `FILE_NOT_UPLOADED`, `FILE_NOT_FOUND`, or `INVALID_FILE_PATH` depending on the failure mode.
+
+## Environment & Cookies
+
+* JWT cookie name: `jwt_qms`
+* Default password for newly created accounts: `000000`
+* Login mode default: `OTP` (configurable via site settings)
+
+---
+For deeper implementation details, refer to the corresponding controllers and services under `src/modules/v1/**`.
