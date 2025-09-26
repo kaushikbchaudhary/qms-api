@@ -1,0 +1,1717 @@
+openapi: 3.0.3
+info:
+  title: QMS API
+  version: 1.0.0
+  description: |
+    REST API for the Quality Management System (QMS).
+    All routes are mounted beneath `/api/v1` and return the common envelope:
+
+    ```json
+    {
+      "success": true,
+      "message": "Human-readable summary",
+      "data": { /* endpoint specific */ }
+    }
+    ```
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+  - url: https://{host}/api/v1
+    description: Custom environment
+    variables:
+      host:
+        default: example.com
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+tags:
+  - name: Auth
+    description: Authentication and session endpoints
+  - name: Site Config
+  - name: Users
+  - name: Notifications
+  - name: Master Data
+  - name: Complaints
+paths:
+  /auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: Request an OTP for login
+      operationId: requestOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+      responses:
+        '200':
+          description: OTP dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+  /auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Verify OTP and create a session
+      operationId: verifyOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpVerifyRequest'
+      responses:
+        '200':
+          description: OTP verified
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login with email and password
+      operationId: loginWithPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordLoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /auth/logout:
+    get:
+      tags: [Auth]
+      summary: Logout and clear session cookie
+      operationId: logout
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout acknowledged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /site-config/public:
+    get:
+      tags: [Site Config]
+      summary: Retrieve public site configuration
+      operationId: getPublicSiteConfig
+      responses:
+        '200':
+          description: Public config payload
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PublicSiteConfig'
+  /site-config:
+    get:
+      tags: [Site Config]
+      summary: Retrieve the full site configuration
+      operationId: getPrivateSiteConfig
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Full config data
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SiteConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [Site Config]
+      summary: Update site configuration
+      operationId: updateSiteConfig
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteConfigUpdate'
+      responses:
+        '200':
+          description: Updated config
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SiteConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /users:
+    post:
+      tags: [Users]
+      summary: Create a user account
+      operationId: createUser
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '200':
+          description: User created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /users/list:
+    post:
+      tags: [Users]
+      summary: List users with pagination and filters
+      operationId: listUsers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaginatedQuery'
+      responses:
+        '200':
+          description: User list response
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedUserResponse'
+  /users/signature:
+    post:
+      tags: [Users]
+      summary: Upload a user signature image
+      operationId: uploadUserSignature
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signature:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Signature uploaded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadedFile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      tags: [Users]
+      summary: Download a user signature
+      operationId: getUserSignature
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary signature data
+          content:
+            image/png: {}
+            image/jpeg: {}
+            image/webp: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Users]
+      summary: Delete a stored signature
+      operationId: deleteUserSignature
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Signature removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /users/{id}:
+    get:
+      tags: [Users]
+      summary: Fetch a user by identifier
+      operationId: getUserById
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: User data
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Users]
+      summary: Update a user profile
+      operationId: updateUser
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdateRequest'
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /users/{id}/password:
+    patch:
+      tags: [Users]
+      summary: Change password for the logged-in user
+      operationId: changePassword
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '200':
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /users/deleteMe/{id}:
+    delete:
+      tags: [Users]
+      summary: Soft delete (deactivate) a user account
+      operationId: deleteUser
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '204':
+          description: User deactivated
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List notifications for the current user
+      operationId: listNotifications
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [all, unread]
+          description: Filter unread notifications
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+          description: Maximum number of entries (default 50)
+      responses:
+        '200':
+          description: Notification list
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification as read
+      operationId: markNotificationRead
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Notification updated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /notifications/read/all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      operationId: markAllNotificationsRead
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All notifications updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /master/lookup:
+    get:
+      tags: [Master Data]
+      summary: Fetch master lookup values
+      operationId: getMasterLookup
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Lookup type (e.g. COMPLAINT_TYPE)
+      responses:
+        '200':
+          description: Lookup entries
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MasterLookup'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+  /complaint:
+    post:
+      tags: [Complaints]
+      summary: Create a complaint
+      operationId: createComplaint
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintCreateRequest'
+      responses:
+        '200':
+          description: Complaint created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /complaint/list:
+    post:
+      tags: [Complaints]
+      summary: List complaints with pagination and filters
+      operationId: listComplaints
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintQuery'
+      responses:
+        '200':
+          description: Complaint list response
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PaginatedComplaintResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /complaint/complaint-attachment:
+    post:
+      tags: [Complaints]
+      summary: Upload a complaint attachment
+      operationId: uploadComplaintAttachment
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                attachment:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Attachment uploaded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadedFile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      tags: [Complaints]
+      summary: Download a complaint attachment
+      operationId: getComplaintAttachment
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary attachment stream
+          content:
+            application/octet-stream: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/investigator-signatures:
+    post:
+      tags: [Complaints]
+      summary: Upload an investigator signature image
+      operationId: uploadInvestigatorSignature
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                signature:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Signature uploaded
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UploadedFile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      tags: [Complaints]
+      summary: Download an investigator signature image
+      operationId: getInvestigatorSignature
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Binary signature stream
+          content:
+            image/png: {}
+            image/jpeg: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/delete-file:
+    delete:
+      tags: [Complaints]
+      summary: Delete a stored complaint file
+      operationId: deleteComplaintFile
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: File deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/pdf:
+    get:
+      tags: [Complaints]
+      summary: Download the complaint PDF report
+      operationId: downloadComplaintPdf
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: PDF stream
+          content:
+            application/pdf: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/stats:
+    get:
+      tags: [Complaints]
+      summary: Retrieve complaint dashboard statistics
+      operationId: getComplaintStats
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Statistics payload
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ComplaintStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /complaint/{id}:
+    get:
+      tags: [Complaints]
+      summary: Fetch a complaint by id
+      operationId: getComplaint
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Complaint payload
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/status:
+    put:
+      tags: [Complaints]
+      summary: Transition a complaint status
+      operationId: updateComplaintStatus
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintStatusUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/investigation:
+    put:
+      tags: [Complaints]
+      summary: Update investigation details
+      operationId: updateInvestigation
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvestigationUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/risk-management:
+    put:
+      tags: [Complaints]
+      summary: Update risk management section
+      operationId: updateRiskManagement
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskManagementUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/customer-communication:
+    put:
+      tags: [Complaints]
+      summary: Update customer communication details
+      operationId: updateCustomerCommunication
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerCommunicationUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/closure:
+    put:
+      tags: [Complaints]
+      summary: Update closure details
+      operationId: updateClosure
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/received-info:
+    put:
+      tags: [Complaints]
+      summary: Update received information for a complaint
+      operationId: updateReceivedInfo
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceivedInfoUpdate'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/investigation/assignments:
+    post:
+      tags: [Complaints]
+      summary: Assign investigation officers to a complaint
+      operationId: assignInvestigationOfficers
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvestigationAssignmentRequest'
+      responses:
+        '200':
+          description: Updated complaint
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Complaint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /complaint/{id}/investigation/assignments/read:
+    patch:
+      tags: [Complaints]
+      summary: Mark the caller's investigation assignment as read
+      operationId: markInvestigationAssignmentRead
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Assignment marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: jwt_qms
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdPathParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Insufficient permissions
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operation completed successfully.
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Invalid payload
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    OtpRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        countryCode:
+          type: string
+          example: "+91"
+        contact:
+          type: string
+          example: "9000000000"
+      anyOf:
+        - required: [email]
+        - required: [countryCode, contact]
+    OtpVerifyRequest:
+      allOf:
+        - $ref: '#/components/schemas/OtpRequest'
+        - type: object
+          required: [otp]
+          properties:
+            otp:
+              type: string
+              example: "123456"
+    PasswordLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+    SiteConfigUpdate:
+      type: object
+      properties:
+        loginMode:
+          type: string
+          enum: [OTP, PASSWORD]
+    PublicSiteConfig:
+      type: object
+      properties:
+        loginMode:
+          type: string
+          enum: [OTP, PASSWORD]
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    SiteConfig:
+      allOf:
+        - $ref: '#/components/schemas/PublicSiteConfig'
+        - type: object
+          properties:
+            _id:
+              type: string
+            updatedBy:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+            createdAt:
+              type: string
+              format: date-time
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+        firstName:
+          type: string
+        middleName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+        emailId:
+          type: string
+          nullable: true
+        contact:
+          type: string
+        countryCode:
+          type: string
+        role:
+          type: array
+          items:
+            type: string
+        organization:
+          type: string
+          nullable: true
+        isVerified:
+          type: boolean
+        isPasswordTemporary:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        modifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+    UserCreateRequest:
+      type: object
+      required: [firstName, lastName, contact, countryCode]
+      properties:
+        firstName:
+          type: string
+        middleName:
+          type: string
+        lastName:
+          type: string
+        contact:
+          type: string
+        countryCode:
+          type: string
+        emailId:
+          type: string
+          format: email
+        role:
+          type: array
+          items:
+            type: string
+        organization:
+          type: string
+        signature:
+          $ref: '#/components/schemas/UploadedFile'
+    UserUpdateRequest:
+      type: object
+      properties:
+        firstName:
+          type: string
+        middleName:
+          type: string
+        lastName:
+          type: string
+        organization:
+          type: string
+        role:
+          type: array
+          items:
+            type: string
+        loginLimit:
+          type: integer
+        loginLimitDate:
+          type: string
+          format: date-time
+    PasswordChangeRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+    UploadedFile:
+      type: object
+      properties:
+        filename:
+          type: string
+        path:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+          nullable: true
+    Notification:
+      type: object
+      properties:
+        _id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+    MasterLookup:
+      type: object
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        config:
+          type: object
+          additionalProperties: true
+    PaginatedQuery:
+      type: object
+      properties:
+        page_size:
+          type: integer
+          default: 10
+        page_index:
+          type: integer
+          default: 1
+        global_value:
+          type: string
+        global_filter:
+          type: array
+          items:
+            type: string
+        sort_by:
+          type: string
+        sort_order:
+          type: integer
+          enum: [-1, 1]
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryFilter'
+      required: [page_size, page_index, global_value, global_filter, sort_by, sort_order, filters]
+    QueryFilter:
+      type: object
+      properties:
+        field:
+          type: string
+        operator:
+          type: string
+        value:
+          oneOf:
+            - type: string
+            - type: number
+            - type: boolean
+            - type: object
+              properties:
+                min:
+                  type: string
+                max:
+                  type: string
+        subType:
+          type: string
+      required: [field, operator, value]
+    PaginatedUserResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    Complaint:
+      type: object
+      properties:
+        _id:
+          type: string
+        complaint_number:
+          type: string
+        submission_date:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [SUBMITTED, UNDER_INVESTIGATION, RESOLVED, REJECTED, CLOSED]
+        customer:
+          $ref: '#/components/schemas/ComplaintCustomer'
+        product_details:
+          $ref: '#/components/schemas/ComplaintProduct'
+        complaint_type:
+          $ref: '#/components/schemas/MasterLookup'
+        issue_details:
+          $ref: '#/components/schemas/ComplaintIssue'
+        customer_impact:
+          type: string
+        status_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistoryItem'
+        attachments:
+          type: array
+          items:
+            type: string
+        investigation:
+          $ref: '#/components/schemas/ComplaintInvestigation'
+        received_info:
+          $ref: '#/components/schemas/ReceivedInfo'
+    ComplaintCustomer:
+      type: object
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+          nullable: true
+        contact_number:
+          type: string
+        email:
+          type: string
+    ComplaintProduct:
+      type: object
+      properties:
+        model:
+          type: string
+        serial_number:
+          type: string
+        batch_number:
+          type: string
+          nullable: true
+        purchase_date:
+          type: string
+          format: date-time
+          nullable: true
+    ComplaintIssue:
+      type: object
+      properties:
+        description:
+          type: string
+        problem_start_date:
+          type: string
+          format: date-time
+        occurred_before:
+          type: string
+        replication_steps:
+          type: string
+          nullable: true
+    StatusHistoryItem:
+      type: object
+      properties:
+        status:
+          type: string
+        changed_by:
+          type: string
+        changed_at:
+          type: string
+          format: date-time
+        comments:
+          type: string
+          nullable: true
+    ComplaintInvestigation:
+      type: object
+      properties:
+        investigation_date:
+          type: string
+          format: date-time
+          nullable: true
+        investigating_officers:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvestigatingOfficer'
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvestigationAssignment'
+    InvestigatingOfficer:
+      type: object
+      properties:
+        sr_no:
+          type: integer
+        user:
+          type: string
+        name:
+          type: string
+        designation:
+          type: string
+        signature:
+          type: string
+          nullable: true
+    InvestigationAssignment:
+      type: object
+      properties:
+        user:
+          type: string
+        assigned_by:
+          type: string
+          nullable: true
+        assigned_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+        accepted_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [pending, accepted, declined]
+        note:
+          type: string
+          nullable: true
+    ReceivedInfo:
+      type: object
+      properties:
+        receiver_name:
+          type: string
+        receiver_role:
+          type: string
+        received_date:
+          type: string
+          format: date-time
+    ComplaintCreateRequest:
+      type: object
+      required: [customer, product_details, complaint_type, issue_details, customer_impact, previous_contact, customer_actions, preferred_resolution_method]
+      properties:
+        customer:
+          $ref: '#/components/schemas/ComplaintCustomer'
+        product_details:
+          $ref: '#/components/schemas/ComplaintProduct'
+        complaint_type:
+          $ref: '#/components/schemas/MasterLookup'
+        issue_details:
+          $ref: '#/components/schemas/ComplaintIssue'
+        customer_impact:
+          type: string
+        previous_contact:
+          type: object
+          properties:
+            reported_before:
+              type: string
+            reference_number:
+              type: string
+              nullable: true
+            contact_date:
+              type: string
+              format: date-time
+              nullable: true
+            person_contacted:
+              type: string
+              nullable: true
+        customer_actions:
+          type: object
+          properties:
+            troubleshooting_done:
+              type: string
+            troubleshooting_description:
+              type: string
+              nullable: true
+        preferred_resolution_method:
+          $ref: '#/components/schemas/MasterLookup'
+        replacement_details:
+          type: object
+          properties:
+            serial_number:
+              type: string
+              nullable: true
+            batch_number:
+              type: string
+              nullable: true
+            mfg_date:
+              type: string
+              format: date-time
+              nullable: true
+        attachments:
+          type: array
+          items:
+            type: string
+    ComplaintQuery:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedQuery'
+        - type: object
+          properties:
+            assigned_to:
+              type: string
+              nullable: true
+            assignee_read:
+              type: string
+              enum: [all, unread]
+            investigator_user:
+              type: string
+              nullable: true
+            investigator_read:
+              type: string
+              enum: [all, unread]
+            status:
+              type: string
+              enum: [SUBMITTED, UNDER_INVESTIGATION, RESOLVED, REJECTED, CLOSED]
+    PaginatedComplaintResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/Complaint'
+    ComplaintStatusUpdate:
+      type: object
+      required: [newStatus]
+      properties:
+        newStatus:
+          type: string
+          enum: [SUBMITTED, UNDER_INVESTIGATION, RESOLVED, REJECTED, CLOSED]
+        comments:
+          type: string
+          nullable: true
+    InvestigationUpdate:
+      type: object
+      description: Partial update for the investigation section
+      additionalProperties: true
+    RiskManagementUpdate:
+      type: object
+      description: Partial update for the risk management section
+      additionalProperties: true
+    CustomerCommunicationUpdate:
+      type: object
+      description: Partial update for the customer communication section
+      additionalProperties: true
+    ClosureUpdate:
+      type: object
+      description: Partial update for the closure section
+      additionalProperties: true
+    ReceivedInfoUpdate:
+      type: object
+      required: [receiver_name, receiver_role, received_date]
+      properties:
+        receiver_name:
+          type: string
+        receiver_role:
+          type: string
+        received_date:
+          type: string
+          format: date-time
+    InvestigationAssignmentRequest:
+      type: object
+      required: [assignees]
+      properties:
+        assignees:
+          type: array
+          items:
+            type: object
+            required: [userId]
+            properties:
+              userId:
+                type: string
+              note:
+                type: string
+                nullable: true
+    ComplaintStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        statusCounts:
+          type: object
+          additionalProperties:
+            type: integer
+        assignmentSummary:
+          type: object
+          properties:
+            assigned:
+              type: integer
+            unassigned:
+              type: integer
+        topAssignees:
+          type: array
+          items:
+            type: object
+            properties:
+              count:
+                type: integer
+              user:
+                type: object
+                properties:
+                  _id:
+                    type: string
+                  firstName:
+                    type: string
+                  lastName:
+                    type: string
+                  emailId:
+                    type: string
+                  role:
+                    type: array
+                    items:
+                      type: string
+        recentComplaints:
+          type: array
+          items:
+            type: object
+            properties:
+              _id:
+                type: string
+              complaint_number:
+                type: string
+              status:
+                type: string
+              assigned_to:
+                type: string
+                nullable: true
+              created_on:
+                type: string
+                format: date-time
