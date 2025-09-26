@@ -44,6 +44,11 @@ export const ErrorTypes = {
     code: 'VALIDATION_ERROR',
     message: 'Validation failed.',
   },
+  MANDATORY_FIELDS_MISSING: {
+    status: 422,
+    code: 'MANDATORY_FIELDS_MISSING',
+    message: 'Required fields are missing.',
+  },
   FILE_NOT_UPLOADED: {
     status: 400,
     code: 'FILE_NOT_UPLOADED',

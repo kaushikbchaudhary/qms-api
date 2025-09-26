@@ -10,8 +10,14 @@ import {
   isValidTransition
 } from "../../../../utils/complaintHelpers";
 import {ComplaintStatus, ComplaintStatusType} from "../../../../constants/common";
+import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
+import { DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS } from "../../../../constants/formRequirements";
+import { enforceComplaintSubmissionRequirements } from "../../../../utils/formRequirements";
 
 export const createComplaint = async (data: any) => {
+  const config = await getSiteConfig();
+  const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
+  enforceComplaintSubmissionRequirements(data, requirements);
   return await ComplaintModel.create(data);
 }
 

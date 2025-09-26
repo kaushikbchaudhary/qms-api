@@ -3,6 +3,7 @@ import { successResponse } from '../../../../utils/httpResponse';
 import { createError } from '../../../../utils/createError';
 import { updateSiteConfig, getSiteConfig } from '../services/siteConfigService';
 import { role } from '../../../../constants/common';
+import { DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS } from '../../../../constants/formRequirements';
 
 const isSuperAdmin = (roles?: string[]) => Array.isArray(roles) && roles.includes(role.super_admin);
 
@@ -17,6 +18,7 @@ export const getPublicConfig = async (_req: Request, res: Response) => {
     successResponse(res, 'Site configuration fetched successfully.', {
         loginMode: config?.loginMode ?? 'OTP',
         updatedAt: config?.updatedAt ?? null,
+        complaintSubmissionRequirements: config?.complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
     });
 };
 
