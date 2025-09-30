@@ -2,16 +2,26 @@ import SiteConfigModel, {
     SITE_CONFIG_ID,
     LoginMode,
     ComplaintSubmissionRequirementSetting,
+    InvestigationRequirementSetting,
+    CustomerCommunicationRequirementSetting,
 } from '../../../../models/siteConfigModel';
 import {
     COMPLAINT_SUBMISSION_FIELDS,
     DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
     ComplaintSubmissionRequirementMap,
+    INVESTIGATION_FIELDS,
+    DEFAULT_INVESTIGATION_REQUIREMENTS,
+    InvestigationRequirementMap,
+    CUSTOMER_COMMUNICATION_FIELDS,
+    DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+    CustomerCommunicationRequirementMap,
 } from '../../../../constants/formRequirements';
 
 export interface SiteConfigPayload {
     loginMode?: LoginMode;
-    complaintSubmissionRequirements?: ComplaintSubmissionRequirementMap;
+    complaintSubmissionRequirements?: Partial<ComplaintSubmissionRequirementMap>;
+    investigationRequirements?: Partial<InvestigationRequirementMap>;
+    customerCommunicationRequirements?: Partial<CustomerCommunicationRequirementMap>;
 }
 
 const ensureConfig = async () => {
@@ -44,6 +54,52 @@ const deserializeComplaintRequirements = (
     return defaults;
 };
 
+const serializeInvestigationRequirements = (
+    map: InvestigationRequirementMap
+): InvestigationRequirementSetting[] =>
+    Object.entries(map).map(([field, required]) => ({ field, required }));
+
+const deserializeInvestigationRequirements = (
+    settings?: InvestigationRequirementSetting[]
+): InvestigationRequirementMap => {
+    const defaults = { ...DEFAULT_INVESTIGATION_REQUIREMENTS };
+    if (!settings) {
+        return defaults;
+    }
+
+    const allowedFields = new Set(INVESTIGATION_FIELDS.map((field) => field.path));
+    settings.forEach(({ field, required }) => {
+        if (allowedFields.has(field)) {
+            defaults[field] = required;
+        }
+    });
+
+    return defaults;
+};
+
+const serializeCustomerCommunicationRequirements = (
+    map: CustomerCommunicationRequirementMap
+): CustomerCommunicationRequirementSetting[] =>
+    Object.entries(map).map(([field, required]) => ({ field, required }));
+
+const deserializeCustomerCommunicationRequirements = (
+    settings?: CustomerCommunicationRequirementSetting[]
+): CustomerCommunicationRequirementMap => {
+    const defaults = { ...DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS };
+    if (!settings) {
+        return defaults;
+    }
+
+    const allowedFields = new Set(CUSTOMER_COMMUNICATION_FIELDS.map((field) => field.path));
+    settings.forEach(({ field, required }) => {
+        if (allowedFields.has(field)) {
+            defaults[field] = required;
+        }
+    });
+
+    return defaults;
+};
+
 export const getSiteConfig = async () => {
     const config = await SiteConfigModel.findById(SITE_CONFIG_ID).lean();
     if (config) {
@@ -51,6 +107,12 @@ export const getSiteConfig = async () => {
             ...config,
             complaintSubmissionRequirements: deserializeComplaintRequirements(
                 config.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
+            ),
+            investigationRequirements: deserializeInvestigationRequirements(
+                config.investigationRequirements as InvestigationRequirementSetting[]
+            ),
+            customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
+                config.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
             ),
         };
     }
@@ -60,6 +122,12 @@ export const getSiteConfig = async () => {
         ...createdObject,
         complaintSubmissionRequirements: deserializeComplaintRequirements(
             createdObject.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
+        ),
+        investigationRequirements: deserializeInvestigationRequirements(
+            createdObject.investigationRequirements as InvestigationRequirementSetting[]
+        ),
+        customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
+            createdObject.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
         ),
     };
 };
@@ -81,12 +149,42 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
 
         const merged: ComplaintSubmissionRequirementMap = { ...currentRequirements };
         Object.entries(payload.complaintSubmissionRequirements).forEach(([field, required]) => {
-            if (field in currentRequirements) {
+            if (field in currentRequirements && typeof required === 'boolean') {
                 merged[field] = required;
             }
         });
 
         updates.complaintSubmissionRequirements = serializeComplaintRequirements(merged);
+    }
+
+    if (payload.investigationRequirements) {
+        const currentRequirements = deserializeInvestigationRequirements(
+            existingObject.investigationRequirements as InvestigationRequirementSetting[]
+        );
+
+        const merged: InvestigationRequirementMap = { ...currentRequirements };
+        Object.entries(payload.investigationRequirements).forEach(([field, required]) => {
+            if (field in currentRequirements && typeof required === 'boolean') {
+                merged[field] = required;
+            }
+        });
+
+        updates.investigationRequirements = serializeInvestigationRequirements(merged);
+    }
+
+    if (payload.customerCommunicationRequirements) {
+        const currentRequirements = deserializeCustomerCommunicationRequirements(
+            existingObject.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
+        );
+
+        const merged: CustomerCommunicationRequirementMap = { ...currentRequirements };
+        Object.entries(payload.customerCommunicationRequirements).forEach(([field, required]) => {
+            if (field in currentRequirements && typeof required === 'boolean') {
+                merged[field] = required;
+            }
+        });
+
+        updates.customerCommunicationRequirements = serializeCustomerCommunicationRequirements(merged);
     }
 
     if (Object.keys(updates).length === 0) {
@@ -110,6 +208,12 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
         ...config,
         complaintSubmissionRequirements: deserializeComplaintRequirements(
             config?.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
+        ),
+        investigationRequirements: deserializeInvestigationRequirements(
+            config?.investigationRequirements as InvestigationRequirementSetting[]
+        ),
+        customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
+            config?.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
         ),
     };
 };

@@ -15,6 +15,23 @@ import {
     getComplaintStats as getComplaintStatsService
 } from "../services/complaintService";
 import {generateComplaintPDF} from "../services/pdfDownload";
+import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
+import {
+    DEFAULT_INVESTIGATION_REQUIREMENTS,
+    DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+} from "../../../../constants/formRequirements";
+import {
+    enforceCustomerCommunicationRequirements,
+    enforceInvestigationRequirements,
+} from "../../../../utils/formRequirements";
+
+const loadRequirementMaps = async () => {
+    const config = await getSiteConfig();
+    return {
+        investigation: (config as any).investigationRequirements ?? DEFAULT_INVESTIGATION_REQUIREMENTS,
+        customerCommunication: (config as any).customerCommunicationRequirements ?? DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+    };
+};
 
 export const createComplaint = async (req: any, res: Response) => {
   const response:any = await complaintService.createComplaint(req.body);
@@ -188,6 +205,7 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
     if (complaint.investigation) {
+        const { investigation } = await loadRequirementMaps();
         const updatePayload = Object.entries(req.body ?? {}).reduce<Record<string, any>>((acc, [key, value]) => {
             if (value !== undefined) {
                 acc[key] = value;
@@ -219,6 +237,8 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
                 date: new Date(),
             };
         }
+
+        enforceInvestigationRequirements(mergedInvestigation, investigation);
 
         complaint.investigation = mergedInvestigation;
 
@@ -277,7 +297,10 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
     if (complaint.customer_communication) {
-        complaint.customer_communication = { ...complaint.customer_communication, ...req.body };
+        const { customerCommunication } = await loadRequirementMaps();
+        const mergedCommunication = { ...complaint.customer_communication, ...req.body };
+        enforceCustomerCommunicationRequirements(mergedCommunication, customerCommunication);
+        complaint.customer_communication = mergedCommunication;
         await complaint.save();
         successResponse(res, "Customer communication section updated successfully.", complaint);
     } else {
