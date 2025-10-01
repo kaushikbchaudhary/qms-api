@@ -104,6 +104,38 @@ const loadTemplate = async () => {
 const applyTemplate = (template: string, tokens: Record<string, string>) =>
   template.replace(/{{\s*([\w]+)\s*}}/g, (_, key: string) => tokens[key] ?? '')
 
+const headerTemplateSource = `
+<style>
+  .pdf-header { width: 100%; font-family: Arial, sans-serif; font-size: 12pt; box-sizing: border-box; padding: 4mm 15mm 6mm 15mm; }
+  .pdf-header table { width: 100%; border-collapse: collapse; }
+  .pdf-header th, .pdf-header td { border: 1px solid #000; padding: 6px; text-align: center; vertical-align: middle; }
+  .pdf-header .logo-cell { width: 120px; height: 60px; }
+  .pdf-header .logo-cell img { max-width: 100%; max-height: 55px; object-fit: contain; }
+  .pdf-header .title { font-size: 14pt; font-weight: bold; }
+</style>
+<div class="pdf-header">
+  <table>
+    <tr>
+      <td class="logo-cell" rowspan="3">{{logo}}</td>
+      <th class="title">Kali MedTech Pvt. Ltd.</th>
+      <td><strong>Document number</strong></td>
+      <td>FOR/SMD/001/04</td>
+    </tr>
+    <tr>
+      <td rowspan="2"><strong>Complaint Form</strong></td>
+      <td><strong>Revision No.</strong></td>
+      <td>02</td>
+    </tr>
+    <tr>
+      <td><strong>Effective date</strong></td>
+      <td></td>
+    </tr>
+  </table>
+</div>
+`
+
+const buildHeaderTemplate = (tokens: Record<string, string>) => applyTemplate(headerTemplateSource, tokens)
+
 const resolveFilePath = (targetPath: string) => {
   if (!targetPath) return targetPath
   if (path.isAbsolute(targetPath)) return targetPath
@@ -407,6 +439,15 @@ export const generateComplaintPDF = async (
     const template = await loadTemplate()
     const tokens = await buildTokens(complaint, options.logoPath)
     const html = applyTemplate(template, tokens)
+    const headerTemplate = buildHeaderTemplate(tokens)
+    const footerTemplate = `
+<style>
+  .pdf-footer { font-family: Arial, sans-serif; font-size: 8pt; width: 100%; text-align: right; color: #555; padding-right: 20px; }
+</style>
+<div class="pdf-footer">
+  Page <span class="pageNumber"></span> of <span class="totalPages"></span>
+</div>
+`
 
     browser = await puppeteer.launch({
       headless: true,
@@ -416,7 +457,14 @@ export const generateComplaintPDF = async (
     const page = await browser.newPage()
     await page.setContent(html, { waitUntil: 'networkidle0' })
 
-    const pdfBuffer = await page.pdf({ format: 'A4', printBackground: true, margin: { top: '20mm', bottom: '20mm', left: '15mm', right: '15mm' } })
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate,
+      footerTemplate,
+      margin: { top: '55mm', bottom: '25mm', left: '15mm', right: '15mm' },
+    })
 
     if (!res.headersSent) {
       res.setHeader('Content-Type', 'application/pdf')
