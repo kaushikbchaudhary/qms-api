@@ -7,6 +7,7 @@ import {
     DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
     DEFAULT_INVESTIGATION_REQUIREMENTS,
     DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+    DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
 } from '../../../../constants/formRequirements';
 
 const isSuperAdmin = (roles?: string[]) => Array.isArray(roles) && roles.includes(role.super_admin);
@@ -25,6 +26,7 @@ export const getPublicConfig = async (_req: Request, res: Response) => {
         complaintSubmissionRequirements: config?.complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
         investigationRequirements: config?.investigationRequirements ?? DEFAULT_INVESTIGATION_REQUIREMENTS,
         customerCommunicationRequirements: config?.customerCommunicationRequirements ?? DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+        complaintClosureRequirements: config?.complaintClosureRequirements ?? DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
     });
 };
 

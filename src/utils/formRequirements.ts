@@ -5,6 +5,8 @@ import {
     INVESTIGATION_FIELDS,
     CustomerCommunicationRequirementMap,
     CUSTOMER_COMMUNICATION_FIELDS,
+    ComplaintClosureRequirementMap,
+    COMPLAINT_CLOSURE_FIELDS,
 } from '../constants/formRequirements';
 import { createError } from './createError';
 
@@ -27,11 +29,14 @@ const normalizeValue = (value: unknown): boolean => {
     if (value instanceof Date) return !isNaN(value.getTime());
     if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length > 0;
     if (typeof value === 'boolean') return true;
-    if (typeof value === 'number') return true;
+    if (typeof value === 'number') return Number.isFinite(value);
     return false;
 };
 
-const getFieldLabel = (fieldPath: string, type: 'complaint' | 'investigation' | 'customer_communication'): string => {
+const getFieldLabel = (
+    fieldPath: string,
+    type: 'complaint' | 'investigation' | 'customer_communication' | 'complaint_closure'
+): string => {
     if (type === 'investigation') {
         const match = INVESTIGATION_FIELDS.find((field) => field.path === fieldPath);
         return match?.label ?? fieldPath;
@@ -39,6 +44,11 @@ const getFieldLabel = (fieldPath: string, type: 'complaint' | 'investigation' | 
 
     if (type === 'customer_communication') {
         const match = CUSTOMER_COMMUNICATION_FIELDS.find((field) => field.path === fieldPath);
+        return match?.label ?? fieldPath;
+    }
+
+    if (type === 'complaint_closure') {
+        const match = COMPLAINT_CLOSURE_FIELDS.find((field) => field.path === fieldPath);
         return match?.label ?? fieldPath;
     }
 
@@ -110,4 +120,93 @@ export const enforceCustomerCommunicationRequirements = (
     }));
 
     throw createError('MANDATORY_FIELDS_MISSING', undefined, errors);
+};
+
+export const enforceComplaintClosureRequirements = (
+    payload: Record<string, any>,
+    requirements: ComplaintClosureRequirementMap
+) => {
+    const errors: { field: string; message: string }[] = [];
+
+    if (requirements['final_disposition'] && !normalizeValue(payload.final_disposition)) {
+        errors.push({
+            field: 'final_disposition',
+            message: `${getFieldLabel('final_disposition', 'complaint_closure')} is required`,
+        });
+    }
+
+    const reviewers = Array.isArray(payload.reviewed_by) ? payload.reviewed_by : [];
+    if (requirements['reviewed_by'] && !reviewers.length) {
+        errors.push({
+            field: 'reviewed_by',
+            message: `${getFieldLabel('reviewed_by', 'complaint_closure')} is required`,
+        });
+    }
+
+    reviewers.forEach((reviewer: Record<string, unknown>, index: number) => {
+        if (requirements['reviewed_by.sr_no'] && !normalizeValue(reviewer?.sr_no)) {
+            errors.push({
+                field: `reviewed_by.${index}.sr_no`,
+                message: `${getFieldLabel('reviewed_by.sr_no', 'complaint_closure')} is required`,
+            });
+        }
+
+        if (requirements['reviewed_by.name'] && !normalizeValue(reviewer?.name)) {
+            errors.push({
+                field: `reviewed_by.${index}.name`,
+                message: `${getFieldLabel('reviewed_by.name', 'complaint_closure')} is required`,
+            });
+        }
+
+        if (requirements['reviewed_by.designation'] && !normalizeValue(reviewer?.designation)) {
+            errors.push({
+                field: `reviewed_by.${index}.designation`,
+                message: `${getFieldLabel('reviewed_by.designation', 'complaint_closure')} is required`,
+            });
+        }
+
+        if (requirements['reviewed_by.signature'] && !normalizeValue(reviewer?.signature)) {
+            errors.push({
+                field: `reviewed_by.${index}.signature`,
+                message: `${getFieldLabel('reviewed_by.signature', 'complaint_closure')} is required`,
+            });
+        }
+    });
+
+    const approvedBy = (payload.approved_by ?? {}) as Record<string, unknown>;
+
+    if (requirements['approved_by.qa_head_name'] && !normalizeValue(approvedBy.qa_head_name)) {
+        errors.push({
+            field: 'approved_by.qa_head_name',
+            message: `${getFieldLabel('approved_by.qa_head_name', 'complaint_closure')} is required`,
+        });
+    }
+
+    if (requirements['approved_by.signature'] && !normalizeValue(approvedBy.signature)) {
+        errors.push({
+            field: 'approved_by.signature',
+            message: `${getFieldLabel('approved_by.signature', 'complaint_closure')} is required`,
+        });
+    }
+
+    if (requirements['approved_by.date']) {
+        const dateValue = approvedBy.date instanceof Date ? approvedBy.date : approvedBy.date ? new Date(approvedBy.date as string) : undefined;
+        if (!normalizeValue(dateValue)) {
+            errors.push({
+                field: 'approved_by.date',
+                message: `${getFieldLabel('approved_by.date', 'complaint_closure')} is required`,
+            });
+        }
+    }
+
+    if (requirements['closure_comments'] && !normalizeValue(payload.closure_comments)) {
+        errors.push({
+            field: 'closure_comments',
+            message: `${getFieldLabel('closure_comments', 'complaint_closure')} is required`,
+        });
+    }
+
+    if (errors.length) {
+        throw createError('MANDATORY_FIELDS_MISSING', undefined, errors);
+    }
 };

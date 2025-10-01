@@ -4,6 +4,7 @@ import SiteConfigModel, {
     ComplaintSubmissionRequirementSetting,
     InvestigationRequirementSetting,
     CustomerCommunicationRequirementSetting,
+    ComplaintClosureRequirementSetting,
 } from '../../../../models/siteConfigModel';
 import {
     COMPLAINT_SUBMISSION_FIELDS,
@@ -15,6 +16,9 @@ import {
     CUSTOMER_COMMUNICATION_FIELDS,
     DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
     CustomerCommunicationRequirementMap,
+    COMPLAINT_CLOSURE_FIELDS,
+    DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
+    ComplaintClosureRequirementMap,
 } from '../../../../constants/formRequirements';
 
 export interface SiteConfigPayload {
@@ -22,6 +26,7 @@ export interface SiteConfigPayload {
     complaintSubmissionRequirements?: Partial<ComplaintSubmissionRequirementMap>;
     investigationRequirements?: Partial<InvestigationRequirementMap>;
     customerCommunicationRequirements?: Partial<CustomerCommunicationRequirementMap>;
+    complaintClosureRequirements?: Partial<ComplaintClosureRequirementMap>;
 }
 
 const ensureConfig = async () => {
@@ -100,6 +105,29 @@ const deserializeCustomerCommunicationRequirements = (
     return defaults;
 };
 
+const serializeComplaintClosureRequirements = (
+    map: ComplaintClosureRequirementMap
+): ComplaintClosureRequirementSetting[] =>
+    Object.entries(map).map(([field, required]) => ({ field, required }));
+
+const deserializeComplaintClosureRequirements = (
+    settings?: ComplaintClosureRequirementSetting[]
+): ComplaintClosureRequirementMap => {
+    const defaults = { ...DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS };
+    if (!settings) {
+        return defaults;
+    }
+
+    const allowedFields = new Set(COMPLAINT_CLOSURE_FIELDS.map((field) => field.path));
+    settings.forEach(({ field, required }) => {
+        if (allowedFields.has(field)) {
+            defaults[field] = required;
+        }
+    });
+
+    return defaults;
+};
+
 export const getSiteConfig = async () => {
     const config = await SiteConfigModel.findById(SITE_CONFIG_ID).lean();
     if (config) {
@@ -113,6 +141,9 @@ export const getSiteConfig = async () => {
             ),
             customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
                 config.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
+            ),
+            complaintClosureRequirements: deserializeComplaintClosureRequirements(
+                config.complaintClosureRequirements as ComplaintClosureRequirementSetting[]
             ),
         };
     }
@@ -128,6 +159,9 @@ export const getSiteConfig = async () => {
         ),
         customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
             createdObject.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
+        ),
+        complaintClosureRequirements: deserializeComplaintClosureRequirements(
+            createdObject.complaintClosureRequirements as ComplaintClosureRequirementSetting[]
         ),
     };
 };
@@ -187,6 +221,21 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
         updates.customerCommunicationRequirements = serializeCustomerCommunicationRequirements(merged);
     }
 
+    if (payload.complaintClosureRequirements) {
+        const currentRequirements = deserializeComplaintClosureRequirements(
+            existingObject.complaintClosureRequirements as ComplaintClosureRequirementSetting[]
+        );
+
+        const merged: ComplaintClosureRequirementMap = { ...currentRequirements };
+        Object.entries(payload.complaintClosureRequirements).forEach(([field, required]) => {
+            if (field in currentRequirements && typeof required === 'boolean') {
+                merged[field] = required;
+            }
+        });
+
+        updates.complaintClosureRequirements = serializeComplaintClosureRequirements(merged);
+    }
+
     if (Object.keys(updates).length === 0) {
         return getSiteConfig();
     }
@@ -214,6 +263,9 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
         ),
         customerCommunicationRequirements: deserializeCustomerCommunicationRequirements(
             config?.customerCommunicationRequirements as CustomerCommunicationRequirementSetting[]
+        ),
+        complaintClosureRequirements: deserializeComplaintClosureRequirements(
+            config?.complaintClosureRequirements as ComplaintClosureRequirementSetting[]
         ),
     };
 };

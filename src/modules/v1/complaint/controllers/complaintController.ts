@@ -19,10 +19,12 @@ import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
 import {
     DEFAULT_INVESTIGATION_REQUIREMENTS,
     DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+    DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
 } from "../../../../constants/formRequirements";
 import {
     enforceCustomerCommunicationRequirements,
     enforceInvestigationRequirements,
+    enforceComplaintClosureRequirements,
 } from "../../../../utils/formRequirements";
 
 const loadRequirementMaps = async () => {
@@ -30,6 +32,7 @@ const loadRequirementMaps = async () => {
     return {
         investigation: (config as any).investigationRequirements ?? DEFAULT_INVESTIGATION_REQUIREMENTS,
         customerCommunication: (config as any).customerCommunicationRequirements ?? DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+        closure: (config as any).complaintClosureRequirements ?? DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
     };
 };
 
@@ -373,7 +376,23 @@ export const updateClosureSection = async (req: any, res: Response) => {
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
     if (complaint.closure) {
-        complaint.closure = { ...complaint.closure, ...req.body };
+        const { closure } = await loadRequirementMaps();
+        const currentClosure = (complaint.closure as any)?.toObject?.() ?? complaint.closure ?? {};
+        const mergedClosure = {
+            ...currentClosure,
+            ...req.body,
+        } as Record<string, any>;
+
+        if (mergedClosure?.approved_by?.date && typeof mergedClosure.approved_by.date === 'string') {
+            mergedClosure.approved_by = {
+                ...mergedClosure.approved_by,
+                date: new Date(mergedClosure.approved_by.date),
+            };
+        }
+
+        enforceComplaintClosureRequirements(mergedClosure, closure);
+
+        complaint.closure = mergedClosure;
         await complaint.save();
         // const updatedComplaint = await updateComplaintStatus({ update status to closed
         //     id,

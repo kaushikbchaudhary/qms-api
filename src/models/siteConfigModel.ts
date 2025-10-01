@@ -3,6 +3,7 @@ import {
     DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
     DEFAULT_INVESTIGATION_REQUIREMENTS,
     DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
+    DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
 } from '../constants/formRequirements';
 
 export type LoginMode = 'OTP' | 'PASSWORD';
@@ -18,6 +19,11 @@ export interface InvestigationRequirementSetting {
 }
 
 export interface CustomerCommunicationRequirementSetting {
+    field: string;
+    required: boolean;
+}
+
+export interface ComplaintClosureRequirementSetting {
     field: string;
     required: boolean;
 }
@@ -39,6 +45,14 @@ const InvestigationRequirementSchema = new Schema<InvestigationRequirementSettin
 );
 
 const CustomerCommunicationRequirementSchema = new Schema<CustomerCommunicationRequirementSetting>(
+    {
+        field: { type: String, required: true, trim: true },
+        required: { type: Boolean, default: true },
+    },
+    { _id: false }
+);
+
+const ComplaintClosureRequirementSchema = new Schema<ComplaintClosureRequirementSetting>(
     {
         field: { type: String, required: true, trim: true },
         required: { type: Boolean, default: true },
@@ -76,6 +90,14 @@ const SiteConfigSchema = new Schema({
         type: [CustomerCommunicationRequirementSchema],
         default: () =>
             Object.entries(DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS).map(([field, required]) => ({
+                field,
+                required,
+            })),
+    },
+    complaintClosureRequirements: {
+        type: [ComplaintClosureRequirementSchema],
+        default: () =>
+            Object.entries(DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS).map(([field, required]) => ({
                 field,
                 required,
             })),
