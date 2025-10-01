@@ -149,7 +149,14 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
 
     const logoPath = resolveLogoPath();
 
-    await generateComplaintPDF(complaint, res, { logoPath });
+    const baseFromEnv = process.env.PDF_ATTACHMENT_BASE_URL || process.env.PUBLIC_API_BASE_URL || process.env.API_BASE_URL;
+    const normalizedBase = baseFromEnv?.replace(/\/$/, '');
+    const attachmentBaseUrl = normalizedBase || `${req.protocol}://${req.get('host')}`;
+
+    await generateComplaintPDF(complaint, res, {
+        logoPath,
+        attachmentBaseUrl,
+    });
 };
 
 // export const StatusUpdateComplaint = async (req: any, res: Response) => {
@@ -236,7 +243,7 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
 
             mergedInvestigation.completion_details = {
                 name,
-                signature: signaturePath,
+                signature: signaturePath || 'N/A',
                 date: new Date(),
             };
         }

@@ -40,6 +40,12 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 // Enable response compression
 app.use(compression());
 app.use(cookieParser());
+
+const uploadsDir = path.join(process.cwd(), 'uploads');
+if (fs.existsSync(uploadsDir)) {
+  app.use('/uploads', express.static(uploadsDir));
+}
+
 // Default route for the server
 app.get('/', (req: Request, res: Response) => {
   const mongoStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';

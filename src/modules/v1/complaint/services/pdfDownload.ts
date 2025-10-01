@@ -13,6 +13,10 @@ const BLOCK_PLACEHOLDER = '________________________________________'
 const CHECKED = '☑'
 const UNCHECKED = '☐'
 
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.svg', '.webp'])
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm', '.m4v'])
+const PDF_EXTENSIONS = new Set(['.pdf'])
+
 const formatDate = (value?: string | Date | null) => {
   if (!value) return INLINE_PLACEHOLDER
   const date = value instanceof Date ? value : new Date(value)
@@ -221,13 +225,111 @@ const createLogoMarkup = async (logoPath?: string | null) => {
   }
 }
 
+const extensionMimeMap: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+}
+
+const toDataUri = async (absolutePath: string, fallbackMime = 'application/octet-stream') => {
+  const ext = path.extname(absolutePath).toLowerCase()
+  const mime = extensionMimeMap[ext] ?? fallbackMime
+  const binary = await fs.readFile(absolutePath)
+  return `data:${mime};base64,${binary.toString('base64')}`
+}
+
+const buildAttachmentCards = async (attachments: any[], attachmentBaseUrl?: string): Promise<string> => {
+  if (!Array.isArray(attachments) || attachments.length === 0) {
+    return '<div class="attachments-empty">No attachments provided.</div>'
+  }
+
+  const cards: string[] = []
+
+  for (let index = 0; index < attachments.length; index += 1) {
+    const attachment = attachments[index]
+    const rawPath = typeof attachment === 'string'
+      ? attachment
+      : attachment?.path ?? attachment?.url ?? attachment?.location ?? ''
+
+    const nameFromAttachment = attachment?.originalname ?? attachment?.name ?? ''
+    const fileName = nameFromAttachment
+      ? String(nameFromAttachment)
+      : rawPath
+        ? path.basename(rawPath)
+        : `Attachment ${index + 1}`
+    const sanitizedName = escapeHtml(fileName)
+
+    const isRemote = typeof rawPath === 'string' && /^https?:/i.test(rawPath)
+    let previewInner = '<span>📎</span>'
+    let previewClass = 'icon'
+
+    if (rawPath) {
+      const ext = path.extname(rawPath).toLowerCase()
+
+      try {
+        if (rawPath.startsWith('data:image')) {
+          previewClass = 'image'
+          previewInner = `<img src="${rawPath}" alt="${sanitizedName}" />`
+        } else if (isRemote && IMAGE_EXTENSIONS.has(ext)) {
+          previewClass = 'image'
+          previewInner = `<img src="${rawPath}" alt="${sanitizedName}" />`
+        } else if (IMAGE_EXTENSIONS.has(ext)) {
+          const absolutePath = resolveFilePath(rawPath)
+          const dataUri = await toDataUri(absolutePath, 'image/png')
+          previewClass = 'image'
+          previewInner = `<img src="${dataUri}" alt="${sanitizedName}" />`
+        } else if (VIDEO_EXTENSIONS.has(ext)) {
+          previewClass = 'video'
+          previewInner = '<span>🎥</span>'
+        } else if (PDF_EXTENSIONS.has(ext)) {
+          previewClass = 'icon'
+          previewInner = '<span>📄</span>'
+        } else {
+          previewClass = 'icon'
+          previewInner = `<span>${ext ? ext.replace('.', '').toUpperCase() : '📎'}</span>`
+        }
+      } catch (error) {
+        console.warn('Failed to render attachment preview:', rawPath, error)
+      }
+    }
+
+    let href = '#'
+    if (rawPath) {
+      if (isRemote) {
+        href = rawPath
+      } else {
+        const cleaned = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath
+        const relativePath = cleaned.startsWith('uploads/') ? cleaned : `uploads/${cleaned}`
+        href = attachmentBaseUrl ? `${attachmentBaseUrl}/${relativePath}` : `/${relativePath}`
+      }
+    }
+
+    cards.push(`
+      <a href="${href}" target="_blank" rel="noopener noreferrer" download="${sanitizedName}" class="attachment-card">
+        <div class="attachment-preview-wrapper ${previewClass}">${previewInner}</div>
+        <div class="attachment-name">${sanitizedName}</div>
+      </a>
+    `)
+  }
+
+  return `<div class="attachments-grid">${cards.join('\n')}</div>`
+}
+
 function complaintTypeHandledOtherLabel(description: string) {
   return description && description.trim().length > 0
     ? escapeHtml(description)
     : '__________'
 }
 
-const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | null) => {
+const buildTokens = async (
+  complaint: ComplaintDocument,
+  logoPath?: string | null,
+  attachmentBaseUrl?: string
+) => {
   const complaintTypeName = complaint?.complaint_type?.name ?? ''
   const complaintTypeDescription = complaint?.complaint_type?.description ?? ''
   const complaintType = complaintTypeName.toLowerCase()
@@ -279,12 +381,16 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
 
   const communicationMode = String(complaint?.customer_communication?.mode ?? '').toLowerCase()
 
-  const attachments = Array.isArray(complaint?.attachments) && complaint.attachments.length
-    ? complaint.attachments.map((attachment: any, index: number) => {
-        const label = attachment?.name ?? attachment?.originalname ?? attachment
-        return `${index + 1}. ${escapeHtml(String(label))}`
-      }).join('<br>')
+  const attachmentList = Array.isArray(complaint?.attachments) ? complaint.attachments : []
+  const attachments = attachmentList.length
+    ? attachmentList
+        .map((attachment: any, index: number) => {
+          const label = attachment?.name ?? attachment?.originalname ?? attachment
+          return `${index + 1}. ${escapeHtml(String(label))}`
+        })
+        .join('<br>')
     : 'No attachments provided.'
+  const attachmentsGrid = await buildAttachmentCards(attachmentList, attachmentBaseUrl)
 
   const receivedInfo = complaint?.received_info
   const receivedParts = [receivedInfo?.receiver_name, receivedInfo?.receiver_role]
@@ -378,6 +484,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
         ? `${CHECKED} Other: ${escapeHtml(preferredResolutionName)}`
         : `${UNCHECKED} Other: __________`,
     attachments,
+    attachmentsGrid,
     receivedBy,
     investigatingOfficersRows,
     rootCauseDeviceFailure: checkbox(matchesRootCause('device', 'failure')),
@@ -426,7 +533,7 @@ const buildTokens = async (complaint: ComplaintDocument, logoPath?: string | nul
 export const generateComplaintPDF = async (
   complaintDoc: ComplaintDocument,
   res: Response,
-  options: { logoPath?: string | null } = {}
+  options: { logoPath?: string | null; attachmentBaseUrl?: string } = {}
 ) => {
   let browser: Browser | undefined
 
@@ -437,7 +544,7 @@ export const generateComplaintPDF = async (
         : complaintDoc
 
     const template = await loadTemplate()
-    const tokens = await buildTokens(complaint, options.logoPath)
+    const tokens = await buildTokens(complaint, options.logoPath, options.attachmentBaseUrl)
     const html = applyTemplate(template, tokens)
     const headerTemplate = buildHeaderTemplate(tokens)
     const footerTemplate = `
