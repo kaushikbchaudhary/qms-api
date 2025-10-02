@@ -14,13 +14,17 @@ import { successResponse } from "./utils/httpResponse";
 import { createError } from "./utils/createError";
 import config from "./utils/config";
 import fs from "fs";
+import * as http from "node:http";
 import * as https from "node:https";
 import path from "path";
+import { initSocket, shutdownSocket, syncSocketServiceState } from "./socket/socketManager";
 
 dotenv.config({ override: true, quiet: true });
 
 // Create an Express application
 const app: Application = express();
+
+let activeServer: http.Server | https.Server | null = null;
 
 // Set security HTTP headers
 app.use(helmet());
@@ -74,6 +78,22 @@ const shutdown = async () => {
   console.log('\nShutting down server...');
 
   try {
+    await shutdownSocket();
+
+    if (activeServer) {
+      await new Promise<void>((resolve, reject) => {
+        activeServer?.close((err) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve();
+          }
+        });
+      });
+      activeServer = null;
+      console.log('HTTP server closed.');
+    }
+
     // Close Redis
     if (redisClient.isOpen) {
       await redisClient.quit();
@@ -105,14 +125,17 @@ const startServer = async () => {
     // Specify the port number for the server
     const port: number = Number(config.app.port || 7002);
 
-    // Start the server and listen on the specified port
     config.app.env === 'development' && console.log(`Server running in ${config.app.env} mode`);
-    // console.log(`Starting server on port ${port}...`,fs.readFileSync(path.join(__dirname, '../key.pem')).toString().length > 0 ? '🔐' : '🔓');
-    if(config.app.env === 'development') {
-      app.listen(port, () => {
+
+    if (config.app.env === 'development') {
+      const server = http.createServer(app);
+      initSocket(server);
+      await syncSocketServiceState();
+      server.listen(port, () => {
         console.log(`Server is running on http://localhost:${port}`);
       });
-    }else{
+      activeServer = server;
+    } else {
       const keyPem = path.join(__dirname, '../../qms-web/key.pem');
       const certPem = path.join(__dirname, '../../qms-web/cert.pem');
 
@@ -127,9 +150,13 @@ const startServer = async () => {
         ca: fs.readFileSync(path.join(sslDir, 'ca.pem'))
       };
 
-      https.createServer(sslOptions, app).listen(port, '0.0.0.0', () => {
+      const server = https.createServer(sslOptions, app);
+      initSocket(server);
+      await syncSocketServiceState();
+      server.listen(port, '0.0.0.0', () => {
         console.log(`🔐 Server is running on https://0.0.0.0:${port}`);
       });
+      activeServer = server;
     }
   } catch (err: any) {
     console.error("Startup failed:", err.message);

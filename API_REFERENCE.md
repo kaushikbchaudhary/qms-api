@@ -79,7 +79,8 @@ Returns the authenticated user and sets `jwt_qms`. New users start with password
 ### `PATCH /site-config`
 ```json
 {
-  "loginMode": "OTP" // or "PASSWORD"
+  "loginMode": "OTP", // or "PASSWORD"
+  "socketServiceEnabled": true
 }
 ```
 Returns the persisted document:
@@ -87,6 +88,7 @@ Returns the persisted document:
 {
   "_id": "default",
   "loginMode": "PASSWORD",
+  "socketServiceEnabled": true,
   "updatedBy": {
     "id": "64f…",
     "name": "Jane Doe"

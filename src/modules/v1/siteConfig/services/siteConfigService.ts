@@ -20,6 +20,7 @@ import {
     DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
     ComplaintClosureRequirementMap,
 } from '../../../../constants/formRequirements';
+import { setSocketServiceEnabled } from '../../../../socket/socketManager';
 
 export interface SiteConfigPayload {
     loginMode?: LoginMode;
@@ -27,6 +28,7 @@ export interface SiteConfigPayload {
     investigationRequirements?: Partial<InvestigationRequirementMap>;
     customerCommunicationRequirements?: Partial<CustomerCommunicationRequirementMap>;
     complaintClosureRequirements?: Partial<ComplaintClosureRequirementMap>;
+    socketServiceEnabled?: boolean;
 }
 
 const ensureConfig = async () => {
@@ -133,6 +135,7 @@ export const getSiteConfig = async () => {
     if (config) {
         return {
             ...config,
+            socketServiceEnabled: Boolean(config?.socketServiceEnabled),
             complaintSubmissionRequirements: deserializeComplaintRequirements(
                 config.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
             ),
@@ -151,6 +154,7 @@ export const getSiteConfig = async () => {
     const createdObject = created.toObject();
     return {
         ...createdObject,
+        socketServiceEnabled: Boolean((createdObject as any)?.socketServiceEnabled),
         complaintSubmissionRequirements: deserializeComplaintRequirements(
             createdObject.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
         ),
@@ -236,6 +240,10 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
         updates.complaintClosureRequirements = serializeComplaintClosureRequirements(merged);
     }
 
+    if (typeof payload.socketServiceEnabled === 'boolean') {
+        updates.socketServiceEnabled = payload.socketServiceEnabled;
+    }
+
     if (Object.keys(updates).length === 0) {
         return getSiteConfig();
     }
@@ -253,8 +261,11 @@ export const updateSiteConfig = async (payload: SiteConfigPayload, updatedBy?: {
         { new: true, upsert: true, runValidators: true }
     ).lean();
 
+    setSocketServiceEnabled(Boolean(config?.socketServiceEnabled));
+
     return {
         ...config,
+        socketServiceEnabled: Boolean(config?.socketServiceEnabled),
         complaintSubmissionRequirements: deserializeComplaintRequirements(
             config?.complaintSubmissionRequirements as ComplaintSubmissionRequirementSetting[]
         ),

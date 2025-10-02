@@ -13,6 +13,7 @@ const allowedComplaintClosureFields = new Set(COMPLAINT_CLOSURE_FIELDS.map((fiel
 
 export const UpdateSiteConfigBody = z.object({
     loginMode: z.enum(['OTP', 'PASSWORD']).optional(),
+    socketServiceEnabled: z.boolean().optional(),
     complaintSubmissionRequirements: z
         .record(z.string(), z.boolean())
         .optional()

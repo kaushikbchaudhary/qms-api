@@ -13,12 +13,31 @@ import {ComplaintStatus, ComplaintStatusType} from "../../../../constants/common
 import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
 import { DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS } from "../../../../constants/formRequirements";
 import { enforceComplaintSubmissionRequirements } from "../../../../utils/formRequirements";
+import { emitComplaintEvent, emitNotificationEvent } from "../../../../socket/socketManager";
+
+const resolveComplaintId = (complaint: any): string | undefined => {
+  const rawId = complaint?._id ?? complaint?.id;
+  if (typeof rawId === 'string') {
+    return rawId;
+  }
+  if (rawId && typeof rawId.toString === 'function') {
+    return rawId.toString();
+  }
+  return undefined;
+};
 
 export const createComplaint = async (data: any) => {
   const config = await getSiteConfig();
   const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
   enforceComplaintSubmissionRequirements(data, requirements);
-  return await ComplaintModel.create(data);
+  const complaint = await ComplaintModel.create(data);
+  const complaintId = resolveComplaintId(complaint);
+  if (complaintId) {
+    emitComplaintEvent('complaint:created', {
+      complaintId,
+    });
+  }
+  return complaint;
 }
 
 export const listComplaint = async (data: any = {}) => {
@@ -95,6 +114,15 @@ export const updateComplaintStatus = async ({
 
   await complaint.save();
   await complaint.populate('status_history.changed_by', 'firstName lastName emailId role');
+
+  const complaintId = resolveComplaintId(complaint);
+  if (complaintId) {
+    emitComplaintEvent('complaint:updated', {
+      complaintId,
+      status: complaint.status,
+    });
+  }
+
   return complaint;
 };
 
@@ -178,7 +206,7 @@ export const assignInvestigators = async ({
   applyInvestigationOfficerDetails(complaint);
 
   if (uniqueAssignees.length) {
-    await NotificationModel.insertMany(
+    const notifications = await NotificationModel.insertMany(
       uniqueAssignees.map(({ userId, note }) => ({
         user: userId,
         type: 'INVESTIGATION_ASSIGNED',
@@ -190,8 +218,25 @@ export const assignInvestigators = async ({
         metadata: {
           created_by: assignedBy?._id ?? assignedBy
         }
-      }))
+      })),
+      { ordered: false }
     );
+
+    notifications.forEach((notificationDoc) => {
+      const userId = notificationDoc.user?.toString?.();
+      if (userId) {
+        emitNotificationEvent(userId, {
+          notificationId: notificationDoc._id.toString(),
+        });
+      }
+    });
+  }
+
+  const complaintId = resolveComplaintId(complaint);
+  if (complaintId) {
+    emitComplaintEvent('complaint:updated', {
+      complaintId,
+    });
   }
 
   return complaint;
