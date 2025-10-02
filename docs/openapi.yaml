@@ -438,6 +438,12 @@ paths:
             type: string
             enum: [all, unread]
           description: Filter unread notifications
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum: [active, all]
+          description: When omitted, returns only notifications for complaints that are still active.
         - name: limit
           in: query
           schema:
@@ -1297,12 +1303,15 @@ components:
       properties:
         _id:
           type: string
-        title:
-          type: string
-        body:
-          type: string
         type:
           type: string
+           enum: [COMPLAINT_ASSIGNED, INVESTIGATION_ASSIGNED, INVESTIGATION_UPDATED]
+        complaint:
+          type: string
+          nullable: true
+        payload:
+          type: object
+          additionalProperties: true
         read_at:
           type: string
           format: date-time
@@ -1310,6 +1319,17 @@ components:
         created_at:
           type: string
           format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        complaintStatus:
+          type: string
+          nullable: true
+        complaintNumber:
+          type: string
+          nullable: true
+        isResolved:
+          type: boolean
     MasterLookup:
       type: object
       properties:

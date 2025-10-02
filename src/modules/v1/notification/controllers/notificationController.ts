@@ -3,11 +3,16 @@ import { successResponse } from '../../../../utils/httpResponse';
 import { listNotifications, markNotificationRead, markAllNotificationsRead } from '../services/notificationService';
 
 export const getNotifications = async (req: any, res: Response) => {
-  const { status, limit } = req.query as { status?: 'all' | 'unread'; limit?: string };
+  const { status, limit, scope } = req.query as {
+    status?: 'all' | 'unread';
+    limit?: string;
+    scope?: 'all' | 'active';
+  };
   const notifications = await listNotifications({
     userId: req.user?._id?.toString?.() ?? req.user?._id ?? req.user?.id,
     status: status === 'unread' ? 'unread' : 'all',
-    limit: limit ? Number(limit) : undefined
+    limit: limit ? Number(limit) : undefined,
+    scope: scope === 'all' ? 'all' : 'active'
   });
 
   successResponse(res, 'Notifications fetched successfully.', notifications);

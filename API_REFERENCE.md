@@ -161,11 +161,11 @@ Rejects identical passwords or invalid current credentials.
 
 | Method | Path | Description | Auth |
 | --- | --- | --- | --- |
-| `GET` | `/notifications` | List notifications. Optional query: `status=unread`, `limit=20`. | Yes |
+| `GET` | `/notifications` | List notifications. Optional query: `status=unread`, `scope=active`, `limit=20`. | Yes |
 | `PATCH` | `/notifications/:id/read` | Mark a notification as read. | Yes |
 | `PATCH` | `/notifications/read/all` | Mark all notifications as read. | Yes |
 
-List responses return an array of notification documents with fields such as `_id`, `title`, `body`, `type`, `created_at`, and `read_at`.
+List responses return an array of notification documents with fields such as `_id`, `type`, `complaint`, `payload`, `complaintStatus`, `complaintNumber`, `isResolved`, `created_at`, `updated_at`, and `read_at`.
 
 ## Master Data Module
 
