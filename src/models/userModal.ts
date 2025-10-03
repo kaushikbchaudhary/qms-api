@@ -7,6 +7,9 @@ import { hashPassword } from "../utils/password";
 const mongooseLeanId = require('mongoose-lean-id');
 
 const options = {
+    typeKey: 'type' as const,
+    id: true,
+    _id: true,
     versionKey: false,
     timestamps: {
         createdAt: true,
