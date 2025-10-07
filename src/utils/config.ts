@@ -84,7 +84,7 @@ const config = {
             httpOnly: true,
             secure: env.data.NODE_ENV !== "development",
             sameSite: "lax" as const,
-            domain: env.data.NODE_ENV === "development" ? undefined : env.data.COOKIE_DOMAIN
+            domain: env.data.COOKIE_DOMAIN
         }
     },
 

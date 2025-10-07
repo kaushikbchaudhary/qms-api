@@ -10,11 +10,11 @@ export const setTokenCookie = (res: Response, token: string) => {
         sameSite: config.jwt.cookie.sameSite,
         maxAge: 30 * 24 * 60 * 60 * 1000,
         path: '/', // Explicitly set path
-        domain: 'localhost'
+        // domain: 'localhost'
         // domain: process.env.NODE_ENV === 'production'
         //     ? '.yourdomain.com' // Production domain with leading dot
         //     : 'localhost' // Development domain
-        // domain: config.jwt.cookie.domain
+        domain: config.jwt.cookie.domain
     });
 };
 
