@@ -100,13 +100,47 @@ export const getComplaintAttachment = (req: Request, res: Response) => {
   res.sendFile(absolutePath);
 }
 
-export const uploadSignature = (req: Request, res: Response) => {
+type RequestWithUser = Request & { user?: any };
+
+export const uploadSignature = async (req: RequestWithUser, res: Response) => {
   if (!req.file) throw createError('FILE_NOT_UPLOADED');
 
+  const authenticatedUser = req.user;
+  if (!authenticatedUser?._id) {
+    throw createError('UNAUTHORIZED');
+  }
+
+  const filename = req.file.filename;
+  const publicPath = getPublicFilePath('user-signatures', filename);
+  const uploadedAt = new Date();
+
+  const previousPath = typeof authenticatedUser.signature === 'string'
+    ? authenticatedUser.signature
+    : authenticatedUser.signature?.path;
+
+  if (previousPath && previousPath !== publicPath && previousPath.startsWith('uploads/user-signatures/')) {
+    const absolutePreviousPath = path.join(process.cwd(), previousPath);
+    try {
+      if (fs.existsSync(absolutePreviousPath)) {
+        await fs.promises.unlink(absolutePreviousPath);
+      }
+    } catch (error) {
+      console.warn('Failed to remove previous signature file:', error);
+    }
+  }
+
+  authenticatedUser.signature = {
+    filename,
+    path: publicPath,
+    uploadedAt,
+  };
+
+  await authenticatedUser.save();
+
   successResponse(res, 'Signature uploaded successfully.', {
-    filename: req.file.filename,
-    path: getPublicFilePath('user-signatures', req.file.filename),
-    uploadedAt: new Date(),
+    filename,
+    path: publicPath,
+    uploadedAt,
   });
 }
 
