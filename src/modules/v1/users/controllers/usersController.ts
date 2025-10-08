@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'fs';
 import UserModal from "../../../../models/userModal";
 import { verifyPassword } from "../../../../utils/password";
+import { role } from '../../../../constants/common';
 
 export const createUsers = async (req: Request, res: Response) => {
   const response = await userService.createUsers(req.body);
@@ -105,37 +106,72 @@ type RequestWithUser = Request & { user?: any };
 export const uploadSignature = async (req: RequestWithUser, res: Response) => {
   if (!req.file) throw createError('FILE_NOT_UPLOADED');
 
-  const authenticatedUser = req.user;
-  if (!authenticatedUser?._id) {
+  const authenticatedUserId = req.user?._id?.toString?.() ?? req.user?.id;
+  if (!authenticatedUserId) {
     throw createError('UNAUTHORIZED');
+  }
+
+  const targetUserId = (req.body?.userId as string | undefined)?.trim() || authenticatedUserId;
+  if (targetUserId !== authenticatedUserId) {
+    const roles = Array.isArray(req.user?.role) ? req.user.role : [];
+    if (!roles.includes(role.super_admin)) {
+      throw createError('UNAUTHORIZED');
+    }
   }
 
   const filename = req.file.filename;
   const publicPath = getPublicFilePath('user-signatures', filename);
   const uploadedAt = new Date();
 
-  const previousPath = typeof authenticatedUser.signature === 'string'
-    ? authenticatedUser.signature
-    : authenticatedUser.signature?.path;
+  const userDoc = await UserModal.findById(targetUserId);
+  if (!userDoc) {
+    throw createError('USER_NOT_FOUND');
+  }
 
-  if (previousPath && previousPath !== publicPath && previousPath.startsWith('uploads/user-signatures/')) {
-    const absolutePreviousPath = path.join(process.cwd(), previousPath);
-    try {
-      if (fs.existsSync(absolutePreviousPath)) {
+  const previousPathRaw = typeof userDoc.signature === 'string'
+    ? userDoc.signature
+    : userDoc.signature?.path;
+
+  if (previousPathRaw && previousPathRaw !== publicPath) {
+    const previousPathNormalized = previousPathRaw.replace(/^\/+/, '');
+    if (previousPathNormalized.startsWith('uploads/user-signatures/')) {
+      const absolutePreviousPath = path.join(process.cwd(), previousPathNormalized);
+      try {
+        await fs.promises.access(absolutePreviousPath, fs.constants.F_OK);
         await fs.promises.unlink(absolutePreviousPath);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          console.warn('Failed to remove previous signature file:', error);
+        }
       }
-    } catch (error) {
-      console.warn('Failed to remove previous signature file:', error);
     }
   }
 
-  authenticatedUser.signature = {
+  const signaturePayload = {
     filename,
     path: publicPath,
     uploadedAt,
   };
 
-  await authenticatedUser.save();
+  const updateResult = await UserModal.updateOne(
+    { _id: targetUserId },
+    { $set: { signature: signaturePayload } }
+  );
+
+  if (!updateResult.acknowledged) {
+    throw createError('DATABASE_OPERATION_FAILED');
+  }
+
+  if (updateResult.matchedCount === 0) {
+    throw createError('USER_NOT_FOUND');
+  }
+
+  const savedUser = await UserModal.findById(targetUserId);
+  if (!savedUser) {
+    throw createError('USER_NOT_FOUND');
+  }
+
+  req.user = savedUser;
 
   successResponse(res, 'Signature uploaded successfully.', {
     filename,

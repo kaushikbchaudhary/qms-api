@@ -74,6 +74,11 @@ export const ErrorTypes = {
     code: 'INVALID_FILE_PATH',
     message: 'Invalid file path.'
   },
+  DATABASE_OPERATION_FAILED: {
+    status: 500,
+    code: 'DATABASE_OPERATION_FAILED',
+    message: 'Failed to complete database operation.'
+  },
   USER_NOT_FOUND: {
     status: 404,
     code: 'USER_NOT_FOUND',
