@@ -116,8 +116,6 @@ const headerTemplateSource = `
   .pdf-header .logo-cell { width: 120px; height: 60px; }
   .pdf-header .logo-cell img { max-width: 100%; max-height: 55px; object-fit: contain; }
   .pdf-header .title { font-size: 14pt; font-weight: bold; }
-  .pdf-header .stamp-row { display: flex; justify-content: flex-end; gap: 8mm; margin-top: 4mm; }
-  .pdf-header .stamp-box { border: 1px solid #000; padding: 2mm 6mm; font-weight: bold; font-size: 10pt; text-transform: uppercase; letter-spacing: 1px; }
 </style>
 <div class="pdf-header">
   <table>
@@ -137,10 +135,6 @@ const headerTemplateSource = `
       <td></td>
     </tr>
   </table>
-  <div class="stamp-row">
-    <div class="stamp-box">Master Copy</div>
-    <div class="stamp-box">Controlled Copy</div>
-  </div>
 </div>
 `
 

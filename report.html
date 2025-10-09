@@ -67,32 +67,6 @@
       font-style: italic;
       color: #555;
     }
-    .stamp-row {
-      display: flex;
-      justify-content: flex-end;
-      gap: 12px;
-      margin-top: 8px;
-    }
-    .stamp-box {
-      border: 2px solid #000;
-      width: 110px;
-      height: 45px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: bold;
-      font-size: 10pt;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .capa-highlight {
-      display: inline-block;
-      background: #fff7cc;
-      border: 1px solid #f1c232;
-      padding: 4px 8px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
   </style>
 </head>
 <body>
@@ -224,7 +198,7 @@
     {{rootCauseNoFaultFound}} No Fault Found <br>
     {{rootCauseOther}} <br><br>
 
-    <span class="capa-highlight">CAPA Initiated: {{capaInitiatedYes}} Yes / {{capaInitiatedNo}} No</span><br>
+    CAPA Initiated: {{capaInitiatedYes}} Yes / {{capaInitiatedNo}} No <br>
     CAPA Number: {{capaNumber}} <br>
     Investigation Completion Date: {{investigationCompletionDate}}
   </div>

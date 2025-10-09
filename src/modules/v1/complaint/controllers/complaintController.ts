@@ -6,7 +6,7 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
+import {calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
 import {
     updateComplaintStatus,
@@ -407,24 +407,55 @@ export const updateClosureSection = async (req: any, res: Response) => {
             ...req.body,
         } as Record<string, any>;
 
-        if (mergedClosure?.approved_by?.date && typeof mergedClosure.approved_by.date === 'string') {
-            mergedClosure.approved_by = {
-                ...mergedClosure.approved_by,
-                date: new Date(mergedClosure.approved_by.date),
-            };
-        }
+        const investigationSection = (complaint.investigation ?? {}) as Record<string, any>;
+
+        const assignmentReviewers = Array.isArray(investigationSection.assignments)
+            ? investigationSection.assignments
+            : [];
+        const fallbackReviewers = Array.isArray(investigationSection.investigating_officers)
+            ? investigationSection.investigating_officers
+            : [];
+
+        const mappedReviewers = mapAssignmentsToInvestigatingOfficers(assignmentReviewers, fallbackReviewers)
+            .map((officer: any, index: number) => ({
+                sr_no: officer?.sr_no ?? index + 1,
+                name: officer?.name ?? '',
+                designation: officer?.designation ?? 'Investigation Officer',
+                signature: officer?.signature ?? '',
+            }))
+            .filter((officer: any) => typeof officer.name === 'string' && officer.name.trim().length > 0);
+
+        mergedClosure.reviewed_by = mappedReviewers.length > 0 ? mappedReviewers : [];
+
+        const userFirstName = typeof req.user?.firstName === 'string' ? req.user.firstName : '';
+        const userLastName = typeof req.user?.lastName === 'string' ? req.user.lastName : '';
+        const qaHeadName = `${userFirstName} ${userLastName}`.trim()
+            || req.user?.emailId
+            || mergedClosure?.approved_by?.qa_head_name
+            || 'QA Head';
+
+        const qaSignaturePath = ((req.user as any)?.signature && typeof (req.user as any).signature?.path === 'string'
+            ? (req.user as any).signature.path
+            : mergedClosure?.approved_by?.signature) || '';
+
+        const approvalDate = new Date();
+
+        mergedClosure.approved_by = {
+            qa_head_name: qaHeadName,
+            signature: qaSignaturePath,
+            date: approvalDate,
+        };
 
         enforceComplaintClosureRequirements(mergedClosure, closure);
 
-        const closureDate = mergedClosure?.approved_by?.date;
         const closureReceivedInfo = complaint.received_info as Record<string, any> | undefined;
         const closureBaseDate =
             closureReceivedInfo?.received_date ??
             complaint.submission_date ??
             complaint.created_on;
 
-        if (closureDate && closureBaseDate) {
-            const workingDays = calculateWorkingDays(closureBaseDate, closureDate);
+        if (mergedClosure.approved_by?.date && closureBaseDate) {
+            const workingDays = calculateWorkingDays(closureBaseDate, mergedClosure.approved_by.date);
             if (workingDays > 30) {
                 throw createError('COMPLAINT_CLOSURE_DEADLINE_EXCEEDED');
             }
