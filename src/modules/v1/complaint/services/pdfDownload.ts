@@ -202,6 +202,52 @@ const renderInvestigatingOfficers = async (complaint: ComplaintDocument) => {
   return rows.join('\n')
 }
 
+const renderReviewedBy = async (complaint: ComplaintDocument) => {
+  const closureReviewers: any[] = Array.isArray(complaint?.closure?.reviewed_by)
+    ? complaint.closure.reviewed_by
+    : []
+
+  const fallbackInvestigators: any[] = Array.isArray(complaint?.investigation?.investigating_officers)
+    ? complaint.investigation.investigating_officers
+    : []
+
+  const reviewers = closureReviewers.length > 0 ? closureReviewers : fallbackInvestigators
+
+  if (!reviewers.length) {
+    return '<p>No reviewer details recorded.</p>'
+  }
+
+  const rows: string[] = []
+
+  for (let index = 0; index < reviewers.length; index += 1) {
+    const reviewer = reviewers[index] ?? {}
+    const srNo = reviewer?.sr_no ?? index + 1
+    const name = reviewer?.name ? escapeHtml(String(reviewer.name)) : '&nbsp;'
+    const designation = reviewer?.designation ? escapeHtml(String(reviewer.designation)) : '&nbsp;'
+    const signatureMarkup = await createSignatureMarkup(reviewer?.signature)
+
+    rows.push(
+      `<tr><td>${escapeHtml(String(srNo))}</td><td>${name}</td><td>${designation}</td><td>${signatureMarkup}</td></tr>`
+    )
+  }
+
+  return `
+<table>
+  <thead>
+    <tr>
+      <th>Sr. No</th>
+      <th>Name</th>
+      <th>Designation</th>
+      <th>Signature</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${rows.join('\n')}
+  </tbody>
+</table>
+`
+}
+
 const createLogoMarkup = async (logoPath?: string | null) => {
   if (!logoPath) return 'LOGO'
 
@@ -406,15 +452,7 @@ const buildTokens = async (
 
   const investigatingOfficersRows = await renderInvestigatingOfficers(complaint)
 
-  const reviewedByEntries = Array.isArray(complaint?.closure?.reviewed_by)
-    ? complaint.closure.reviewed_by
-        .filter((entry: any) => entry?.name)
-        .map(
-          (entry: any) =>
-            `${escapeHtml(String(entry.name))}${entry?.designation ? ` (${escapeHtml(String(entry.designation))})` : ''}`
-        )
-    : []
-  const reviewedBy = reviewedByEntries.length > 0 ? reviewedByEntries.join('<br>') : INLINE_PLACEHOLDER
+  const reviewedByTable = await renderReviewedBy(complaint)
 
   const approvedByInfo = complaint?.closure?.approved_by
   const approvedBy = approvedByInfo?.qa_head_name
@@ -519,7 +557,7 @@ const buildTokens = async (
       ? `${CHECKED} Other: ${escapeHtml(String(complaint?.closure?.final_disposition_other || '__________'))}`
       : `${UNCHECKED} Other: __________`,
     closureOtherDetails,
-    reviewedBy,
+    reviewedByTable,
     approvedBy,
   }
 }

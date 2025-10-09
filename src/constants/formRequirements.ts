@@ -106,14 +106,14 @@ export const DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS = buildDefaultCustomerC
 export const COMPLAINT_CLOSURE_FIELDS: ComplaintClosureFieldDefinition[] = [
     { path: 'final_disposition', label: 'Final Disposition', defaultRequired: true },
     { path: 'final_disposition_other', label: 'Other Final Disposition Details', defaultRequired: false },
-    { path: 'reviewed_by', label: 'Reviewed By Entries', defaultRequired: true, description: 'Require at least one reviewer.' },
-    { path: 'reviewed_by.sr_no', label: 'Reviewer Serial Number', defaultRequired: true },
-    { path: 'reviewed_by.name', label: 'Reviewer Name', defaultRequired: true },
-    { path: 'reviewed_by.designation', label: 'Reviewer Designation', defaultRequired: true },
+    { path: 'reviewed_by', label: 'Reviewed By Entries', defaultRequired: false, description: 'Auto-populated from investigation assignments.' },
+    { path: 'reviewed_by.sr_no', label: 'Reviewer Serial Number', defaultRequired: false },
+    { path: 'reviewed_by.name', label: 'Reviewer Name', defaultRequired: false },
+    { path: 'reviewed_by.designation', label: 'Reviewer Designation', defaultRequired: false },
     { path: 'reviewed_by.signature', label: 'Reviewer Signature', defaultRequired: false },
     { path: 'approved_by.qa_head_name', label: 'QA Head Name', defaultRequired: true },
-    { path: 'approved_by.signature', label: 'QA Head Signature', defaultRequired: true },
-    { path: 'approved_by.date', label: 'QA Head Approval Date', defaultRequired: true },
+    { path: 'approved_by.signature', label: 'QA Head Signature', defaultRequired: false },
+    { path: 'approved_by.date', label: 'QA Head Approval Date', defaultRequired: false },
 ];
 
 export const buildDefaultComplaintClosureRequirements = (): ComplaintClosureRequirementMap => {
