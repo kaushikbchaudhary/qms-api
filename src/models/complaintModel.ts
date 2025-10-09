@@ -248,13 +248,10 @@ const ComplaintSchema: Schema = new Schema({
       },
       description: String
     },
-    corrective_action: String,
     capa: {
       initiated: { type: Boolean, default: false },
-      number: String,
-      details: String
+      number: String
     },
-    action_taken: String,
     completion_details: {
       name: String,
       signature: String,
@@ -269,8 +266,7 @@ const ComplaintSchema: Schema = new Schema({
       type: String,
       enum: ['Email', 'Call', 'Letter', 'Other']
     },
-    summary: String,
-    attachments: [String] // References to communication documents
+    summary: String
   },
 
   // Risk Management
@@ -286,6 +282,7 @@ const ComplaintSchema: Schema = new Schema({
       enum: ['Confirmed Device Defect', 'No Fault Found',
         'Customer Misuse', 'Duplicate Complaint', 'Other']
     },
+    final_disposition_other: { type: String, trim: true },
     reviewed_by: [{
       sr_no: Number,
       name: String,
@@ -296,8 +293,7 @@ const ComplaintSchema: Schema = new Schema({
       qa_head_name: String,
       signature: String,
       date: Date
-    },
-    closure_comments: String
+    }
   }
 }, { timestamps: false });
 

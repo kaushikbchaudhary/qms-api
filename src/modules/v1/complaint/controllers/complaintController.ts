@@ -6,7 +6,7 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
+import {calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
 import {
     updateComplaintStatus,
@@ -250,6 +250,23 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
 
         enforceInvestigationRequirements(mergedInvestigation, investigation);
 
+        const completionDate = mergedInvestigation?.completion_details?.date;
+        const complaintInvestigation = complaint.investigation as Record<string, any> | undefined;
+        const complaintReceivedInfo = complaint.received_info as Record<string, any> | undefined;
+        const investigationBaseDate =
+            (mergedInvestigation as Record<string, any>)?.investigation_date ??
+            complaintInvestigation?.investigation_date ??
+            complaintReceivedInfo?.received_date ??
+            complaint.submission_date ??
+            complaint.created_on;
+
+        if (completionDate && investigationBaseDate) {
+            const workingDays = calculateWorkingDays(investigationBaseDate, completionDate);
+            if (workingDays > 20) {
+                throw createError('INVESTIGATION_COMPLETION_DEADLINE_EXCEEDED');
+            }
+        }
+
         complaint.investigation = mergedInvestigation;
 
         await complaint.save();
@@ -398,6 +415,20 @@ export const updateClosureSection = async (req: any, res: Response) => {
         }
 
         enforceComplaintClosureRequirements(mergedClosure, closure);
+
+        const closureDate = mergedClosure?.approved_by?.date;
+        const closureReceivedInfo = complaint.received_info as Record<string, any> | undefined;
+        const closureBaseDate =
+            closureReceivedInfo?.received_date ??
+            complaint.submission_date ??
+            complaint.created_on;
+
+        if (closureDate && closureBaseDate) {
+            const workingDays = calculateWorkingDays(closureBaseDate, closureDate);
+            if (workingDays > 30) {
+                throw createError('COMPLAINT_CLOSURE_DEADLINE_EXCEEDED');
+            }
+        }
 
         complaint.closure = mergedClosure;
         await complaint.save();

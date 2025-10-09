@@ -145,3 +145,41 @@ export const filterFieldsByRole = (role: RoleType | RoleType[] | string | string
 export const hasFieldAccess = (role:RoleType, field:fieldAccessKeys) => {
     return permissions?.fieldAccess?.[field] && permissions.fieldAccess[field].includes(role) ;
 };
+
+const coerceDate = (value: unknown): Date | null => {
+    if (!value) return null;
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value;
+    }
+    if (typeof value === 'string' || typeof value === 'number') {
+        const parsed = new Date(value);
+        return Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+    return null;
+};
+
+export const calculateWorkingDays = (start: unknown, end: unknown): number => {
+    const startDate = coerceDate(start);
+    const endDate = coerceDate(end);
+
+    if (!startDate || !endDate) return 0;
+    if (endDate < startDate) return 0;
+
+    const current = new Date(startDate);
+    current.setHours(0, 0, 0, 0);
+
+    const endNormalized = new Date(endDate);
+    endNormalized.setHours(0, 0, 0, 0);
+
+    let workingDays = 0;
+
+    while (current <= endNormalized) {
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) {
+            workingDays += 1;
+        }
+        current.setDate(current.getDate() + 1);
+    }
+
+    return workingDays;
+};

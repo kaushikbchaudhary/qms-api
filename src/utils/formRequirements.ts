@@ -134,6 +134,15 @@ export const enforceComplaintClosureRequirements = (
             message: `${getFieldLabel('final_disposition', 'complaint_closure')} is required`,
         });
     }
+    if (
+        String(payload.final_disposition).toLowerCase() === 'other' &&
+        !normalizeValue(payload.final_disposition_other)
+    ) {
+        errors.push({
+            field: 'final_disposition_other',
+            message: `${getFieldLabel('final_disposition_other', 'complaint_closure')} is required when selecting Other`,
+        });
+    }
 
     const reviewers = Array.isArray(payload.reviewed_by) ? payload.reviewed_by : [];
     if (requirements['reviewed_by'] && !reviewers.length) {
@@ -197,13 +206,6 @@ export const enforceComplaintClosureRequirements = (
                 message: `${getFieldLabel('approved_by.date', 'complaint_closure')} is required`,
             });
         }
-    }
-
-    if (requirements['closure_comments'] && !normalizeValue(payload.closure_comments)) {
-        errors.push({
-            field: 'closure_comments',
-            message: `${getFieldLabel('closure_comments', 'complaint_closure')} is required`,
-        });
     }
 
     if (errors.length) {

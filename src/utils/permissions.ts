@@ -10,8 +10,8 @@ export const permissions = {
         },
         [role.support]: {
             view: ['*'],
-            edit: ['*'],
-            state_transitions: ['*']
+            edit: ['received_info', 'customer_communication'],
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'REJECTED']
         },
         [role.qa]: {
             view: ['*'],
@@ -20,8 +20,8 @@ export const permissions = {
         },
         [role.production]: {
             view: ['*'],
-            edit: ['*'],
-            state_transitions: ['*']
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
         },
         // QA_HEAD: {
         //     view: ['*'],
@@ -52,7 +52,7 @@ export const permissions = {
         investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production,role.qa],
         customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa,role.support],
         risk_management: ['QA_HEAD', 'SUPER_ADMIN'],
-        closure: ['QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.production,role.qa],
+        closure: ['QA_HEAD', 'SUPER_ADMIN', role.super_admin, role.qa],
     },
 
     // State transition rules

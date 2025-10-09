@@ -116,6 +116,8 @@ const headerTemplateSource = `
   .pdf-header .logo-cell { width: 120px; height: 60px; }
   .pdf-header .logo-cell img { max-width: 100%; max-height: 55px; object-fit: contain; }
   .pdf-header .title { font-size: 14pt; font-weight: bold; }
+  .pdf-header .stamp-row { display: flex; justify-content: flex-end; gap: 8mm; margin-top: 4mm; }
+  .pdf-header .stamp-box { border: 1px solid #000; padding: 2mm 6mm; font-weight: bold; font-size: 10pt; text-transform: uppercase; letter-spacing: 1px; }
 </style>
 <div class="pdf-header">
   <table>
@@ -135,6 +137,10 @@ const headerTemplateSource = `
       <td></td>
     </tr>
   </table>
+  <div class="stamp-row">
+    <div class="stamp-box">Master Copy</div>
+    <div class="stamp-box">Controlled Copy</div>
+  </div>
 </div>
 `
 
@@ -369,6 +375,7 @@ const buildTokens = async (
 
   const closureDisposition = complaint?.closure?.final_disposition ?? ''
   const closure = String(closureDisposition).toLowerCase()
+  const closureIsOther = closure === 'other'
   const matchesClosure = (...needles: string[]) => {
     if (!closure) return false
     return needles.some((needle) => closure.includes(needle))
@@ -431,12 +438,9 @@ const buildTokens = async (
     !matchesRootCause('no fault', 'no-fault') &&
     (rootCauseIdentified || rootCauseDescription)
 
-  const closureOtherValue =
-    !matchesClosure('device defect') &&
-    !matchesClosure('no fault') &&
-    !matchesClosure('misuse') &&
-    !matchesClosure('duplicate') &&
-    closureDisposition
+  const closureOtherDetails = closureIsOther
+    ? sanitizeBlock(complaint?.closure?.final_disposition_other ?? '__________')
+    : '__________'
 
   return {
     logo,
@@ -498,11 +502,6 @@ const buildTokens = async (
     capaInitiatedYes: capaInitiated.yes,
     capaInitiatedNo: capaInitiated.no,
     capaNumber: sanitizeInline(complaint?.investigation?.capa?.number),
-    actionTaken: sanitizeBlock(
-      complaint?.investigation?.action_taken ||
-        complaint?.investigation?.corrective_action ||
-        complaint?.investigation?.capa?.details
-    ),
     investigationCompletionDate: formatDate(
       complaint?.investigation?.completion_details?.date ||
         complaint?.investigation?.investigation_date
@@ -522,9 +521,10 @@ const buildTokens = async (
     closureNoFault: checkbox(matchesClosure('no fault')), 
     closureMisuse: checkbox(matchesClosure('misuse')), 
     closureDuplicate: checkbox(matchesClosure('duplicate')), 
-    closureOther: closureOtherValue
-      ? `${CHECKED} Other: ${escapeHtml(String(closureDisposition))}`
+    closureOther: closureIsOther
+      ? `${CHECKED} Other: ${escapeHtml(String(complaint?.closure?.final_disposition_other || '__________'))}`
       : `${UNCHECKED} Other: __________`,
+    closureOtherDetails,
     reviewedBy,
     approvedBy,
   }
@@ -585,10 +585,21 @@ export const generateComplaintPDF = async (
   } catch (error: any) {
     console.error('Error generating complaint PDF:', error)
     if (!res.headersSent) {
-      res.status(500).json({
-        error: 'Failed to generate PDF',
-        details: error?.message ?? 'Unknown error',
-      })
+      const message = String(error?.message ?? error ?? '')
+      const missingLibraryMatch = message.match(/error while loading shared libraries: ([^:]+):/i)
+
+      if (missingLibraryMatch) {
+        res.status(500).json({
+          error: 'Failed to generate PDF',
+          details: `Missing system library: ${missingLibraryMatch[1]}`,
+          resolution: 'Install the Chromium dependencies (e.g. libatk1.0-0, libatk-bridge2.0-0, libdrm2, libxkbcommon0, libgbm1, libpango-1.0-0, libcairo2, libasound2, libxcomposite1, libxdamage1, libxfixes3, libxrandr2, libxcb-dri3-0, libxshmfence1, libnss3, libgtk-3-0) and restart the service.'
+        })
+      } else {
+        res.status(500).json({
+          error: 'Failed to generate PDF',
+          details: message || 'Unknown error',
+        })
+      }
     }
   } finally {
     if (browser) {

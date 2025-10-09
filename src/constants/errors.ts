@@ -144,6 +144,16 @@ export const ErrorTypes = {
     code: 'INVESTIGATION_ASSIGNMENTS_PENDING',
     message: 'All assigned investigators must acknowledge the complaint before it can be resolved.'
   },
+  INVESTIGATION_COMPLETION_DEADLINE_EXCEEDED: {
+    status: 422,
+    code: 'INVESTIGATION_COMPLETION_DEADLINE_EXCEEDED',
+    message: 'Investigation completion must occur within 20 working days.'
+  },
+  COMPLAINT_CLOSURE_DEADLINE_EXCEEDED: {
+    status: 422,
+    code: 'COMPLAINT_CLOSURE_DEADLINE_EXCEEDED',
+    message: 'Complaint closure must occur within 30 working days.'
+  },
   RECEIVED_INFO_ALREADY_EXISTS:{
     status: 409,
     code: 'RECEIVED_INFO_ALREADY_EXISTS',
