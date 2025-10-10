@@ -1,6 +1,9 @@
 import {fieldAccessKeys, permissions} from "./permissions";
 import {ComplaintStatusType, RoleType} from "../constants/common";
 
+const INVESTIGATION_WORKING_DAYS_LIMIT = 20;
+const CLOSURE_WORKING_DAYS_LIMIT = 30;
+
 export const INVESTIGATION_USER_PROJECTION = 'firstName middleName lastName emailId role organization signature';
 
 export const buildUserDisplayName = (user: any) => {
@@ -182,4 +185,115 @@ export const calculateWorkingDays = (start: unknown, end: unknown): number => {
     }
 
     return workingDays;
+};
+
+const normalizeDateValue = (value: unknown): Date | null => {
+    const date = coerceDate(value);
+    if (!date) return null;
+    const normalized = new Date(date);
+    normalized.setHours(0, 0, 0, 0);
+    return normalized;
+};
+
+const addWorkingDays = (startValue: unknown, workingDays: number): Date | null => {
+    const startDate = normalizeDateValue(startValue);
+    if (!startDate || workingDays <= 0) return startDate;
+
+    const result = new Date(startDate);
+    let remaining = workingDays;
+
+    if (result.getDay() !== 0) {
+        remaining -= 1;
+    }
+
+    while (remaining > 0) {
+        result.setDate(result.getDate() + 1);
+        if (result.getDay() === 0) continue;
+        remaining -= 1;
+    }
+
+    return result;
+};
+
+const determineDeadlineStatus = (remaining: number | null, started: boolean): 'not_started' | 'on_track' | 'due_soon' | 'overdue' => {
+    if (!started) return 'not_started';
+    if (remaining === null) return 'on_track';
+    if (remaining < 0) return 'overdue';
+    if (remaining <= 3) return 'due_soon';
+    return 'on_track';
+};
+
+export const buildDeadlineMetadata = (complaint: any) => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+
+    const resolveInvestigationStart = () => {
+        const assignments = Array.isArray(complaint?.investigation?.assignments)
+            ? complaint.investigation.assignments
+            : [];
+        const assignmentDates = assignments
+            .map((assignment: any) => normalizeDateValue(assignment?.assigned_at))
+            .filter((date: Date | null): date is Date => date instanceof Date);
+
+        if (assignmentDates.length > 0) {
+            return new Date(Math.min(...assignmentDates.map((date: Date) => date.getTime())));
+        }
+
+        const investigationDate = normalizeDateValue(complaint?.investigation?.investigation_date);
+        if (investigationDate) return investigationDate;
+
+        const receivedDate = normalizeDateValue(complaint?.received_info?.received_date);
+        if (receivedDate) return receivedDate;
+
+        const submissionDate = normalizeDateValue(complaint?.submission_date);
+        if (submissionDate) return submissionDate;
+
+        return normalizeDateValue(complaint?.created_on);
+    };
+
+    const resolveClosureStart = () => {
+        const receivedDate = normalizeDateValue(complaint?.received_info?.received_date);
+        if (receivedDate) return receivedDate;
+        const submissionDate = normalizeDateValue(complaint?.submission_date);
+        if (submissionDate) return submissionDate;
+        return normalizeDateValue(complaint?.created_on);
+    };
+
+    const buildMetadata = (startValue: Date | null, limit: number) => {
+        if (!startValue) {
+            return {
+                startDate: null,
+                dueDate: null,
+                workingDaysAllotted: limit,
+                workingDaysUsed: 0,
+                workingDaysRemaining: null,
+                overdueBy: null,
+                status: 'not_started' as const,
+            };
+        }
+
+        const dueDate = addWorkingDays(startValue, limit);
+        const workingDaysUsed = calculateWorkingDays(startValue, now);
+        const workingDaysRemaining = limit - workingDaysUsed;
+        const overdueBy = workingDaysRemaining < 0 ? Math.abs(workingDaysRemaining) : 0;
+        const status = determineDeadlineStatus(workingDaysRemaining, true);
+
+        return {
+            startDate: startValue.toISOString(),
+            dueDate: dueDate ? dueDate.toISOString() : null,
+            workingDaysAllotted: limit,
+            workingDaysUsed,
+            workingDaysRemaining,
+            overdueBy,
+            status,
+        };
+    };
+
+    const investigationStart = resolveInvestigationStart();
+    const closureStart = resolveClosureStart();
+
+    return {
+        investigation: buildMetadata(investigationStart, INVESTIGATION_WORKING_DAYS_LIMIT),
+        closure: buildMetadata(closureStart, CLOSURE_WORKING_DAYS_LIMIT),
+    };
 };

@@ -6,7 +6,7 @@ import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
+import {buildDeadlineMetadata, calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus} from "../../../../constants/common";
 import {
     updateComplaintStatus,
@@ -113,7 +113,9 @@ export const getComplaint = async (req: any, res: Response) => {
   const complaint = await ComplaintModel.findById(id)
       .populate('status_history.changed_by', 'firstName lastName emailId role');
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-  const filteredComplaint = filterFieldsByRole(req.user.role, complaint);
+  const deadlines = buildDeadlineMetadata(complaint);
+  const filteredComplaint = filterFieldsByRole(req.user.role, complaint) as Record<string, any>;
+  filteredComplaint.deadlines = deadlines;
   successResponse(res, "Complaint fetched successfully.", filteredComplaint);
 }
 
