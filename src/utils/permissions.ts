@@ -10,7 +10,7 @@ export const permissions = {
         },
         [role.support]: {
             view: ['*'],
-            edit: ['received_info', 'customer_communication'],
+            edit: ['received_info', 'customer_communication', 'risk_management'],
             state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'REJECTED']
         },
         [role.qa]: {
@@ -51,7 +51,7 @@ export const permissions = {
         received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.qa,role.production],
         investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production,role.qa],
         customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa,role.support],
-        risk_management: ['QA_HEAD', 'SUPER_ADMIN'],
+        risk_management: ['QA_HEAD', 'SUPER_ADMIN', role.super_admin, role.support, role.qa],
         closure: ['QA_HEAD', 'SUPER_ADMIN', role.super_admin, role.qa],
     },
 

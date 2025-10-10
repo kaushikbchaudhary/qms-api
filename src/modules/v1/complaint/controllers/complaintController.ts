@@ -366,9 +366,42 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
     if (complaint.customer_communication) {
         const { customerCommunication } = await loadRequirementMaps();
-        const mergedCommunication = { ...complaint.customer_communication, ...req.body };
+        const { risk_management: riskPayload, ...communicationPayload } = req.body ?? {};
+        const mergedCommunication = { ...complaint.customer_communication, ...communicationPayload };
         enforceCustomerCommunicationRequirements(mergedCommunication, customerCommunication);
         complaint.customer_communication = mergedCommunication;
+
+        if (riskPayload !== undefined) {
+            if (!hasFieldAccess(req.user.role[0], 'risk_management')) {
+                throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
+            }
+
+            const normalizedRisk = {
+                update_required: Boolean(riskPayload?.update_required),
+                details: riskPayload?.update_required
+                    ? String(riskPayload?.details ?? '').trim() || undefined
+                    : undefined,
+            };
+
+            const existingRisk = complaint.risk_management ?? {};
+            const updatedRisk: any = {
+                ...existingRisk,
+                update_required: normalizedRisk.update_required,
+            };
+
+            if (normalizedRisk.update_required) {
+                if (normalizedRisk.details) {
+                    updatedRisk.details = normalizedRisk.details;
+                } else {
+                    delete updatedRisk.details;
+                }
+            } else {
+                delete updatedRisk.details;
+            }
+
+            complaint.risk_management = updatedRisk;
+        }
+
         await complaint.save();
         successResponse(res, "Customer communication section updated successfully.", complaint);
     } else {
