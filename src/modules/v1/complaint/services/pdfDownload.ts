@@ -111,13 +111,16 @@ const applyTemplate = (template: string, tokens: Record<string, string>) =>
 const headerTemplateSource = `
 <style>
   .pdf-header { width: 100%; font-family: Arial, sans-serif; font-size: 12pt; box-sizing: border-box; padding: 4mm 15mm 6mm 15mm; }
+  .pdf-header .master-copy-wrapper { display: flex; justify-content: center; margin-bottom: 20px; }
   .pdf-header table { width: 100%; border-collapse: collapse; }
   .pdf-header th, .pdf-header td { border: 1px solid #000; padding: 6px; text-align: center; vertical-align: middle; }
   .pdf-header .logo-cell { width: 120px; height: 60px; }
   .pdf-header .logo-cell img { max-width: 100%; max-height: 55px; object-fit: contain; }
   .pdf-header .title { font-size: 14pt; font-weight: bold; }
+  .pdf-header img.master-copy-stamp { max-height: 42px; object-fit: contain; }
 </style>
 <div class="pdf-header">
+  <div class="master-copy-wrapper">{{masterCopyStamp}}</div>
   <table>
     <tr>
       <td class="logo-cell" rowspan="3">{{logo}}</td>
@@ -139,6 +142,23 @@ const headerTemplateSource = `
 `
 
 const buildHeaderTemplate = (tokens: Record<string, string>) => applyTemplate(headerTemplateSource, tokens)
+
+const footerTemplateSource = `
+<style>
+  .pdf-footer { font-family: Arial, sans-serif; font-size: 8pt; width: 100%; color: #555; padding: 4mm 15mm; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; }
+  .pdf-footer .footer-stamp { display: flex; align-items: center; justify-content: flex-start; min-height: 24px; min-width: 120px; }
+  .pdf-footer .footer-stamp img { max-height: 32px; object-fit: contain; }
+  .pdf-footer .page-info { margin-left: auto; text-align: right; }
+</style>
+<div class="pdf-footer">
+  <div class="footer-stamp">{{controlledCopyStamp}}</div>
+  <div class="page-info">
+    Page <span class="pageNumber"></span> of <span class="totalPages"></span>
+  </div>
+</div>
+`
+
+const buildFooterTemplate = (tokens: Record<string, string>) => applyTemplate(footerTemplateSource, tokens)
 
 const resolveFilePath = (targetPath: string) => {
   if (!targetPath) return targetPath
@@ -271,6 +291,24 @@ const createLogoMarkup = async (logoPath?: string | null) => {
   }
 }
 
+const createStampMarkup = async (
+  stampPath?: string | null,
+  className?: string,
+  alt: string = 'Stamp'
+) => {
+  if (!stampPath) return '&nbsp;'
+
+  try {
+    const absolutePath = resolveFilePath(stampPath)
+    const dataUri = await toDataUri(absolutePath, 'image/png')
+    const classAttr = className ? ` class="${className}"` : ''
+    return `<img src="${dataUri}" alt="${escapeHtml(alt)}"${classAttr} />`
+  } catch (error) {
+    console.warn('Failed to load stamp for PDF generation:', stampPath, error)
+    return '&nbsp;'
+  }
+}
+
 const extensionMimeMap: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -367,9 +405,14 @@ const buildAttachmentCards = async (attachments: any[], attachmentBaseUrl?: stri
 
 const buildTokens = async (
   complaint: ComplaintDocument,
-  logoPath?: string | null,
-  attachmentBaseUrl?: string
+  options: {
+    logoPath?: string | null
+    attachmentBaseUrl?: string
+    masterCopyPath?: string | null
+    controlledCopyPath?: string | null
+  } = {}
 ) => {
+  const { logoPath, attachmentBaseUrl, masterCopyPath, controlledCopyPath } = options
   const complaintTypeName = complaint?.complaint_type?.name ?? ''
   const complaintTypeDescription = complaint?.complaint_type?.description ?? ''
   const complaintType = complaintTypeName.toLowerCase()
@@ -479,6 +522,12 @@ const buildTokens = async (
       : `${UNCHECKED} Other (please specify): __________`
 
   const logo = await createLogoMarkup(logoPath)
+  const masterCopyStamp = await createStampMarkup(masterCopyPath, 'master-copy-stamp', 'Master Copy')
+  const controlledCopyStamp = await createStampMarkup(
+    controlledCopyPath,
+    'controlled-copy-stamp',
+    'Controlled Copy'
+  )
 
   const rootCauseDescription = complaint?.investigation?.root_cause?.description ?? ''
   const otherRootCause =
@@ -538,6 +587,8 @@ const buildTokens = async (
     replacementSerial,
     replacementMfgDate,
     attachmentsGrid,
+    masterCopyStamp,
+    controlledCopyStamp,
     receivedByName,
     receivedByPosition,
     receivedByDate,
@@ -595,7 +646,12 @@ const buildTokens = async (
 export const generateComplaintPDF = async (
   complaintDoc: ComplaintDocument,
   res: Response,
-  options: { logoPath?: string | null; attachmentBaseUrl?: string } = {}
+  options: {
+    logoPath?: string | null
+    attachmentBaseUrl?: string
+    masterCopyPath?: string | null
+    controlledCopyPath?: string | null
+  } = {}
 ) => {
   let browser: Browser | undefined
 
@@ -606,17 +662,10 @@ export const generateComplaintPDF = async (
         : complaintDoc
 
     const template = await loadTemplate()
-    const tokens = await buildTokens(complaint, options.logoPath, options.attachmentBaseUrl)
+    const tokens = await buildTokens(complaint, options)
     const html = applyTemplate(template, tokens)
     const headerTemplate = buildHeaderTemplate(tokens)
-    const footerTemplate = `
-<style>
-  .pdf-footer { font-family: Arial, sans-serif; font-size: 8pt; width: 100%; text-align: right; color: #555; padding-right: 20px; }
-</style>
-<div class="pdf-footer">
-  Page <span class="pageNumber"></span> of <span class="totalPages"></span>
-</div>
-`
+    const footerTemplate = buildFooterTemplate(tokens)
 
     browser = await puppeteer.launch({
       headless: true,

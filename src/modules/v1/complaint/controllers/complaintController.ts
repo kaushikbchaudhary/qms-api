@@ -128,6 +128,29 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
 
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
+    const resolveStampPath = (envVariableName: string, defaultRelatives: string[]) => {
+        const candidates: string[] = [];
+
+        const envValue = process.env[envVariableName];
+        if (envValue) {
+            candidates.push(path.isAbsolute(envValue) ? envValue : path.resolve(process.cwd(), envValue));
+        }
+
+        for (const relative of defaultRelatives) {
+            if (!relative) continue;
+            candidates.push(path.resolve(process.cwd(), relative));
+            candidates.push(path.resolve(__dirname, '../../../../', relative));
+        }
+
+        for (const candidate of candidates) {
+            if (candidate && fs.existsSync(candidate)) {
+                return candidate;
+            }
+        }
+
+        return null;
+    };
+
     const resolveLogoPath = () => {
         const candidates: string[] = [];
 
@@ -150,6 +173,20 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
     };
 
     const logoPath = resolveLogoPath();
+    const masterCopyPath = resolveStampPath('COMPLAINT_PDF_MASTER_COPY_PATH', [
+        'public/logo/mastercopy  2.jpeg',
+        'public/logo/mastercopy 2.jpeg',
+        'public/logo/mastercopy.jpeg',
+        'public/logo/mastercopy.jpg',
+        'public/logo/mastercopy.png',
+    ]);
+    const controlledCopyPath = resolveStampPath('COMPLAINT_PDF_CONTROLLED_COPY_PATH', [
+        'public/logo/Controlled copy stamp 1.jpg',
+        'public/logo/controlled copy stamp 1.jpg',
+        'public/logo/controlled copy stamp.jpg',
+        'public/logo/controlled_copy_stamp.jpg',
+        'public/logo/controlled_copy_stamp.png',
+    ]);
 
     const baseFromEnv = process.env.PDF_ATTACHMENT_BASE_URL || process.env.PUBLIC_API_BASE_URL || process.env.API_BASE_URL;
     const normalizedBase = baseFromEnv?.replace(/\/$/, '');
@@ -158,6 +195,8 @@ export const downloadComplaintReport = async (req: any, res: Response) => {
     await generateComplaintPDF(complaint, res, {
         logoPath,
         attachmentBaseUrl,
+        masterCopyPath,
+        controlledCopyPath,
     });
 };
 
