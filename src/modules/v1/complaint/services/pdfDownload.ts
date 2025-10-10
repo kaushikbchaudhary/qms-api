@@ -166,11 +166,20 @@ const resolveFilePath = (targetPath: string) => {
   return path.resolve(process.cwd(), targetPath)
 }
 
-const createSignatureMarkup = async (signaturePath?: string | null) => {
+const createSignatureMarkup = async (
+  signaturePath?: string | null,
+  options: { inline?: boolean; className?: string } = {}
+) => {
   if (!signaturePath) return '&nbsp;'
 
+  const { inline = false, className } = options
+  const baseStyle = inline
+    ? 'max-width:90px; max-height:45px; object-fit:contain; display:inline-block; vertical-align:middle; margin-left:8px;'
+    : 'max-width:90px; max-height:45px; object-fit:contain; display:block; margin:0 auto;'
+  const classAttr = className ? ` class="${className}"` : ''
+
   if (signaturePath.startsWith('data:')) {
-    return `<img src="${signaturePath}" alt="Signature" style="max-width:90px; max-height:45px; object-fit:contain; display:block; margin:0 auto;" />`
+    return `<img src="${signaturePath}" alt="Signature"${classAttr} style="${baseStyle}" />`
   }
 
   const absolutePath = resolveFilePath(signaturePath)
@@ -188,7 +197,7 @@ const createSignatureMarkup = async (signaturePath?: string | null) => {
             : 'image/png'
 
     const dataUri = `data:${mime};base64,${binary.toString('base64')}`
-    return `<img src="${dataUri}" alt="Signature" style="max-width:90px; max-height:45px; object-fit:contain; display:block; margin:0 auto;" />`
+    return `<img src="${dataUri}" alt="Signature"${classAttr} style="${baseStyle}" />`
   } catch (error) {
     console.warn('Failed to load signature for PDF generation:', signaturePath, error)
     return 'Signature not available'
@@ -496,7 +505,9 @@ const buildTokens = async (
 
   const completionDetails = complaint?.investigation?.completion_details ?? {}
   const investigationCompletionName = sanitizeInline(completionDetails?.name)
-  const investigationCompletionSignature = await createSignatureMarkup(completionDetails?.signature)
+  const investigationCompletionSignature = await createSignatureMarkup(completionDetails?.signature, {
+    inline: true,
+  })
   const investigationCompletionApprovalDate = formatDate(completionDetails?.date)
 
   const riskUpdate = yesNoCheckboxes(complaint?.risk_management?.update_required)
@@ -504,7 +515,9 @@ const buildTokens = async (
 
   const closureApprovedInfo = complaint?.closure?.approved_by ?? {}
   const closureApprovedName = sanitizeInline(closureApprovedInfo?.qa_head_name)
-  const closureApprovedSignature = await createSignatureMarkup(closureApprovedInfo?.signature)
+  const closureApprovedSignature = await createSignatureMarkup(closureApprovedInfo?.signature, {
+    inline: true,
+  })
   const closureApprovedDate = formatDate(closureApprovedInfo?.date)
 
   const rootCauseDescriptionText = sanitizeBlock(complaint?.investigation?.root_cause?.description)
