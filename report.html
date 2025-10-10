@@ -94,85 +94,145 @@
     <div class="section-title">3. Product Details:</div>
     <ul>
       <li>Product Name/Model: {{productName}}</li>
-      <li>Batch Number: {{productBatch}}</li>
+      <li>Product Unique Identifier/Batch No.: {{productBatch}}</li>
       <li>Serial Number: {{productSerial}}</li>
-      <li>Purchase Date: {{purchaseDate}}</li>
+      <li>Date of Purchase/Rental/Lease: {{purchaseDate}}</li>
     </ul>
   </div>
 
   <div class="section">
-    <div class="section-title">4. Nature of Complaint:</div>
+    <div class="section-title">4. Nature of complaint:</div>
     <ul>
-      <li>{{naturePerformance}} Performance issue</li>
-      <li>{{natureFaulty}} Faulty equipment</li>
-      <li>{{natureInstallation}} Installation/Setup problem</li>
-      <li>{{natureCommunication}} Communication/Connectivity</li>
-      <li>{{natureUI}} User interface issue</li>
-      <li>{{natureOther}}</li>
+      <li><strong>Type of complaint (select one):</strong></li>
+      <li style="list-style: none;">{{naturePerformance}} Performance issue</li>
+      <li style="list-style: none;">{{natureFaulty}} Faulty equipment</li>
+      <li style="list-style: none;">{{natureInstallation}} Installation/Setup problem</li>
+      <li style="list-style: none;">{{natureCommunication}} Communication/Connectivity</li>
+      <li style="list-style: none;">{{natureUI}} User interface issue</li>
+      <li style="list-style: none;">{{natureOther}}</li>
     </ul>
   </div>
 
-
   <div class="section">
-    <div class="section-title">5. Detailed Description of Complaint:</div>
-    {{issueDescription}}
+    <div class="section-title">5. Detailed description of the issue:</div>
+    <ul>
+      <li><strong>Issue description:</strong></li>
+      <li style="list-style: none;">{{issueDescription}}</li>
+      <li><strong>When did the problem start?</strong> {{problemStartDate}}</li>
+      <li><strong>Has this issue occurred before?</strong> {{issueOccurredBeforeYes}} Yes / {{issueOccurredBeforeNo}} No</li>
+      <li><strong>Steps to replicate the issue (if applicable):</strong></li>
+      <li style="list-style: none;">{{replicationSteps}}</li>
+    </ul>
+    <!-- <div><strong>Issue description:</strong></div>
+    <div>{{issueDescription}}</div>
+    <div><strong>When did the problem start?</strong> {{problemStartDate}}</div>
+    <div><strong>Has this issue occurred before?</strong> {{issueOccurredBeforeYes}} Yes / {{issueOccurredBeforeNo}} No</div> -->
   </div>
 
-  <div class="section">
-    <div class="section-title">6. Problem Start Date:</div>
-    {{problemStartDate}}
-  </div>
-
-  <div class="section">
-    <div class="section-title">7. Has this issue occurred before?</div>
-    {{issueOccurredBeforeYes}} Yes / {{issueOccurredBeforeNo}} No
-  </div>
-
-  <div class="section">
-    <div class="section-title">8. Steps to Replicate:</div>
+  <!-- <div class="section">
+    <div class="section-title">6. </div>
     {{replicationSteps}}
+  </div> -->
+
+  <div class="section">
+    <div class="section-title">6. Customer impact:</div>
+    <ul>
+      <li><strong>How is this issue affecting you?</strong></li>
+      <li style="list-style: none;">{{customerImpact}}</li>
+    </ul>
+    <!-- <div>How is this issue affecting you?</div>
+    {{customerImpact}} -->
   </div>
 
   <div class="section">
-    <div class="section-title">9. Customer Impact:</div>
-    {{customerImpact}}
+    <div class="section-title">7. Previous contact regarding issue:</div>
+    <ul>
+      <li><strong>Have you reported this issue before?</strong> {{reportedBeforeYes}} Yes / {{reportedBeforeNo}} No</li>
+      <li><strong>If yes, provide the reference number and date of contact:</strong></li>
+      <ul>
+        <li style="list-style: none;">Reference Number: {{referenceNumber}}</li>
+        <li style="list-style: none;">Date of Contact: {{contactDate}}</li>
+      </ul>
+      <li><strong>Person contacted (if applicable): </strong>{{personContacted}}</li>
+    </ul>
+    <!-- <div>Have you reported this issue before? {{reportedBeforeYes}} Yes / {{reportedBeforeNo}} No</div>
+    <div>If yes, provide the reference number and date of contact:</div>
+    <div>Reference Number: {{referenceNumber}}</div>
+    <div>Date of Contact: {{contactDate}}</div>
+    <div>Person contacted (if applicable): {{personContacted}}</div> -->
   </div>
 
   <div class="section">
-    <div class="section-title">10. Previous Contact History:</div>
-    Reported Before: {{reportedBeforeYes}} Yes / {{reportedBeforeNo}} No <br>
-    Reference No: {{referenceNumber}} <br>
-    Contact Date: {{contactDate}} <br>
-    Person Contacted: {{personContacted}}
+    <div class="section-title">8. Action taken by customer (if any):</div>
+    <ul>
+      <li><strong>Have you attempted any troubleshooting steps?</strong> {{troubleshootingDoneYes}} Yes / {{troubleshootingDoneNo}} No</li>
+      <li><strong>If yes, please describe the actions taken:</strong></li>
+      <li style="list-style: none;">{{troubleshootingDescription}}</li>
+    </ul>
+    <!-- <div>Have you attempted any troubleshooting steps? {{troubleshootingDoneYes}} Yes / {{troubleshootingDoneNo}} No</div>
+    <div>If yes, please describe the actions taken:</div>
+    {{troubleshootingDescription}} -->
   </div>
 
   <div class="section">
-    <div class="section-title">11. Troubleshooting Done by Customer:</div>
-    {{troubleshootingDoneYes}} Yes / {{troubleshootingDoneNo}} No <br>
-    Description: {{troubleshootingDescription}}
-  </div>
-
-  <div class="section">
-    <div class="section-title">12. Preferred Resolution:</div>
-    {{preferredReplacement}} Replacement <br>
+    <div class="section-title">9. Preferred method of resolution:</div>
+    <ul>
+      <li><strong>How would you like us to resolve this issue?</strong></li>
+      <li style="list-style: none;">{{preferredReplacement}} Replacement</li>
+      <li style="list-style: none;">{{preferredRefund}} Refund</li>
+      <li style="list-style: none;">{{preferredTechnical}} Technical assistance</li>
+      <li style="list-style: none;">{{preferredFurtherInvestigation}} Further investigation</li>
+      <li style="list-style: none;">{{preferredOther}}</li>
+    </ul>
+    <!-- {{preferredReplacement}} Replacement <br>
     {{preferredRefund}} Refund <br>
-    {{preferredTechnical}} Technical Assistance <br>
-    {{preferredFurtherInvestigation}} Further Investigation <br>
-    {{preferredOther}}
+    {{preferredTechnical}} Technical assistance <br>
+    {{preferredFurtherInvestigation}} Further investigation <br>
+    {{preferredOther}} -->
+    <br><br>
+    <div>If replacement done provide replacement details (Batch No., Serial Number, Mfg. Date etc.):</div>
+    <ul>
+      <li>Batch No.: {{replacementBatch}}</li>
+      <li>Serial Number: {{replacementSerial}}</li>
+      <li>Mfg. Date: {{replacementMfgDate}}</li>
+    </ul>
   </div>
 
   <div class="section">
-    <div class="section-title">13. Attachments:</div>
-    {{attachmentsGrid}}
+    <div class="section-title">10. Attachments (if any):</div>
+    <ul>
+      <li><strong>Attach supporting documents/images:</strong> [Attach files if needed, such as photos of the product or error messages]</li>
+      <li style="list-style: none;">{{attachmentsGrid}}</li>
+    </ul>
+    <!-- <div>Attach supporting documents/images: [Attach files if needed, such as photos of the product or error messages]</div> -->
+     <!-- {{attachmentsGrid}} -->
   </div>
 
   <div class="section">
-    <div class="section-title">14. Complaint Received By:</div>
-    {{receivedBy}}
+    <div class="section-title">Complaint handling section (for internal use only):</div>
   </div>
 
   <div class="section">
-    <div class="section-title">15. Investigating Officers:</div>
+    <div class="section-title">11. Received by:</div>
+    <ul>
+      <li><strong>Name:</strong> {{receivedByName}}</li>
+      <li><strong>Position:</strong> {{receivedByPosition}}</li>
+      <li><strong>Date:</strong> {{receivedByDate}}</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-title" style="display: inline-block;">12. Investigation:</div>{{investigationSummary}}
+    
+  </div>
+
+  <div class="section">
+    <div class="section-title"  style="display: inline-block;">12.1 Date of Investigation:</div>
+    {{investigationDate}}
+  </div>
+
+  <div class="section">
+    <div class="section-title">12.2 Investigating officers:</div>
     <table>
       <thead>
         <tr>
@@ -189,47 +249,95 @@
   </div>
 
   <div class="section">
-    <div class="section-title">16. Investigation Findings:</div>
-    <b>Root Cause:</b><br>
-    {{rootCauseDeviceFailure}} Device Failure <br>
-    {{rootCauseManufacturing}} Manufacturing Defect <br>
-    {{rootCauseLabelling}} Labelling/IFU Issue <br>
-    {{rootCauseCustomerMisuse}} Customer Misuse <br>
-    {{rootCauseNoFaultFound}} No Fault Found <br>
-    {{rootCauseOther}} <br><br>
-
-    CAPA Initiated: {{capaInitiatedYes}} Yes / {{capaInitiatedNo}} No <br>
-    CAPA Number: {{capaNumber}} <br>
-    Investigation Completion Date: {{investigationCompletionDate}}
+    <div class="section-title">12.3 Root cause identified:</div>
+    <ul style="list-style: none;">
+      <li>{{rootCauseDeviceFailure}} Device failure</li>
+      <li>{{rootCauseManufacturing}} Manufacturing issue</li>
+      <li>{{rootCauseLabelling}} Labelling/IFU issue</li>
+      <li>{{rootCauseCustomerMisuse}} Misuse by customer</li>
+      <li>{{rootCauseNoFaultFound}} No fault found</li>
+      <li>{{rootCauseOther}}</li>
+    </ul>
+    <!-- {{rootCauseDeviceFailure}} Device failure <br>
+    {{rootCauseManufacturing}} Manufacturing issue <br>
+    {{rootCauseLabelling}} Labelling/IFU issue <br>
+    {{rootCauseCustomerMisuse}} Misuse by customer <br>
+    {{rootCauseNoFaultFound}} No fault found <br>
+    {{rootCauseOther}} -->
   </div>
 
   <div class="section">
-    <div class="section-title">17. Communication with Customer:</div>
-    Response Date: {{responseDate}} <br>
-    Mode: {{modeEmail}} Email &nbsp;&nbsp; {{modeCall}} Call &nbsp;&nbsp; {{modeLetter}} Letter &nbsp;&nbsp; {{modeOther}} Other <br>
-    Summary: {{communicationSummary}}
+    <div class="section-title">13. Root cause description:</div>
+    {{rootCauseDescription}}
   </div>
 
   <div class="section">
-    <div class="section-title">18. Complaint Closure:</div>
-    {{closureDeviceDefect}} Device Defect <br>
-    {{closureNoFault}} No Fault <br>
-    {{closureMisuse}} Misuse <br>
-    {{closureDuplicate}} Duplicate <br>
-    {{closureOther}} <br>
-    Other Details: {{closureOtherDetails}} <br><br>
-
-    Approved By: {{approvedBy}}
+    <div class="section-title">14. Corrective / preventive action (if applicable):</div>
+    <ul>
+      <li><strong>CAPA initiated? </strong>{{capaInitiatedYes}} Yes {{capaInitiatedNo}} No</li>
+      <li><strong>CAPA number:</strong> {{capaNumber}}</li>
+    </ul>
+    <!-- <div>CAPA initiated: {{capaInitiatedYes}} Yes / {{capaInitiatedNo}} No</div>
+    <div>CAPA number: {{capaNumber}}</div> -->
+    <div>Investigation completion date: {{investigationCompletionDate}}</div>
+    <br>
+    <div>Above action approved by (QA/RA Head or Designee):</div>
+    <div>Name: {{investigationCompletionName}}</div>
+    <div>Signature: {{investigationCompletionSignature}}</div>
+    <div>Date: {{investigationCompletionApprovalDate}}</div>
   </div>
 
   <div class="section">
-    <div class="section-title">19. Reviewed By:</div>
+    <div class="section-title">15. Customer Communication:</div>
+    <ul>
+      <li>Date of response to customer: {{responseDate}}</li>
+      <li>Mode: {{modeEmail}} Email &nbsp;&nbsp; {{modeCall}} Call &nbsp;&nbsp; {{modeLetter}} Letter &nbsp;&nbsp; {{modeOther}} Other</li>
+      <li>Summary of response provided: {{communicationSummary}}</li>
+    </ul>
+    <!-- <div>Date of response to customer: {{responseDate}}</div>
+    <div>Mode: {{modeEmail}} Email &nbsp;&nbsp; {{modeCall}} Call &nbsp;&nbsp; {{modeLetter}} Letter &nbsp;&nbsp; {{modeOther}} Other</div>
+    <div>Summary of response provided:</div>
+    {{communicationSummary}} -->
+  </div>
+
+  <div class="section">
+    <div class="section-title" style="display: inline-block;">16. Update to Risk Management Report required?:</div>
+    {{riskUpdateYes}} Yes | {{riskUpdateNo}} No
+    <ul>
+      <li style="list-style: none;">If yes, provide details:</li>
+      <li style="list-style: none;">{{riskManagementDetails}}</li>
+    </ul>
+    <!-- <div>If yes, provide details:</div> -->
+    <!-- {{riskManagementDetails}} -->
+  </div>
+
+  <div class="section">
+    <div class="section-title">17. Complaint Closure:</div>
+    <ul><li><strong>Final disposition:</strong></li>
+      <li style="list-style: none;">{{closureDeviceDefect}} Confirmed device defect</li>
+      <li style="list-style: none;">{{closureNoFault}} No fault found</li>
+      <li style="list-style: none;">{{closureMisuse}} Misuse by customer</li>
+      <li style="list-style: none;">{{closureDuplicate}} Duplicate complaint</li>
+      <li style="list-style: none;">Other: {{closureOtherDetails }}</li>
+    </ul>
+    <!-- <div>Other details: {{closureOtherDetails}}</div> {{closureOther}} -->
+  </div>
+
+  <div class="section">
+    <div class="section-title">Reviewed by (investigator):</div>
     {{reviewedByTable}}
   </div>
 
-  <div class="footer-note">
-    Generated Complaint Report - Confidential
+  <div class="section">
+    <div class="section-title">Approved By (QA/RA Head or Designee):</div>
+    <div>Name: {{closureApprovedName}}</div>
+    <div>Signature: {{closureApprovedSignature}}</div>
+    <div>Date: {{closureApprovedDate}}</div>
   </div>
+
+  <!-- <div class="footer-note">
+    Generated Complaint Report - Confidential
+  </div> -->
 
 </body>
 </html>

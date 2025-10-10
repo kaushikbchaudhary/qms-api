@@ -365,12 +365,6 @@ const buildAttachmentCards = async (attachments: any[], attachmentBaseUrl?: stri
   return `<div class="attachments-grid">${cards.join('\n')}</div>`
 }
 
-function complaintTypeHandledOtherLabel(description: string) {
-  return description && description.trim().length > 0
-    ? escapeHtml(description)
-    : '__________'
-}
-
 const buildTokens = async (
   complaint: ComplaintDocument,
   logoPath?: string | null,
@@ -379,6 +373,11 @@ const buildTokens = async (
   const complaintTypeName = complaint?.complaint_type?.name ?? ''
   const complaintTypeDescription = complaint?.complaint_type?.description ?? ''
   const complaintType = complaintTypeName.toLowerCase()
+  const sanitizedTypeName = complaintTypeName.trim().length > 0 ? escapeHtml(complaintTypeName) : ''
+  const sanitizedTypeDescription =
+    complaintTypeDescription && complaintTypeDescription.trim().length > 0
+      ? escapeHtml(complaintTypeDescription)
+      : ''
 
   const matchesType = (...needles: string[]) => {
     if (!complaintType) return false
@@ -425,39 +424,59 @@ const buildTokens = async (
   const reportedBefore = yesNoCheckboxes(complaint?.previous_contact?.reported_before)
   const troubleshootingDone = yesNoCheckboxes(complaint?.customer_actions?.troubleshooting_done)
   const capaInitiated = yesNoCheckboxes(complaint?.investigation?.capa?.initiated)
-
   const communicationMode = String(complaint?.customer_communication?.mode ?? '').toLowerCase()
 
   const attachmentList = Array.isArray(complaint?.attachments) ? complaint.attachments : []
-  const attachments = attachmentList.length
-    ? attachmentList
-        .map((attachment: any, index: number) => {
-          const label = attachment?.name ?? attachment?.originalname ?? attachment
-          return `${index + 1}. ${escapeHtml(String(label))}`
-        })
-        .join('<br>')
-    : 'No attachments provided.'
   const attachmentsGrid = await buildAttachmentCards(attachmentList, attachmentBaseUrl)
 
   const receivedInfo = complaint?.received_info
-  const receivedParts = [receivedInfo?.receiver_name, receivedInfo?.receiver_role]
-    .filter((part) => part && String(part).trim().length > 0)
-    .map((part) => escapeHtml(String(part)))
-  if (receivedInfo?.received_date) {
-    receivedParts.push(formatDate(receivedInfo.received_date))
-  }
-  const receivedBy = receivedParts.length > 0
-    ? receivedParts.join(', ')
-    : '__________ (Name, Position, Date)'
+  const receivedByName = sanitizeInline(receivedInfo?.receiver_name)
+  const receivedByPosition = sanitizeInline(receivedInfo?.receiver_role)
+  const receivedByDate = formatDate(receivedInfo?.received_date)
 
   const investigatingOfficersRows = await renderInvestigatingOfficers(complaint)
 
   const reviewedByTable = await renderReviewedBy(complaint)
 
-  const approvedByInfo = complaint?.closure?.approved_by
-  const approvedBy = approvedByInfo?.qa_head_name
-    ? `${escapeHtml(String(approvedByInfo.qa_head_name))}${approvedByInfo?.date ? `, Date: ${formatDate(approvedByInfo.date)}` : ''}`
-    : INLINE_PLACEHOLDER
+  const replacementDetails = complaint?.replacement_details ?? {}
+  const replacementBatch = sanitizeInline(replacementDetails?.batch_number)
+  const replacementSerial = sanitizeInline(replacementDetails?.serial_number)
+  const replacementMfgDate = formatDate(replacementDetails?.mfg_date)
+
+  const investigationSummary = sanitizeBlock(
+    complaint?.investigation?.summary ??
+      complaint?.investigation?.notes ??
+      complaint?.investigation?.remarks ??
+      complaint?.investigation?.details
+  )
+  const investigationDate = formatDate(complaint?.investigation?.investigation_date)
+
+  const completionDetails = complaint?.investigation?.completion_details ?? {}
+  const investigationCompletionName = sanitizeInline(completionDetails?.name)
+  const investigationCompletionSignature = await createSignatureMarkup(completionDetails?.signature)
+  const investigationCompletionApprovalDate = formatDate(completionDetails?.date)
+
+  const riskUpdate = yesNoCheckboxes(complaint?.risk_management?.update_required)
+  const riskManagementDetails = sanitizeBlock(complaint?.risk_management?.details)
+
+  const closureApprovedInfo = complaint?.closure?.approved_by ?? {}
+  const closureApprovedName = sanitizeInline(closureApprovedInfo?.qa_head_name)
+  const closureApprovedSignature = await createSignatureMarkup(closureApprovedInfo?.signature)
+  const closureApprovedDate = formatDate(closureApprovedInfo?.date)
+
+  const rootCauseDescriptionText = sanitizeBlock(complaint?.investigation?.root_cause?.description)
+
+  const natureOtherText = natureHandled
+    ? `${UNCHECKED} Other (please specify): ${sanitizedTypeDescription || '__________'}`
+    : sanitizedTypeName || sanitizedTypeDescription
+      ? `${CHECKED} Other (please specify): ${
+          sanitizedTypeDescription
+            ? sanitizedTypeName
+              ? `${sanitizedTypeName} - ${sanitizedTypeDescription}`
+              : sanitizedTypeDescription
+            : sanitizedTypeName
+        }`
+      : `${UNCHECKED} Other (please specify): __________`
 
   const logo = await createLogoMarkup(logoPath)
 
@@ -491,11 +510,7 @@ const buildTokens = async (
     natureInstallation: checkbox(natureInstallation),
     natureCommunication: checkbox(natureCommunication),
     natureUI: checkbox(natureUI),
-    natureOther: natureHandled
-      ? `${UNCHECKED} Other: ${complaintTypeHandledOtherLabel(complaintTypeDescription)}`
-      : complaintTypeName
-        ? `${CHECKED} Other: ${escapeHtml(complaintTypeName)}`
-        : `${UNCHECKED} Other: __________`,
+    natureOther: natureOtherText,
     issueDescription: sanitizeBlock(complaint?.issue_details?.description),
     problemStartDate: formatDate(complaint?.issue_details?.problem_start_date),
     issueOccurredBeforeYes: issueOccurred.yes,
@@ -515,13 +530,19 @@ const buildTokens = async (
     preferredTechnical: checkbox(preferredTechnical),
     preferredFurtherInvestigation: checkbox(preferredFurtherInvestigation),
     preferredOther: preferredHandled
-      ? `${UNCHECKED} Other: __________`
+      ? `${UNCHECKED} Other (please specify): __________`
       : preferredResolutionName
-        ? `${CHECKED} Other: ${escapeHtml(preferredResolutionName)}`
-        : `${UNCHECKED} Other: __________`,
-    attachments,
+        ? `${CHECKED} Other (please specify): ${escapeHtml(preferredResolutionName)}`
+        : `${UNCHECKED} Other (please specify): __________`,
+    replacementBatch,
+    replacementSerial,
+    replacementMfgDate,
     attachmentsGrid,
-    receivedBy,
+    receivedByName,
+    receivedByPosition,
+    receivedByDate,
+    investigationSummary,
+    investigationDate,
     investigatingOfficersRows,
     rootCauseDeviceFailure: checkbox(matchesRootCause('device', 'failure')),
     rootCauseManufacturing: checkbox(matchesRootCause('manufacturing')),
@@ -531,6 +552,7 @@ const buildTokens = async (
     rootCauseOther: otherRootCause
       ? `${CHECKED} Other: ${escapeHtml(String(rootCauseIdentified || rootCauseDescription))}`
       : `${UNCHECKED} Other: __________`,
+    rootCauseDescription: rootCauseDescriptionText,
     capaInitiatedYes: capaInitiated.yes,
     capaInitiatedNo: capaInitiated.no,
     capaNumber: sanitizeInline(complaint?.investigation?.capa?.number),
@@ -538,6 +560,9 @@ const buildTokens = async (
       complaint?.investigation?.completion_details?.date ||
         complaint?.investigation?.investigation_date
     ),
+    investigationCompletionName,
+    investigationCompletionSignature,
+    investigationCompletionApprovalDate,
     responseDate: formatDate(complaint?.customer_communication?.response_date),
     modeEmail: checkbox(communicationMode.includes('email')),
     modeCall: checkbox(communicationMode.includes('call')),
@@ -549,16 +574,21 @@ const buildTokens = async (
         !communicationMode.includes('letter')
     ),
     communicationSummary: sanitizeBlock(complaint?.customer_communication?.summary),
+    riskUpdateYes: riskUpdate.yes,
+    riskUpdateNo: riskUpdate.no,
+    riskManagementDetails,
     closureDeviceDefect: checkbox(matchesClosure('device defect')), 
     closureNoFault: checkbox(matchesClosure('no fault')), 
     closureMisuse: checkbox(matchesClosure('misuse')), 
     closureDuplicate: checkbox(matchesClosure('duplicate')), 
     closureOther: closureIsOther
-      ? `${CHECKED} Other: ${escapeHtml(String(complaint?.closure?.final_disposition_other || '__________'))}`
-      : `${UNCHECKED} Other: __________`,
+      ? `${CHECKED} Other (please specify): ${escapeHtml(String(complaint?.closure?.final_disposition_other || '__________'))}`
+      : `${UNCHECKED} Other (please specify): __________`,
     closureOtherDetails,
     reviewedByTable,
-    approvedBy,
+    closureApprovedName,
+    closureApprovedSignature,
+    closureApprovedDate,
   }
 }
 
