@@ -135,7 +135,7 @@ const headerTemplateSource = `
     </tr>
     <tr>
       <td><strong>Effective date</strong></td>
-      <td></td>
+      <td>21/04/2025</td>
     </tr>
   </table>
 </div>
