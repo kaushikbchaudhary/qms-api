@@ -23,26 +23,26 @@ export const permissions = {
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
         },
-        // QA_HEAD: {
-        //     view: ['*'],
-        //     edit: ['investigation', 'risk_management', 'closure'],
-        //     state_transitions: ['RESOLVED', 'REJECTED', 'CLOSED']
-        // },
-        // INVESTIGATOR: {
-        //     view: ['*'],
-        //     edit: ['investigation', 'customer_communication'],
-        //     state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
-        // },
-        // MANAGER: {
-        //     view: ['*'],
-        //     edit: ['received_info', 'customer_communication'],
-        //     state_transitions: ['UNDER_INVESTIGATION']
-        // },
-        // CUSTOMER_SUPPORT: {
-        //     view: ['submission_date', 'customer', 'product_details', 'status'],
-        //     edit: ['received_info'],
-        //     state_transitions: [] // No state transitions allowed
-        // }
+        [role.software]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.hardware]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.ai_ml_team]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.qc_team]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
     },
 
 

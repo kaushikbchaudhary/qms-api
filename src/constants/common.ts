@@ -32,6 +32,9 @@ export enum role {
     'qa' = 'qa',
     'production' = 'production',
     'software' = 'software',
+    'hardware' = 'hardware',
+    'ai_ml_team' = 'ai/ml team',
+    'qc_team' = 'qc team',
 }
 export type Role = typeof role
 export type RoleType = "super-admin" | "support" | "qa" | "production";
