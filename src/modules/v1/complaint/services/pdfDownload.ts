@@ -335,7 +335,7 @@ const toDataUri = async (absolutePath: string, fallbackMime = 'application/octet
   return `data:${mime};base64,${binary.toString('base64')}`
 }
 
-const buildAttachmentCards = async (attachments: any[], attachmentBaseUrl?: string): Promise<string> => {
+const buildAttachmentCards = async (attachments: any[], _attachmentBaseUrl?: string): Promise<string> => {
   if (!Array.isArray(attachments) || attachments.length === 0) {
     return '<div class="attachments-empty">No attachments provided.</div>'
   }
@@ -390,22 +390,12 @@ const buildAttachmentCards = async (attachments: any[], attachmentBaseUrl?: stri
       }
     }
 
-    let href = '#'
-    if (rawPath) {
-      if (isRemote) {
-        href = rawPath
-      } else {
-        const cleaned = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath
-        const relativePath = cleaned.startsWith('uploads/') ? cleaned : `uploads/${cleaned}`
-        href = attachmentBaseUrl ? `${attachmentBaseUrl}/${relativePath}` : `/${relativePath}`
-      }
-    }
-
     cards.push(`
-      <a href="${href}" target="_blank" rel="noopener noreferrer" download="${sanitizedName}" class="attachment-card">
+      <div class="attachment-card" data-attachment-name="${sanitizedName}">
         <div class="attachment-preview-wrapper ${previewClass}">${previewInner}</div>
         <div class="attachment-name">${sanitizedName}</div>
-      </a>
+        <div class="attachment-note">Available via QMS portal</div>
+      </div>
     `)
   }
 

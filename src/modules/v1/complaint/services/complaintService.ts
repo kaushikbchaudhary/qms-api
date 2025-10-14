@@ -294,7 +294,20 @@ export const getComplaintStats = async () => {
             $group: {
               _id: {
                 $cond: [
-                  { $ifNull: ['$assigned_to', false] },
+                  {
+                    $gt: [
+                      {
+                        $size: {
+                          $filter: {
+                            input: { $ifNull: ['$investigation.assignments', []] },
+                            as: 'assignment',
+                            cond: { $ne: ['$$assignment.user', null] }
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  },
                   'assigned',
                   'unassigned'
                 ]
@@ -304,10 +317,21 @@ export const getComplaintStats = async () => {
           }
         ],
         topAssignees: [
-          { $match: { assigned_to: { $ne: null } } },
+          {
+            $project: {
+              assignments: {
+                $filter: {
+                  input: { $ifNull: ['$investigation.assignments', []] },
+                  as: 'assignment',
+                  cond: { $ne: ['$$assignment.user', null] }
+                }
+              }
+            }
+          },
+          { $unwind: '$assignments' },
           {
             $group: {
-              _id: '$assigned_to',
+              _id: '$assignments.user',
               count: { $sum: 1 }
             }
           },

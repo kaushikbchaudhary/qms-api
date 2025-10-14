@@ -136,8 +136,8 @@ const startServer = async () => {
       });
       activeServer = server;
     } else {
-      const keyPem = path.join(__dirname, '../../qms-web/key.pem');
-      const certPem = path.join(__dirname, '../../qms-web/cert.pem');
+      // const keyPem = path.join(__dirname, '../../qms-web/key.pem');
+      // const certPem = path.join(__dirname, '../../qms-web/cert.pem');
 
       // const sslOptions = {
       //   key: fs.readFileSync(keyPem),
@@ -158,7 +158,7 @@ const startServer = async () => {
       });
       activeServer = server;
     }
-  } catch (err: any) {
+  } catch (err: any) {    
     console.error("Startup failed:", err.message);
     process.exit(1);
   }
