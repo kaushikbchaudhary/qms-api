@@ -6,6 +6,7 @@ import { successResponse } from '../../utils/httpResponse';
 import authRouter from "../../modules/v1/users/routers/authRouter";
 import notificationRouter from "../../modules/v1/notification/routers/notificationRouter";
 import siteConfigRouter from "../../modules/v1/siteConfig/routers/siteConfigRouter";
+import deviceMaterialIssueRouter from "../../modules/v1/deviceMaterialIssue/routers/deviceMaterialIssueRouter";
 
 export default () => {
   const api = express.Router();
@@ -13,6 +14,7 @@ export default () => {
   // Mount routes
   api.use('/master', masterRouter);
   api.use('/complaint', complaintRouter);
+  api.use('/device-issue', deviceMaterialIssueRouter);
   api.use('/users', usersRouter);
   api.use('/auth', authRouter);
   api.use('/notifications', notificationRouter);

@@ -4,14 +4,26 @@ import paginate from './plugins/paginate';
 export type NotificationType =
   | 'COMPLAINT_ASSIGNED'
   | 'INVESTIGATION_ASSIGNED'
-  | 'INVESTIGATION_UPDATED';
+  | 'INVESTIGATION_UPDATED'
+  | 'DEVICE_REQUEST_SUBMITTED'
+  | 'DEVICE_REQUEST_READY_FOR_PICKUP'
+  | 'DEVICE_REQUEST_ISSUED'
+  | 'DEVICE_REQUEST_STATUS_CHANGED';
 
 const NotificationSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'user', required: true },
     type: {
-      type: String,
-      enum: ['COMPLAINT_ASSIGNED', 'INVESTIGATION_ASSIGNED', 'INVESTIGATION_UPDATED'],
+    type: String,
+      enum: [
+        'COMPLAINT_ASSIGNED',
+        'INVESTIGATION_ASSIGNED',
+        'INVESTIGATION_UPDATED',
+        'DEVICE_REQUEST_SUBMITTED',
+        'DEVICE_REQUEST_READY_FOR_PICKUP',
+        'DEVICE_REQUEST_ISSUED',
+        'DEVICE_REQUEST_STATUS_CHANGED',
+      ],
       required: true
     },
     complaint: { type: Schema.Types.ObjectId, ref: 'complaint' },

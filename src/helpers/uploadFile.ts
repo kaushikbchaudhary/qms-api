@@ -68,3 +68,17 @@ export const userSignatureUpload = createFileUploader(
   +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
   [...IMAGE_MIME_TYPES]
 )
+
+export const deviceMaterialAttachmentUpload = createFileUploader(
+  'attachment',
+  path.join(process.cwd(), 'uploads', 'device-material-attachments'),
+  +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 50),
+  [...IMAGE_MIME_TYPES, ...DOCUMENT_MIME_TYPES, ...VIDEO_MIME_TYPES],
+);
+
+export const deviceMaterialSignatureUpload = createFileUploader(
+  'signature',
+  path.join(process.cwd(), 'uploads', 'device-material-signatures'),
+  +(process?.env?.MAX_FILE_SIZE_MB_ATTACHMENT ?? 20),
+  [...IMAGE_MIME_TYPES],
+);

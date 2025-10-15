@@ -12,6 +12,7 @@ It provides API endpoints, handles data processing, and stores data in **MongoDB
 - ⚡ Uses Redis for caching or pub/sub (if applicable)  
 - 🔐 Manages secrets securely with **Google Secret Manager**  
 - 🛠️ Built with TypeScript and modern Node.js tooling  
+- 🎯 Tracks device/material issue requests alongside complaints, with PDF export and FIFO handover controls  
 
 ---
 
@@ -106,6 +107,14 @@ npm run seed:superadmin
 ```
 
 Both scripts execute directly via `ts-node`; ensure the `.env` values for database connectivity are valid before running them. Re-running the master seeder is idempotent for existing records, but verify before executing in production.
+
+### Device Material Issue Module Overview
+
+- **Base path:** `/api/v1/device-issue`
+- **Core resources:** create/list/update endpoints, PDF export, attachment streaming, Teams/notification hooks
+- **Statuses:** `DRAFT → SUBMITTED → UNDER_REVIEW → APPROVED → IN_PRODUCTION → READY_FOR_PICKUP → ISSUED → CLOSED/REJECTED`
+- **FIFO guard:** issuance honours queue order; super-admins can override with justification
+- **Docs:** OpenAPI (`docs/openapi.yaml`) and Postman (`docs/postman_collection.json`) include the latest contract
 
 ### 5. Start the Service
 

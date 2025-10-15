@@ -163,6 +163,36 @@ export const ErrorTypes = {
     status: 400,
     code: 'PASSWORD_MISMATCH',
     message: 'Current password is incorrect.',
+  },
+  DEVICE_REQUEST_NOT_FOUND: {
+    status: 404,
+    code: 'DEVICE_REQUEST_NOT_FOUND',
+    message: 'Device material issue request not found.',
+  },
+  DEVICE_REQUEST_ID_REQUIRED: {
+    status: 400,
+    code: 'DEVICE_REQUEST_ID_REQUIRED',
+    message: 'Device material issue request ID is required.',
+  },
+  INVALID_DEVICE_STATUS_TRANSITION: {
+    status: 403,
+    code: 'INVALID_DEVICE_STATUS_TRANSITION',
+    message: 'Status transition is not permitted for this user or state.',
+  },
+  FIFO_OVERRIDE_NOT_ALLOWED: {
+    status: 409,
+    code: 'FIFO_OVERRIDE_NOT_ALLOWED',
+    message: 'FIFO override requires super-admin privileges and justification.',
+  },
+  DEVICE_SIGNATURE_REQUIRED: {
+    status: 422,
+    code: 'DEVICE_SIGNATURE_REQUIRED',
+    message: 'Recipient signature is required to issue the device.',
+  },
+  DEVICE_ALREADY_ISSUED: {
+    status: 409,
+    code: 'DEVICE_ALREADY_ISSUED',
+    message: 'Device request has already been issued.',
   }
 } as const;
 

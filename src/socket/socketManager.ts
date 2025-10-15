@@ -101,6 +101,7 @@ const registerDefaultRooms = (socket: Socket) => {
 
     socket.join(`user:${user.id}`);
     socket.join('complaints');
+    socket.join('device-material-issues');
 
     if (Array.isArray(user.role)) {
         user.role.forEach((role) => {
@@ -155,6 +156,10 @@ export const emitToUser = (userId: string, event: string, payload: unknown) => {
 
 export const emitComplaintEvent = (event: string, payload: unknown) => {
     emitToRoom('complaints', event, payload);
+};
+
+export const emitDeviceMaterialIssueEvent = (event: string, payload: unknown) => {
+    emitToRoom('device-material-issues', event, payload);
 };
 
 export const emitNotificationEvent = (userId: string, payload: unknown) => {

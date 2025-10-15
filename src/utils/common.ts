@@ -4,6 +4,12 @@ export const generateComplaintNumber = (): string => {
   return `${timestampPart}${randomPart}`;
 }
 
+export const generateDeviceMaterialIssueNumber = (): string => {
+  const timestampPart = Date.now().toString(36).slice(-6).toUpperCase();
+  const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `DMIR-${timestampPart}${randomPart}`;
+}
+
 export const escapeRegExp = (pattern: string) => {
   return (pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).trim();
 }

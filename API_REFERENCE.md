@@ -25,6 +25,8 @@ Authenticated routes read the JWT from either the `jwt_qms` cookie or a `Bearer`
 
 * **Roles** – `super-admin`, `support`, `qa`, `production`.
 * **Complaint status** – `SUBMITTED`, `UNDER_INVESTIGATION`, `RESOLVED`, `REJECTED`, `CLOSED`.
+* **Device material issue status** – `DRAFT`, `SUBMITTED`, `UNDER_REVIEW`, `APPROVED`, `IN_PRODUCTION`, `READY_FOR_PICKUP`, `ISSUED`, `CLOSED`, `REJECTED`.
+* **Device material issue priority** – `LOW`, `MEDIUM`, `HIGH`, `URGENT`.
 * **Paginated list responses** – `POST /complaint/list` and `POST /users/list` return `{ count, list }`, where `count` is the total matches and `list` contains the current page.
 * **File uploads** – Multipart uploads use specific field names (`attachment`, `signature`). Successful uploads return the stored filename and public path.
 
@@ -305,6 +307,92 @@ Each section update (`/investigation`, `/risk-management`, `/customer-communicat
 
 ### Complaint Statistics
 `GET /complaint/stats` returns aggregated counters in the shape produced by `complaintService.getComplaintStats`, including status counts, assignment summary, top assignees, and recent complaints.
+
+## Device Material Issue Module
+
+The device material issue service mirrors the complaint structure but keeps data, controllers, and PDF output separate. All routes require authentication; permissions and status transitions are role-aware (`support`, `qa`, `production`, `super-admin`). FIFO enforcement ensures the oldest ready-for-pickup request is issued first unless a super-admin override is supplied.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/device-issue` | Draft or submit a new request (`autoSubmit` flag). |
+| `POST` | `/device-issue/list` | Paginated and filterable listing. |
+| `GET` | `/device-issue/queue/next` | Peek the oldest request awaiting pickup. |
+| `GET` | `/device-issue/:id` | Retrieve a single request with status history. |
+| `PUT` | `/device-issue/:id` | Update editable sections (subject to role permissions). |
+| `PUT` | `/device-issue/:id/status` | Transition to the next lifecycle status. |
+| `POST` | `/device-issue/:id/attachments` | Upload an attachment (`attachment` field). |
+| `DELETE` | `/device-issue/:id/attachments?path=…` | Remove an attachment reference. |
+| `GET` | `/device-issue/attachments?path=…` | Download an attachment. |
+| `POST` | `/device-issue/signature/upload` | Upload a recipient signature image (`signature` field). |
+| `POST` | `/device-issue/:id/signature` | Record on-site acknowledgement and signature (makes the request `ISSUED`). |
+| `GET` | `/device-issue/:id/pdf` | Stream a PDF replica of the request form. |
+| `POST` | `/device-issue/:id/reopen` | Reopen a closed/rejected request (super-admin override). |
+
+### Create Request (`POST /device-issue`)
+```json
+{
+  "requester_snapshot": {
+    "name": "Alex Operator",
+    "department": "Manufacturing",
+    "contact_number": "+1-555-0100",
+    "email": "alex@example.com"
+  },
+  "device_details": {
+    "category": "ECG Patch",
+    "model": "ECG-P-01",
+    "specification": "Disposable patch kit",
+    "serial_number": "BATCH-2024-0001",
+    "quantity": 15,
+    "unit": "packs"
+  },
+  "purpose": {
+    "description": "Production validation batch",
+    "project_code": "MFG-221",
+    "justification": "Pilot lot for QA testing"
+  },
+  "priority": "HIGH",
+  "autoSubmit": true
+}
+```
+The service stamps the requester from the authenticated user, seeds status history, and emits notifications. If `autoSubmit` is omitted or `false`, the request stays in `DRAFT` until manually transitioned to `SUBMITTED`.
+
+### Listing (`POST /device-issue/list`)
+```json
+{
+  "page_index": 1,
+  "page_size": 20,
+  "status": "READY_FOR_PICKUP",
+  "priority": "HIGH"
+}
+```
+Returns `{ "count": number, "list": DeviceMaterialIssue[] }`. Pagination behaviour matches other modules (sort defaults to oldest request date).
+
+### Status Transition (`PUT /device-issue/:id/status`)
+```json
+{
+  "newStatus": "READY_FOR_PICKUP",
+  "notes": "Batch prepared and verified"
+}
+```
+Transitions validate against `DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS` and the caller’s role permissions. Issuing a device (`ISSUED`) requires a recorded recipient signature first; attempts without signatures return `DEVICE_SIGNATURE_REQUIRED`.
+
+### Recipient Acknowledgement (`POST /device-issue/:id/signature`)
+```json
+{
+  "name": "Jordan Field",
+  "acknowledgement": "Received full kit",
+  "signature_path": "uploads/device-material-signatures/signature-17123456789.png",
+  "metadata": {
+    "device_id": "ios-uuid",
+    "ip_address": "192.168.1.20"
+  }
+}
+```
+Successful acknowledgement stamps `issued_at`, changes status to `ISSUED`, and logs the action in status history. A `FIFO_OVERRIDE_NOT_ALLOWED` error appears if another request is ahead in the queue unless a super-admin includes `override: true` with a justification.
+
+### Attachments & PDF
+* Attachment uploads store binary assets under `uploads/device-material-attachments`. The response includes `{ filename, path }` for reuse.
+* `GET /device-issue/:id/pdf` generates an A4 PDF summary showing requester info, device specs, production notes, approvals, pickup metadata, and full status history.
 
 ## Error Handling & Validation
 
