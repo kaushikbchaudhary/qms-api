@@ -27,17 +27,53 @@ export const DOCUMENT_MIME_TYPES = [
 ]
 
 export enum role {
-  'super_admin' = 'super-admin',
-    'support' = 'support',
-    'qa' = 'qa',
-    'production' = 'production',
-    'software' = 'software',
-    'hardware' = 'hardware',
-    'ai_ml_team' = 'ai/ml team',
-    'qc_team' = 'qc team',
+  super_admin = 'super-admin',
+  support = 'support',
+  qa = 'qa',
+  production = 'production',
+  software = 'software',
+  hardware = 'hardware',
+  ai_ml_team = 'ai-ml-team',
+  qc_team = 'qc-team',
+  quality_analyst_software = 'quality-analyst-software',
+  qa_hardware = 'quality-assurance-hardware',
+  engineering_maintenance = 'engineering-maintenance',
+  hardware_firmware_engineer = 'hardware-firmware-engineer',
+  regulatory_affairs = 'regulatory-affairs',
+  store_inventory = 'store-inventory',
+  sales_marketing = 'sales-marketing',
 }
 export type Role = typeof role
-export type RoleType = "super-admin" | "support" | "qa" | "production";
+export type RoleType = (typeof role)[keyof typeof role];
+
+export const ROLE_LABELS: Record<RoleType, string> = {
+  [role.super_admin]: 'Super Admin',
+  [role.support]: 'Support',
+  [role.qa]: 'Quality Assurance',
+  [role.production]: 'Production',
+  [role.software]: 'Software Development',
+  [role.hardware]: 'Hardware',
+  [role.ai_ml_team]: 'AI/ML Team',
+  [role.qc_team]: 'Quality Control',
+  [role.quality_analyst_software]: 'Quality Analyst (Software)',
+  [role.qa_hardware]: 'Quality Assurance (Hardware)',
+  [role.engineering_maintenance]: 'Engineering & Maintenance',
+  [role.hardware_firmware_engineer]: 'Hardware & Firmware Engineer',
+  [role.regulatory_affairs]: 'Regulatory Affairs',
+  [role.store_inventory]: 'Store & Inventory',
+  [role.sales_marketing]: 'Sales & Marketing',
+};
+
+export const getRoleLabel = (value?: string | null): string => {
+  if (!value) return 'Investigation Officer';
+  const normalized = value as RoleType;
+  if (ROLE_LABELS[normalized]) {
+    return ROLE_LABELS[normalized];
+  }
+  return value
+    .replace(/[-_]/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
 export enum ComplaintStatus {
   SUBMITTED = 'SUBMITTED',

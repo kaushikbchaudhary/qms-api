@@ -8,6 +8,7 @@ import {
   DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS,
   DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS,
 } from '../../../../constants/deviceMaterialIssue';
+import { RoleType } from '../../../../constants/common';
 import { createError } from '../../../../utils/createError';
 import {
   emitDeviceMaterialIssueEvent,
@@ -53,8 +54,8 @@ const resolveRoles = (user: any): string[] => {
 
 const collectRolePermissions = (roles: string[]) => {
   return roles.reduce(
-    (acc, role) => {
-      const rule = DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS[role];
+    (acc, roleName) => {
+      const rule = DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS[roleName as RoleType];
       if (!rule) {
         return acc;
       }
@@ -63,8 +64,10 @@ const collectRolePermissions = (roles: string[]) => {
         acc.hasWildcard = true;
       }
 
-      rule.edit.forEach((section) => acc.editSections.add(section));
-      rule.transitions.forEach((transition) => acc.transitions.add(transition));
+      rule.edit.forEach((section: string) => acc.editSections.add(section));
+      rule.transitions.forEach((transition: DeviceMaterialIssueStatusType) =>
+        acc.transitions.add(transition),
+      );
 
       if (rule.override) {
         acc.canOverride = true;

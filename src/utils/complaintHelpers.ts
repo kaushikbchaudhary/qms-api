@@ -1,5 +1,5 @@
 import {fieldAccessKeys, permissions} from "./permissions";
-import {ComplaintStatusType, RoleType} from "../constants/common";
+import {ComplaintStatusType, RoleType, getRoleLabel} from "../constants/common";
 
 const INVESTIGATION_WORKING_DAYS_LIMIT = 20;
 const CLOSURE_WORKING_DAYS_LIMIT = 30;
@@ -18,9 +18,7 @@ export const buildUserDisplayName = (user: any) => {
 export const formatDesignation = (user: any) => {
     const primaryRole = Array.isArray(user?.role) && user.role.length > 0 ? user.role[0] : undefined;
     if (primaryRole) {
-        return primaryRole
-            .replace(/-/g, ' ')
-            .replace(/\b\w/g, (char: string) => char.toUpperCase());
+        return getRoleLabel(primaryRole);
     }
     if (user?.organization) return user.organization;
     return 'Investigation Officer';

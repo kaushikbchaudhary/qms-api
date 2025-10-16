@@ -43,16 +43,110 @@ export const permissions = {
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
         },
+        [role.quality_analyst_software]: {
+            view: ['*'],
+            edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+        },
+        [role.qa_hardware]: {
+            view: ['*'],
+            edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+        },
+        [role.engineering_maintenance]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.hardware_firmware_engineer]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.regulatory_affairs]: {
+            view: ['*'],
+            edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+        },
+        [role.store_inventory]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.sales_marketing]: {
+            view: ['*'],
+            edit: ['received_info', 'customer_communication', 'risk_management'],
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'REJECTED']
+        },
     },
 
 
     // Field-level access control
     fieldAccess: {
-        received_info: ['MANAGER', 'INVESTIGATOR', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.support,role.qa,role.production],
-        investigation: [role.support,role.super_admin, 'QA_HEAD', 'SUPER_ADMIN',role.production,role.qa],
-        customer_communication: ['INVESTIGATOR', 'MANAGER', 'QA_HEAD', 'SUPER_ADMIN',role.super_admin,role.production,role.qa,role.support],
-        risk_management: ['QA_HEAD', 'SUPER_ADMIN', role.super_admin, role.support, role.qa],
-        closure: ['QA_HEAD', 'SUPER_ADMIN', role.super_admin, role.qa],
+        received_info: [
+            'MANAGER',
+            'INVESTIGATOR',
+            'QA_HEAD',
+            'SUPER_ADMIN',
+            role.super_admin,
+            role.support,
+            role.qa,
+            role.production,
+            role.quality_analyst_software,
+            role.qa_hardware,
+            role.regulatory_affairs,
+            role.sales_marketing,
+        ],
+        investigation: [
+            role.support,
+            role.super_admin,
+            'QA_HEAD',
+            'SUPER_ADMIN',
+            role.production,
+            role.qa,
+            role.software,
+            role.hardware,
+            role.ai_ml_team,
+            role.qc_team,
+            role.quality_analyst_software,
+            role.qa_hardware,
+            role.engineering_maintenance,
+            role.hardware_firmware_engineer,
+            role.store_inventory,
+        ],
+        customer_communication: [
+            'INVESTIGATOR',
+            'MANAGER',
+            'QA_HEAD',
+            'SUPER_ADMIN',
+            role.super_admin,
+            role.production,
+            role.qa,
+            role.support,
+            role.quality_analyst_software,
+            role.qa_hardware,
+            role.regulatory_affairs,
+            role.sales_marketing,
+        ],
+        risk_management: [
+            'QA_HEAD',
+            'SUPER_ADMIN',
+            role.super_admin,
+            role.support,
+            role.qa,
+            role.quality_analyst_software,
+            role.qa_hardware,
+            role.regulatory_affairs,
+        ],
+        closure: [
+            'QA_HEAD',
+            'SUPER_ADMIN',
+            role.super_admin,
+            role.qa,
+            role.quality_analyst_software,
+            role.qa_hardware,
+            role.regulatory_affairs,
+        ],
     },
 
     // State transition rules
