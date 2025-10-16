@@ -98,9 +98,9 @@ export const TransitionDeviceMaterialIssueSchema = z.object({
 });
 
 export const AcknowledgePickupSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().optional(),
   acknowledgement: z.string().optional(),
-  signature_path: z.string().min(1),
+  signature_path: z.string().min(1).optional(),
   metadata: z
     .object({
       device_id: z.string().optional(),
@@ -114,4 +114,8 @@ export const AcknowledgePickupSchema = z.object({
 
 export const AttachmentQuerySchema = z.object({
   path: z.string().min(1),
+});
+
+export const StoreIssueSchema = z.object({
+  batch_number: z.string().trim().min(1, 'Batch or lot number is required.'),
 });

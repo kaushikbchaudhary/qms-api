@@ -15,6 +15,7 @@ import {
   getQueueHead,
   reopenRequest,
   downloadPdf,
+  storeIssueSignoff,
 } from '../controllers/deviceMaterialIssueController';
 import {
   AcknowledgePickupSchema,
@@ -23,6 +24,7 @@ import {
   ListDeviceMaterialIssueSchema,
   TransitionDeviceMaterialIssueSchema,
   UpdateDeviceMaterialIssueSchema,
+  StoreIssueSchema,
 } from '../validators';
 import {
   deviceMaterialAttachmentUpload,
@@ -76,6 +78,13 @@ router.delete(
   authenticate,
   validateRequest({ query: AttachmentQuerySchema }),
   deleteAttachment,
+);
+
+router.post(
+  '/:id/store-issue',
+  authenticate,
+  validateRequest({ body: StoreIssueSchema }),
+  storeIssueSignoff,
 );
 
 router.get(

@@ -109,11 +109,15 @@ const DeviceMaterialIssueSchema = new Schema(
       completed_at: { type: Date },
       remarks: { type: String, trim: true },
     },
-    pickup: {
+  pickup: {
       scheduled_for: { type: Date },
       location: { type: String, trim: true },
       issued_by: { type: Schema.Types.ObjectId, ref: 'user' },
       issued_at: { type: Date },
+      store_signed_by: { type: Schema.Types.ObjectId, ref: 'user' },
+      store_signature_path: { type: String, trim: true },
+      store_signed_at: { type: Date },
+      store_signed_name: { type: String, trim: true },
       override_reason: { type: String, trim: true },
       fifo_position: { type: Number, index: true },
     },
@@ -199,6 +203,10 @@ export interface DeviceMaterialIssueDocument extends mongoose.Document {
     location?: string;
     issued_by?: mongoose.Types.ObjectId;
     issued_at?: Date;
+    store_signed_by?: mongoose.Types.ObjectId;
+    store_signature_path?: string;
+    store_signed_at?: Date;
+    store_signed_name?: string;
     override_reason?: string;
     fifo_position?: number;
   };

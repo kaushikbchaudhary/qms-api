@@ -181,7 +181,6 @@ export const createDeviceMaterialIssue = async ({
   user: any;
   autoSubmit?: boolean;
 }) => {
-  const roles = resolveRoles(user);
   const requesterName = [
     user?.firstName,
     user?.middleName,
@@ -191,8 +190,37 @@ export const createDeviceMaterialIssue = async ({
     .join(' ')
     .trim();
 
+  const { custom_fields, ...restPayload } = payload ?? {};
+  const signaturePath = user?.signature?.path;
+  const signatureFilename = user?.signature?.filename;
+  const capturedAt = new Date();
+
+  if (!signaturePath) {
+    throw createError(
+      'INVALID_INPUT',
+      'A stored signature is required to submit a device material issue request.',
+    );
+  }
+
+  const customFields: Record<string, any> = {
+    ...(custom_fields ?? {}),
+  };
+
+  if (requesterName) {
+    customFields.requested_by_name = requesterName;
+  }
+  customFields.requested_by_signed_at = capturedAt;
+
+  if (signaturePath) {
+    customFields.requested_by_signature_path = signaturePath;
+    if (signatureFilename) {
+      customFields.requested_by_signature_filename = signatureFilename;
+    }
+  }
+
   const request = await DeviceMaterialIssueModel.create({
-    ...payload,
+    ...restPayload,
+    custom_fields: Object.keys(customFields).length ? customFields : undefined,
     status: autoSubmit
       ? DeviceMaterialIssueStatus.SUBMITTED
       : DeviceMaterialIssueStatus.DRAFT,
@@ -344,6 +372,65 @@ export const updateDeviceMaterialIssue = async ({
       status: request.status,
     });
   }
+  return request;
+};
+
+export const prepareDeviceMaterialIssueForPickup = async ({
+  id,
+  batchNumber,
+  user,
+}: {
+  id: string;
+  batchNumber: string;
+  user: any;
+}) => {
+  const request = await DeviceMaterialIssueModel.findById(id);
+  if (!request) {
+    throw createError('DEVICE_REQUEST_NOT_FOUND');
+  }
+
+  const roles = resolveRoles(user);
+  const permissions = collectRolePermissions(roles);
+
+  assertSectionPermission(permissions, 'production');
+  assertSectionPermission(permissions, 'pickup');
+
+  const signaturePath = user?.signature?.path;
+  if (!signaturePath) {
+    throw createError(
+      'INVALID_INPUT',
+      'A stored signature is required to sign off this request.',
+    );
+  }
+
+  request.set('production.batch_number', batchNumber);
+
+  request.pickup = request.pickup ?? {};
+  request.pickup.store_signed_by = resolveObjectId(user?._id);
+  request.pickup.store_signature_path = signaturePath;
+  request.pickup.store_signed_at = new Date();
+  request.pickup.store_signed_name = [
+    user?.firstName,
+    user?.middleName,
+    user?.lastName,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  request.pickup.issued_by = resolveObjectId(user?._id);
+  request.pickup.issued_at = new Date();
+
+  request.updated_by = resolveObjectId(user?._id);
+  await request.save();
+
+  const requestId = resolveDocumentId(request);
+  if (requestId) {
+    emitDeviceMaterialIssueEvent('device-issue:updated', {
+      requestId,
+      status: request.status,
+    });
+  }
+
   return request;
 };
 
@@ -554,9 +641,9 @@ export const recordRecipientSignature = async ({
 }: {
   id: string;
   signature: {
-    name: string;
+    name?: string;
     acknowledgement?: string;
-    signature_path: string;
+    signature_path?: string;
     metadata?: {
       device_id?: string;
       ip_address?: string;
@@ -603,18 +690,35 @@ export const recordRecipientSignature = async ({
     );
   }
 
+  const resolvedSignaturePath =
+    signature.signature_path ?? user?.signature?.path;
+  if (!resolvedSignaturePath) {
+    throw createError(
+      'INVALID_INPUT',
+      'A stored signature is required to confirm receipt.',
+    );
+  }
+
+  const resolvedName =
+    signature.name?.trim() ||
+    [user?.firstName, user?.middleName, user?.lastName]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
   request.recipient = {
     signed_by: resolveObjectId(user?._id),
-    name: signature.name,
+    name: resolvedName,
     acknowledgement: signature.acknowledgement,
-    signature_path: signature.signature_path,
+    signature_path: resolvedSignaturePath,
     signed_at: new Date(),
     metadata: signature.metadata,
   };
 
   request.pickup = request.pickup ?? {};
-  request.pickup.issued_by = resolveObjectId(user?._id);
-  request.pickup.issued_at = new Date();
+  request.pickup.issued_by =
+    request.pickup.issued_by ?? resolveObjectId(user?._id);
+  request.pickup.issued_at = request.pickup.issued_at ?? new Date();
   if (override && overrideReason) {
     request.pickup.override_reason = overrideReason;
   }

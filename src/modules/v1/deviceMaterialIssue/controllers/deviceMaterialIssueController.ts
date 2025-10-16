@@ -11,6 +11,7 @@ import {
   removeAttachment,
   recordRecipientSignature,
   getNextReadyForPickup,
+  prepareDeviceMaterialIssueForPickup,
 } from '../services/deviceMaterialIssueService';
 import { successResponse } from '../../../../utils/httpResponse';
 import { createError } from '../../../../utils/createError';
@@ -135,14 +136,23 @@ export const uploadSignature = async (req: Request, res: Response) => {
   });
 };
 
+export const storeIssueSignoff = async (req: any, res: Response) => {
+  const { id } = req.params;
+  const { batch_number } = req.body ?? {};
+
+  const request = await prepareDeviceMaterialIssueForPickup({
+    id,
+    batchNumber: batch_number,
+    user: req.user,
+  });
+
+  successResponse(res, 'Store issuance recorded successfully.', request);
+};
+
 export const acknowledgePickup = async (req: any, res: Response) => {
   const { id } = req.params;
   const { name, acknowledgement, signature_path, metadata, override, overrideReason } =
     req.body ?? {};
-
-  if (!signature_path) {
-    throw createError('INVALID_INPUT', 'Signature path is required.');
-  }
 
   const request = await recordRecipientSignature({
     id,
