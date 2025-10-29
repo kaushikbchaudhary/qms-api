@@ -2,16 +2,12 @@ import { Response } from 'express';
 import puppeteer from 'puppeteer';
 import { DeviceMaterialIssueDocument } from '../../../../models/deviceMaterialIssueModel';
 
-const formatDate = (value?: Date | string | null) => {
-  if (!value) {
-    return '—';
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return '—';
-  }
-  return date.toLocaleString();
-};
+const ORGANISATION_NAME = process.env.DEVICE_MATERIAL_FORM_ORG ?? 'Kali Medtech Pvt Ltd.';
+const DOCUMENT_NUMBER = process.env.DEVICE_MATERIAL_FORM_DOC_NO ?? 'FOR/SID/001/01';
+const REVISION_NUMBER = process.env.DEVICE_MATERIAL_FORM_REVISION ?? '02';
+const EFFECTIVE_DATE = process.env.DEVICE_MATERIAL_FORM_EFFECTIVE_DATE ?? '—';
+const FOOTER_NOTE =
+  process.env.DEVICE_MATERIAL_FORM_NOTE ?? 'Note: This format may be filled out electronically.';
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -31,7 +27,7 @@ const escapeHtml = (value: string) =>
     }
   });
 
-const sanitize = (value?: unknown) => {
+const sanitize = (value?: unknown): string => {
   if (value === undefined || value === null) {
     return '—';
   }
@@ -39,289 +35,364 @@ const sanitize = (value?: unknown) => {
   return str.length > 0 ? escapeHtml(str) : '—';
 };
 
-const resolveUserDisplay = (value: any) => {
+const sanitizeMultiline = (value?: unknown): string => {
+  if (value === undefined || value === null) {
+    return '—';
+  }
+  const str = String(value).trim();
+  if (str.length === 0) {
+    return '—';
+  }
+  return escapeHtml(str).replace(/\r?\n/g, '<br />');
+};
+
+const formatDate = (value?: string | Date | null): string => {
   if (!value) {
     return '—';
   }
-  if (typeof value === 'string') {
-    return sanitize(value);
-  }
-
-  const parts = [value.firstName, value.middleName, value.lastName]
-    .filter(Boolean)
-    .map((part: string) => escapeHtml(String(part)));
-
-  if (parts.length > 0) {
-    return parts.join(' ');
-  }
-
-  if (value.emailId) {
-    return escapeHtml(String(value.emailId));
-  }
-
-  if (value.name) {
-    return escapeHtml(String(value.name));
-  }
-
-  if (typeof value.toString === 'function') {
-    return escapeHtml(value.toString());
-  }
-
-  return '—';
-};
-
-const renderChecklist = (items?: string[]) => {
-  if (!items || items.length === 0) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
     return '—';
   }
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+};
 
-  const content = items
-    .filter(Boolean)
-    .map((item) => `<li>${escapeHtml(String(item))}</li>`)
-    .join('');
+const formatOptionalDate = (value?: string | Date | null): string | null => {
+  const formatted = formatDate(value);
+  return formatted === '—' ? null : formatted;
+};
 
-  return content ? `<ul>${content}</ul>` : '—';
+const getCustomField = (request: DeviceMaterialIssueDocument, key: string) => {
+  const { custom_fields: customFields } = request as DeviceMaterialIssueDocument & {
+    custom_fields?: Record<string, unknown>;
+  };
+  return (customFields ?? {})[key];
+};
+
+const getCustomFieldString = (request: DeviceMaterialIssueDocument, key: string): string | undefined => {
+  const raw = getCustomField(request, key);
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    return trimmed.length ? trimmed : undefined;
+  }
+  return undefined;
+};
+
+const getCustomFieldDate = (request: DeviceMaterialIssueDocument, key: string): string | Date | undefined => {
+  const raw = getCustomField(request, key);
+  if (!raw) {
+    return undefined;
+  }
+  if (raw instanceof Date) {
+    return raw;
+  }
+  if (typeof raw === 'string' && raw.trim().length > 0) {
+    return raw;
+  }
+  return undefined;
+};
+
+const resolveName = (input: unknown): string | undefined => {
+  if (!input) {
+    return undefined;
+  }
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    return trimmed.length ? escapeHtml(trimmed) : undefined;
+  }
+  if (typeof input === 'object') {
+    const candidate = input as Record<string, unknown>;
+    const parts = [candidate.firstName, candidate.middleName, candidate.lastName]
+      .map((part) => (typeof part === 'string' ? part.trim() : ''))
+      .filter((part) => part.length > 0);
+    if (parts.length > 0) {
+      return escapeHtml(parts.join(' '));
+    }
+    const possibleKeys = ['name', 'fullName', 'email', 'emailId', 'displayName', '_id', 'id'];
+    for (const key of possibleKeys) {
+      const value = candidate[key];
+      if (typeof value === 'string' && value.trim().length > 0) {
+        return escapeHtml(value.trim());
+      }
+    }
+    if (typeof (candidate as { toString?: () => string }).toString === 'function') {
+      const fallback = candidate.toString();
+      if (typeof fallback === 'string' && fallback.trim().length > 0 && fallback !== '[object Object]') {
+        return escapeHtml(fallback.trim());
+      }
+    }
+  }
+  return undefined;
+};
+
+const formatDeviceCell = (request: DeviceMaterialIssueDocument): string => {
+  const { device_details: deviceDetails } = request;
+  if (!deviceDetails) {
+    return '—';
+  }
+  const lines: string[] = [];
+  if (deviceDetails.category) {
+    lines.push(`<span class="cell-primary">${escapeHtml(deviceDetails.category)}</span>`);
+  }
+  if (deviceDetails.specification) {
+    lines.push(`<span class="cell-muted">${escapeHtml(deviceDetails.specification)}</span>`);
+  }
+  return lines.length ? lines.join('<br />') : '—';
+};
+
+const formatModelCell = (request: DeviceMaterialIssueDocument): string => {
+  const { device_details: deviceDetails } = request;
+  if (!deviceDetails) {
+    return '—';
+  }
+  const lines: string[] = [];
+  if (deviceDetails.model) {
+    lines.push(escapeHtml(deviceDetails.model));
+  }
+  if (deviceDetails.serial_number) {
+    lines.push(`<span class="cell-muted">Serial: ${escapeHtml(deviceDetails.serial_number)}</span>`);
+  }
+  return lines.length ? lines.join('<br />') : '—';
+};
+
+const formatQuantity = (request: DeviceMaterialIssueDocument): string => {
+  const { quantity, unit } = request.device_details ?? {};
+  if (typeof quantity !== 'number' || Number.isNaN(quantity)) {
+    return '—';
+  }
+  const qty = Number.isInteger(quantity) ? `${quantity}` : quantity.toFixed(2).replace(/\\.0+$/, '');
+  return unit ? `${escapeHtml(qty)} ${escapeHtml(unit)}` : escapeHtml(qty);
+};
+
+const formatSignatureBlock = ({
+  signaturePath,
+  signedAt,
+  name,
+}: {
+  signaturePath?: string | null;
+  signedAt?: string | Date | null;
+  name?: unknown;
+}): string => {
+  const resolvedName = resolveName(name);
+  const hasSignature = Boolean(signaturePath);
+  const statusLabel = hasSignature ? 'Signed' : 'Unsigned';
+  const formattedDate = formatOptionalDate(signedAt);
+
+  const pieces: string[] = [`<span class="status ${hasSignature ? 'signed' : 'unsigned'}">${statusLabel}</span>`];
+  if (resolvedName) {
+    pieces.push(`<span>${resolvedName}</span>`);
+  }
+  if (formattedDate) {
+    pieces.push(`<span>${formattedDate}</span>`);
+  }
+
+  return pieces.join('<br />');
 };
 
 const buildHtml = (request: DeviceMaterialIssueDocument) => {
+  const requestedByName =
+    getCustomFieldString(request, 'requested_by_name') ?? request.requester_snapshot?.name;
+  const requestedBySignedAt =
+    getCustomFieldDate(request, 'requested_by_signed_at') ?? request.progress_metadata?.requested_on;
+  const requestedBySignaturePath = getCustomFieldString(request, 'requested_by_signature_path');
+
+  const storeSignaturePath = request.pickup?.store_signature_path;
+  const storeSignedAt = request.pickup?.store_signed_at ?? request.pickup?.issued_at;
+  const storeSignedName = request.pickup?.store_signed_name ?? request.pickup?.issued_by;
+
+  const recipientSignaturePath = request.recipient?.signature_path;
+  const recipientSignedAt = request.recipient?.signed_at;
+  const recipientName = request.recipient?.name ?? request.recipient?.signed_by;
+
+  const batchOrLot =
+    request.production?.batch_number ?? request.device_details?.serial_number ?? request.device_details?.specification;
+
+  const requestedDate = formatDate(request.progress_metadata?.requested_on ?? request.created_at);
+
   return `<!doctype html>
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Device Material Issue Request ${request.request_number}</title>
+    <title>Device/Material Issue request ${escapeHtml(request.request_number)}</title>
     <style>
+      @page {
+        size: A4;
+        margin: 20mm 16mm 22mm 16mm;
+      }
+      html {
+        -webkit-print-color-adjust: exact;
+      }
       body {
         font-family: "Helvetica Neue", Arial, sans-serif;
-        margin: 24px;
-        font-size: 12px;
-        color: #1a1a1a;
+        font-size: 11pt;
+        color: #222;
+        margin: 0;
+        counter-reset: page;
       }
-      h1 {
-        font-size: 20px;
-        margin-bottom: 20px;
-        text-align: center;
+      .container {
+        padding: 0;
       }
-      h2 {
-        font-size: 16px;
-        margin-top: 24px;
-        margin-bottom: 8px;
-        border-bottom: 1px solid #ccc;
-        padding-bottom: 4px;
-      }
-      table {
-        border-collapse: collapse;
+      .header-table {
         width: 100%;
+        border-collapse: collapse;
         margin-bottom: 12px;
       }
-      table th,
-      table td {
-        border: 1px solid #e0e0e0;
-        padding: 8px;
-        text-align: left;
+      .header-table th,
+      .header-table td {
+        border: 1px solid #000;
+        padding: 6px 8px;
+        vertical-align: middle;
+        text-align: center;
+      }
+      .header-table .logo-cell {
+        width: 110px;
+      }
+      .header-table .title {
+        font-size: 14pt;
+        font-weight: 600;
+      }
+      .header-table .label {
+        font-weight: 600;
+        width: 130px;
+      }
+      .form-title {
+        text-align: center;
+        font-size: 14pt;
+        font-weight: 600;
+        text-transform: none;
+        margin: 4px 0 12px;
+      }
+      .meta-row {
+        font-size: 11pt;
+        margin-bottom: 12px;
+      }
+      .meta-row strong {
+        font-weight: 600;
+      }
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+      }
+      .data-table th,
+      .data-table td {
+        border: 1px solid #000;
+        padding: 6px 6px;
         vertical-align: top;
       }
-      .metadata {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 16px;
+      .data-table th {
+        text-align: center;
+        font-weight: 600;
       }
-      .metadata div {
-        flex: 1;
+      .data-table td.center {
+        text-align: center;
       }
-      .status-badge {
+      .cell-primary {
+        font-weight: 600;
+      }
+      .cell-muted {
+        font-size: 9pt;
+        color: #555;
+      }
+      .status {
+        font-weight: 600;
         display: inline-block;
-        padding: 4px 10px;
-        border-radius: 12px;
-        background-color: #1d4ed8;
-        color: #fff;
-        font-size: 12px;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
       }
-      ul {
-        margin: 0;
-        padding-left: 18px;
+      .status.signed {
+        color: #136f2a;
+      }
+      .status.unsigned {
+        color: #a61c1c;
+      }
+      .note {
+        font-size: 9pt;
+        margin-top: 16px;
+      }
+      .footer {
+        position: fixed;
+        right: 16mm;
+        bottom: 12mm;
+        font-size: 9pt;
+        color: #555;
+      }
+      .footer::after {
+        content: "Page " counter(page) " of " counter(pages);
       }
     </style>
   </head>
   <body>
-    <h1>Device Material Issue Request</h1>
-    <div class="metadata">
-      <div>
-        <strong>Request Number:</strong> ${sanitize(request.request_number)}<br />
-        <strong>Status:</strong> <span class="status-badge">${sanitize(request.status)}</span><br />
-        <strong>Priority:</strong> ${sanitize(request.priority)}
-      </div>
-      <div>
-        <strong>Requested On:</strong> ${formatDate(request.progress_metadata?.requested_on)}<br />
-        <strong>Submitted At:</strong> ${formatDate(request.progress_metadata?.submitted_at)}<br />
-        <strong>Updated At:</strong> ${formatDate(request.updated_at)}
-      </div>
-    </div>
-
-    <h2>Requester Information</h2>
-    <table>
-      <tr>
-        <th>Name</th>
-        <td>${sanitize(request.requester_snapshot?.name)}</td>
-        <th>Department</th>
-        <td>${sanitize(request.requester_snapshot?.department)}</td>
-      </tr>
-      <tr>
-        <th>Contact</th>
-        <td>${sanitize(request.requester_snapshot?.contact_number)}</td>
-        <th>Email</th>
-        <td>${sanitize(request.requester_snapshot?.email)}</td>
-      </tr>
-      <tr>
-        <th>Employee ID</th>
-        <td colspan="3">${sanitize(request.requester_snapshot?.employee_id)}</td>
-      </tr>
-    </table>
-
-    <h2>Device Details</h2>
-    <table>
-      <tr>
-        <th>Category</th>
-        <td>${sanitize(request.device_details?.category)}</td>
-        <th>Model</th>
-        <td>${sanitize(request.device_details?.model)}</td>
-      </tr>
-      <tr>
-        <th>Specification</th>
-        <td>${sanitize(request.device_details?.specification)}</td>
-        <th>Serial Number</th>
-        <td>${sanitize(request.device_details?.serial_number)}</td>
-      </tr>
-      <tr>
-        <th>Quantity</th>
-        <td>${sanitize(request.device_details?.quantity)}</td>
-        <th>Unit</th>
-        <td>${sanitize(request.device_details?.unit)}</td>
-      </tr>
-      <tr>
-        <th>Expected Use Duration</th>
-        <td colspan="3">${sanitize(request.device_details?.expected_use_duration)}</td>
-      </tr>
-    </table>
-
-    <h2>Purpose & Project Reference</h2>
-    <table>
-      <tr>
-        <th>Description</th>
-        <td>${sanitize(request.purpose?.description)}</td>
-      </tr>
-      <tr>
-        <th>Project Code</th>
-        <td>${sanitize(request.purpose?.project_code)}</td>
-      </tr>
-      <tr>
-        <th>Client Reference</th>
-        <td>${sanitize(request.purpose?.client_reference)}</td>
-      </tr>
-      <tr>
-        <th>Justification</th>
-        <td>${sanitize(request.purpose?.justification)}</td>
-      </tr>
-    </table>
-
-    <h2>Production Details</h2>
-    <table>
-      <tr>
-        <th>Assigned To</th>
-        <td>${resolveUserDisplay(request.production?.assigned_to)}</td>
-        <th>Assigned At</th>
-        <td>${formatDate(request.production?.assigned_at)}</td>
-      </tr>
-      <tr>
-        <th>Batch Number</th>
-        <td>${sanitize(request.production?.batch_number)}</td>
-        <th>Lot Numbers</th>
-        <td>${sanitize((request.production?.lot_numbers || []).join(', '))}</td>
-      </tr>
-      <tr>
-        <th>Prepared On</th>
-        <td>${formatDate(request.production?.prepared_on)}</td>
-        <th>Notes</th>
-        <td>${sanitize(request.production?.notes)}</td>
-      </tr>
-    </table>
-
-    <h2>Approval & Quality</h2>
-    <table>
-      <tr>
-        <th>Approved By</th>
-        <td>${resolveUserDisplay(request.approval?.approved_by)}</td>
-        <th>Approved At</th>
-        <td>${formatDate(request.approval?.approved_at)}</td>
-      </tr>
-      <tr>
-        <th>Approval Notes</th>
-        <td colspan="3">${sanitize(request.approval?.notes)}</td>
-      </tr>
-      <tr>
-        <th>Quality Checks</th>
-        <td colspan="3">${renderChecklist(request.quality_checks?.checklist)}</td>
-      </tr>
-      <tr>
-        <th>QC Remarks</th>
-        <td>${sanitize(request.quality_checks?.remarks)}</td>
-        <th>QC Completed At</th>
-        <td>${formatDate(request.quality_checks?.completed_at)}</td>
-      </tr>
-    </table>
-
-    <h2>Pickup & Issuance</h2>
-    <table>
-      <tr>
-        <th>Scheduled For</th>
-        <td>${formatDate(request.pickup?.scheduled_for)}</td>
-        <th>Location</th>
-        <td>${sanitize(request.pickup?.location)}</td>
-      </tr>
-      <tr>
-        <th>Issued By</th>
-        <td>${resolveUserDisplay(request.pickup?.issued_by)}</td>
-        <th>Issued At</th>
-        <td>${formatDate(request.pickup?.issued_at)}</td>
-      </tr>
-      <tr>
-        <th>Recipient Name</th>
-        <td>${sanitize(request.recipient?.name)}</td>
-        <th>Signed At</th>
-        <td>${formatDate(request.recipient?.signed_at)}</td>
-      </tr>
-      <tr>
-        <th>Acknowledgement</th>
-        <td colspan="3">${sanitize(request.recipient?.acknowledgement)}</td>
-      </tr>
-    </table>
-
-    <h2>Status History</h2>
-    <table>
-      <thead>
+    <div class="container">
+      <table class="header-table">
         <tr>
-          <th>Status</th>
-          <th>Changed At</th>
-          <th>Changed By</th>
-          <th>Notes</th>
+          <td class="logo-cell" rowspan="3">&nbsp;</td>
+          <th class="title" rowspan="3">${escapeHtml(ORGANISATION_NAME)}</th>
+          <td class="label">Document number</td>
+          <td>${escapeHtml(DOCUMENT_NUMBER)}</td>
         </tr>
-      </thead>
-      <tbody>
-        ${(request.status_history || [])
-          .map(
-            (entry: any) => `
-              <tr>
-                <td>${sanitize(entry.status)}</td>
-                <td>${formatDate(entry.changed_at)}</td>
-                <td>${resolveUserDisplay(entry.changed_by)}</td>
-                <td>${sanitize(entry.notes)}</td>
-              </tr>
-            `,
-          )
-          .join('')}
-      </tbody>
-    </table>
+        <tr>
+          <td class="label">Revision No.</td>
+          <td>${escapeHtml(REVISION_NUMBER)}</td>
+        </tr>
+        <tr>
+          <td class="label">Effective date</td>
+          <td>${escapeHtml(EFFECTIVE_DATE)}</td>
+        </tr>
+      </table>
+
+      <h1 class="form-title">Device/Material Issue request form</h1>
+
+      <div class="meta-row">
+        <strong>Date:</strong> ${requestedDate}
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 6%;">Sr No.</th>
+            <th style="width: 17%;">Device/Material name</th>
+            <th style="width: 14%;">Model no.<br />(Applicable to device only)</th>
+            <th style="width: 15%;">Purpose</th>
+            <th style="width: 10%;">Required Quantity</th>
+            <th style="width: 14%;">Requested by<br />sign &amp; Date</th>
+            <th style="width: 12%;">Batch/lot no. of issued material</th>
+            <th style="width: 12%;">Issued by<br />sign &amp; Date<br />(Store personnel)</th>
+            <th style="width: 12%;">Received by<br />sign &amp; Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="center">1</td>
+            <td>${formatDeviceCell(request)}</td>
+            <td>${formatModelCell(request)}</td>
+            <td>${sanitizeMultiline(request.purpose?.description)}</td>
+            <td class="center">${formatQuantity(request)}</td>
+            <td>${formatSignatureBlock({
+              signaturePath: requestedBySignaturePath,
+              signedAt: requestedBySignedAt ?? null,
+              name: requestedByName,
+            })}</td>
+            <td>${sanitize(batchOrLot)}</td>
+            <td>${formatSignatureBlock({
+              signaturePath: storeSignaturePath,
+              signedAt: storeSignedAt ?? null,
+              name: storeSignedName,
+            })}</td>
+            <td>${formatSignatureBlock({
+              signaturePath: recipientSignaturePath,
+              signedAt: recipientSignedAt ?? null,
+              name: recipientName,
+            })}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="note">${escapeHtml(FOOTER_NOTE)}</p>
+    </div>
+    <div class="footer"></div>
   </body>
 </html>`;
 };

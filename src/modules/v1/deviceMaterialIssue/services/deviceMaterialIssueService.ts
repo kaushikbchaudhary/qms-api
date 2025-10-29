@@ -423,6 +423,21 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   request.pickup.issued_by = resolveObjectId(user?._id);
   request.pickup.issued_at = new Date();
 
+  if (request.status !== DeviceMaterialIssueStatus.READY_FOR_PICKUP) {
+    const now = new Date();
+    request.status_history = request.status_history ?? [];
+    request.status_history.push({
+      status: DeviceMaterialIssueStatus.READY_FOR_PICKUP,
+      changed_at: now,
+      changed_by: resolveObjectId(user?._id),
+      notes: `Batch number ${batchNumber} recorded by store.`,
+      override: false,
+    });
+    request.status = DeviceMaterialIssueStatus.READY_FOR_PICKUP;
+    markProgressTimestamp(request, DeviceMaterialIssueStatus.READY_FOR_PICKUP);
+    request.pickup.fifo_position = request.pickup.fifo_position ?? now.getTime();
+  }
+
   request.updated_by = resolveObjectId(user?._id);
   await request.save();
 
