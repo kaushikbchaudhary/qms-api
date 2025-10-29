@@ -14,17 +14,10 @@ export const CreateDeviceMaterialIssueSchema = z.object({
   device_details: z.object({
     category: z.string().min(1, 'Device category is required.'),
     model: z.string().optional(),
-    specification: z.string().optional(),
-    serial_number: z.string().optional(),
     quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1.'),
-    unit: z.string().optional(),
-    expected_use_duration: z.string().optional(),
   }),
   purpose: z.object({
     description: z.string().min(1, 'Purpose description is required.'),
-    project_code: z.string().optional(),
-    client_reference: z.string().optional(),
-    justification: z.string().optional(),
   }),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
   autoSubmit: z.boolean().optional(),
@@ -59,33 +52,7 @@ export const UpdateDeviceMaterialIssueSchema = z.object({
   priority: CreateDeviceMaterialIssueSchema.shape.priority.optional(),
   production: z
     .object({
-      assigned_to: z.string().optional(),
-      assigned_at: z.preprocess((value) => (value ? new Date(value as string) : undefined), z.date().optional()),
-      notes: z.string().optional(),
       batch_number: z.string().optional(),
-      lot_numbers: z.array(z.string()).optional(),
-      prepared_on: z.preprocess((value) => (value ? new Date(value as string) : undefined), z.date().optional()),
-    })
-    .optional(),
-  approval: z
-    .object({
-      approved_by: z.string().optional(),
-      approved_at: z.preprocess((value) => (value ? new Date(value as string) : undefined), z.date().optional()),
-      notes: z.string().optional(),
-    })
-    .optional(),
-  pickup: z
-    .object({
-      scheduled_for: z.preprocess((value) => (value ? new Date(value as string) : undefined), z.date().optional()),
-      location: z.string().optional(),
-    })
-    .optional(),
-  quality_checks: z
-    .object({
-      checklist: z.array(z.string()).optional(),
-      completed_by: z.string().optional(),
-      completed_at: z.preprocess((value) => (value ? new Date(value as string) : undefined), z.date().optional()),
-      remarks: z.string().optional(),
     })
     .optional(),
   custom_fields: z.record(z.string(), z.any()).optional(),
@@ -94,7 +61,6 @@ export const UpdateDeviceMaterialIssueSchema = z.object({
 export const TransitionDeviceMaterialIssueSchema = z.object({
   newStatus: z.nativeEnum(DeviceMaterialIssueStatus),
   notes: z.string().optional(),
-  override: z.boolean().optional(),
 });
 
 export const AcknowledgePickupSchema = z.object({
@@ -108,12 +74,6 @@ export const AcknowledgePickupSchema = z.object({
       user_agent: z.string().optional(),
     })
     .optional(),
-  override: z.boolean().optional(),
-  overrideReason: z.string().optional(),
-});
-
-export const AttachmentQuerySchema = z.object({
-  path: z.string().min(1),
 });
 
 export const StoreIssueSchema = z.object({

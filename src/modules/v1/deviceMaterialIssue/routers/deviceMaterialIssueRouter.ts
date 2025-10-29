@@ -7,19 +7,15 @@ import {
   getRequest,
   updateRequest,
   transitionStatus,
-  handleAttachmentUpload,
-  deleteAttachment,
-  getAttachment,
   uploadSignature,
   acknowledgePickup,
   getQueueHead,
   reopenRequest,
-  downloadPdf,
   storeIssueSignoff,
+  exportRequestListPdf,
 } from '../controllers/deviceMaterialIssueController';
 import {
   AcknowledgePickupSchema,
-  AttachmentQuerySchema,
   CreateDeviceMaterialIssueSchema,
   ListDeviceMaterialIssueSchema,
   TransitionDeviceMaterialIssueSchema,
@@ -27,7 +23,6 @@ import {
   StoreIssueSchema,
 } from '../validators';
 import {
-  deviceMaterialAttachmentUpload,
   deviceMaterialSignatureUpload,
 } from '../../../../helpers/uploadFile';
 
@@ -47,10 +42,16 @@ router.post(
   listRequests,
 );
 
+router.post(
+  '/export/pdf',
+  authenticate,
+  validateRequest({ body: ListDeviceMaterialIssueSchema.partial() }),
+  exportRequestListPdf,
+);
+
 router.get('/queue/next', authenticate, getQueueHead);
 
 router.get('/:id', authenticate, getRequest);
-router.get('/:id/pdf', authenticate, downloadPdf);
 
 router.put(
   '/:id',
@@ -67,31 +68,10 @@ router.put(
 );
 
 router.post(
-  '/:id/attachments',
-  authenticate,
-  deviceMaterialAttachmentUpload,
-  handleAttachmentUpload,
-);
-
-router.delete(
-  '/:id/attachments',
-  authenticate,
-  validateRequest({ query: AttachmentQuerySchema }),
-  deleteAttachment,
-);
-
-router.post(
   '/:id/store-issue',
   authenticate,
   validateRequest({ body: StoreIssueSchema }),
   storeIssueSignoff,
-);
-
-router.get(
-  '/attachments',
-  authenticate,
-  validateRequest({ query: AttachmentQuerySchema }),
-  getAttachment,
 );
 
 router.post(

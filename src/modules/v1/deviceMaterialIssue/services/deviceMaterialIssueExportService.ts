@@ -1,6 +1,11 @@
-import { Response } from 'express';
+import path from 'node:path';
+import fs from 'node:fs';
 import puppeteer from 'puppeteer';
-import { DeviceMaterialIssueDocument } from '../../../../models/deviceMaterialIssueModel';
+import type { Browser } from 'puppeteer';
+import { listDeviceMaterialIssues } from './deviceMaterialIssueService';
+import { DeviceMaterialIssueStatus } from '../../../../constants/deviceMaterialIssue';
+
+type ExportQuery = Record<string, any>;
 
 const ORGANISATION_NAME = process.env.DEVICE_MATERIAL_FORM_ORG ?? 'Kali Medtech Pvt Ltd.';
 const DOCUMENT_NUMBER = process.env.DEVICE_MATERIAL_FORM_DOC_NO ?? 'FOR/SID/001/01';
@@ -66,14 +71,18 @@ const formatOptionalDate = (value?: string | Date | null): string | null => {
   return formatted === '—' ? null : formatted;
 };
 
-const getCustomField = (request: DeviceMaterialIssueDocument, key: string) => {
-  const { custom_fields: customFields } = request as DeviceMaterialIssueDocument & {
-    custom_fields?: Record<string, unknown>;
-  };
-  return (customFields ?? {})[key];
+const getCustomField = (request: any, key: string) => {
+  const customFields = request?.custom_fields;
+  if (!customFields) {
+    return undefined;
+  }
+  if (typeof customFields.get === 'function') {
+    return customFields.get(key);
+  }
+  return customFields[key];
 };
 
-const getCustomFieldString = (request: DeviceMaterialIssueDocument, key: string): string | undefined => {
+const getCustomFieldString = (request: any, key: string): string | undefined => {
   const raw = getCustomField(request, key);
   if (typeof raw === 'string') {
     const trimmed = raw.trim();
@@ -82,7 +91,7 @@ const getCustomFieldString = (request: DeviceMaterialIssueDocument, key: string)
   return undefined;
 };
 
-const getCustomFieldDate = (request: DeviceMaterialIssueDocument, key: string): string | Date | undefined => {
+const getCustomFieldDate = (request: any, key: string): string | Date | undefined => {
   const raw = getCustomField(request, key);
   if (!raw) {
     return undefined;
@@ -96,41 +105,8 @@ const getCustomFieldDate = (request: DeviceMaterialIssueDocument, key: string): 
   return undefined;
 };
 
-const resolveName = (input: unknown): string | undefined => {
-  if (!input) {
-    return undefined;
-  }
-  if (typeof input === 'string') {
-    const trimmed = input.trim();
-    return trimmed.length ? escapeHtml(trimmed) : undefined;
-  }
-  if (typeof input === 'object') {
-    const candidate = input as Record<string, unknown>;
-    const parts = [candidate.firstName, candidate.middleName, candidate.lastName]
-      .map((part) => (typeof part === 'string' ? part.trim() : ''))
-      .filter((part) => part.length > 0);
-    if (parts.length > 0) {
-      return escapeHtml(parts.join(' '));
-    }
-    const possibleKeys = ['name', 'fullName', 'email', 'emailId', 'displayName', '_id', 'id'];
-    for (const key of possibleKeys) {
-      const value = candidate[key];
-      if (typeof value === 'string' && value.trim().length > 0) {
-        return escapeHtml(value.trim());
-      }
-    }
-    if (typeof (candidate as { toString?: () => string }).toString === 'function') {
-      const fallback = candidate.toString();
-      if (typeof fallback === 'string' && fallback.trim().length > 0 && fallback !== '[object Object]') {
-        return escapeHtml(fallback.trim());
-      }
-    }
-  }
-  return undefined;
-};
-
-const formatDeviceCell = (request: DeviceMaterialIssueDocument): string => {
-  const { device_details: deviceDetails } = request;
+const formatDeviceCell = (request: any): string => {
+  const { device_details: deviceDetails } = request ?? {};
   if (!deviceDetails) {
     return '—';
   }
@@ -144,8 +120,8 @@ const formatDeviceCell = (request: DeviceMaterialIssueDocument): string => {
   return lines.length ? lines.join('<br />') : '—';
 };
 
-const formatModelCell = (request: DeviceMaterialIssueDocument): string => {
-  const { device_details: deviceDetails } = request;
+const formatModelCell = (request: any): string => {
+  const { device_details: deviceDetails } = request ?? {};
   if (!deviceDetails) {
     return '—';
   }
@@ -159,65 +135,146 @@ const formatModelCell = (request: DeviceMaterialIssueDocument): string => {
   return lines.length ? lines.join('<br />') : '—';
 };
 
-const formatQuantity = (request: DeviceMaterialIssueDocument): string => {
+const formatQuantity = (request: any): string => {
   const { quantity, unit } = request.device_details ?? {};
   if (typeof quantity !== 'number' || Number.isNaN(quantity)) {
     return '—';
   }
-  const qty = Number.isInteger(quantity) ? `${quantity}` : quantity.toFixed(2).replace(/\\.0+$/, '');
+  const qty = Number.isInteger(quantity) ? `${quantity}` : quantity.toFixed(2).replace(/\.0+$/, '');
   return unit ? `${escapeHtml(qty)} ${escapeHtml(unit)}` : escapeHtml(qty);
+};
+
+const SIGNATURE_MIME_MAP: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+};
+
+const resolveFilePath = (targetPath: string) => {
+  if (!targetPath) return targetPath;
+  if (path.isAbsolute(targetPath)) {
+    return targetPath;
+  }
+  const normalized = targetPath.startsWith('/') ? targetPath.slice(1) : targetPath;
+  return path.resolve(process.cwd(), normalized);
+};
+
+const loadSignatureDataUri = (signaturePath?: string | null) => {
+  if (!signaturePath) {
+    return null;
+  }
+
+  if (/^data:/i.test(signaturePath) || /^https?:\/\//i.test(signaturePath)) {
+    return signaturePath;
+  }
+
+  const absolutePath = resolveFilePath(signaturePath);
+
+  try {
+    const binary = fs.readFileSync(absolutePath);
+    const ext = path.extname(absolutePath).toLowerCase();
+    const mime = SIGNATURE_MIME_MAP[ext] ?? 'image/png';
+    return `data:${mime};base64,${binary.toString('base64')}`;
+  } catch (error) {
+    console.warn('Failed to load signature for export:', signaturePath, error);
+    return null;
+  }
 };
 
 const formatSignatureBlock = ({
   signaturePath,
   signedAt,
-  name,
 }: {
   signaturePath?: string | null;
   signedAt?: string | Date | null;
-  name?: unknown;
 }): string => {
-  const resolvedName = resolveName(name);
-  const hasSignature = Boolean(signaturePath);
-  const statusLabel = hasSignature ? 'Signed' : 'Unsigned';
   const formattedDate = formatOptionalDate(signedAt);
+  const pieces: string[] = [];
 
-  const pieces: string[] = [`<span class="status ${hasSignature ? 'signed' : 'unsigned'}">${statusLabel}</span>`];
-  if (resolvedName) {
-    pieces.push(`<span>${resolvedName}</span>`);
-  }
-  if (formattedDate) {
-    pieces.push(`<span>${formattedDate}</span>`);
+  const signatureDataUri = loadSignatureDataUri(signaturePath);
+
+  if (signatureDataUri) {
+    pieces.push(
+      `<div style="height: 48px; display: flex; align-items: center; justify-content: center;"><img src="${signatureDataUri}" alt="Signature" style="max-height: 45px; max-width: 100%; object-fit: contain;" /></div>`,
+    );
+  } else {
+    pieces.push('<div style="height: 48px; border: 1px dashed #888; display: flex; align-items: center; justify-content: center; font-size: 9pt; color: #666;">Unsigned</div>');
   }
 
-  return pieces.join('<br />');
+  pieces.push(`<div style="margin-top: 4px; font-size: 10pt;">${formattedDate ?? '—'}</div>`);
+
+  return pieces.join('');
 };
 
-const buildHtml = (request: DeviceMaterialIssueDocument) => {
-  const requestedByName =
-    getCustomFieldString(request, 'requested_by_name') ?? request.requester_snapshot?.name;
-  const requestedBySignedAt =
-    getCustomFieldDate(request, 'requested_by_signed_at') ?? request.progress_metadata?.requested_on;
-  const requestedBySignaturePath = getCustomFieldString(request, 'requested_by_signature_path');
+const buildTableRows = (issues: any[]) =>
+  issues
+    .map((request, index) => {
+      const requestedByName =
+        getCustomFieldString(request, 'requested_by_name') ?? request.requester_snapshot?.name;
+      const requestedBySignedAt =
+        getCustomFieldDate(request, 'requested_by_signed_at') ?? request.progress_metadata?.requested_on;
+      const requestedBySignaturePath = getCustomFieldString(request, 'requested_by_signature_path');
 
-  const storeSignaturePath = request.pickup?.store_signature_path;
-  const storeSignedAt = request.pickup?.store_signed_at ?? request.pickup?.issued_at;
-  const storeSignedName = request.pickup?.store_signed_name ?? request.pickup?.issued_by;
+      const storeSignaturePath = request.pickup?.store_signature_path;
+      const storeSignedAt = request.pickup?.store_signed_at ?? request.pickup?.issued_at;
+      const recipientSignaturePath = request.recipient?.signature_path;
+      const recipientSignedAt = request.recipient?.signed_at;
 
-  const recipientSignaturePath = request.recipient?.signature_path;
-  const recipientSignedAt = request.recipient?.signed_at;
-  const recipientName = request.recipient?.name ?? request.recipient?.signed_by;
+      const batchOrLot =
+        request.production?.batch_number ??
+        request.device_details?.serial_number ??
+        request.device_details?.specification;
 
-  const batchOrLot =
-    request.production?.batch_number ?? request.device_details?.serial_number ?? request.device_details?.specification;
+      return `
+        <tr>
+          <td class="center">${index + 1}</td>
+          <td>${formatDeviceCell(request)}</td>
+          <td>${formatModelCell(request)}</td>
+          <td>${sanitizeMultiline(request.purpose?.description)}</td>
+          <td class="center">${formatQuantity(request)}</td>
+          <td>${formatSignatureBlock({
+            signaturePath: requestedBySignaturePath,
+            signedAt: requestedBySignedAt ?? null,
+          })}</td>
+          <td>${sanitize(batchOrLot)}</td>
+          <td>${formatSignatureBlock({
+            signaturePath: storeSignaturePath,
+            signedAt: storeSignedAt ?? null,
+          })}</td>
+          <td>${formatSignatureBlock({
+            signaturePath: recipientSignaturePath,
+            signedAt: recipientSignedAt ?? null,
+          })}</td>
+        </tr>
+      `;
+    })
+    .join('');
 
-  const requestedDate = formatDate(request.progress_metadata?.requested_on ?? request.created_at);
+const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
+  const requestedDate =
+    issues.length === 1
+      ? formatDate(issues[0]?.progress_metadata?.requested_on ?? issues[0]?.created_at)
+      : formatDate(new Date());
+
+  const scopeLabel =
+    query.status === DeviceMaterialIssueStatus.ISSUED
+      ? 'Issued (completed) requests'
+      : query.status
+        ? `${sanitize(query.status)} requests`
+        : 'All requests';
+
+  const tableBody =
+    issues.length > 0
+      ? buildTableRows(issues)
+      : `<tr><td colspan="9" class="center">No device/material issue records matched the selected filters.</td></tr>`;
 
   return `<!doctype html>
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Device/Material Issue request ${escapeHtml(request.request_number)}</title>
+    <title>Device/Material Issue request list</title>
     <style>
       @page {
         size: A4;
@@ -346,7 +403,7 @@ const buildHtml = (request: DeviceMaterialIssueDocument) => {
       <h1 class="form-title">Device/Material Issue request form</h1>
 
       <div class="meta-row">
-        <strong>Date:</strong> ${requestedDate}
+        <strong>Date:</strong> ${requestedDate} &nbsp;&nbsp; <strong>Scope:</strong> ${scopeLabel}
       </div>
 
       <table class="data-table">
@@ -364,29 +421,7 @@ const buildHtml = (request: DeviceMaterialIssueDocument) => {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td class="center">1</td>
-            <td>${formatDeviceCell(request)}</td>
-            <td>${formatModelCell(request)}</td>
-            <td>${sanitizeMultiline(request.purpose?.description)}</td>
-            <td class="center">${formatQuantity(request)}</td>
-            <td>${formatSignatureBlock({
-              signaturePath: requestedBySignaturePath,
-              signedAt: requestedBySignedAt ?? null,
-              name: requestedByName,
-            })}</td>
-            <td>${sanitize(batchOrLot)}</td>
-            <td>${formatSignatureBlock({
-              signaturePath: storeSignaturePath,
-              signedAt: storeSignedAt ?? null,
-              name: storeSignedName,
-            })}</td>
-            <td>${formatSignatureBlock({
-              signaturePath: recipientSignaturePath,
-              signedAt: recipientSignedAt ?? null,
-              name: recipientName,
-            })}</td>
-          </tr>
+          ${tableBody}
         </tbody>
       </table>
 
@@ -397,32 +432,84 @@ const buildHtml = (request: DeviceMaterialIssueDocument) => {
 </html>`;
 };
 
-export const downloadDeviceMaterialIssuePdf = async (
-  request: DeviceMaterialIssueDocument,
-  res: Response,
-) => {
-  const html = buildHtml(request);
-  const browser = await puppeteer.launch({
-    headless: true,
-    args: ['--no-sandbox', '--disable-setuid-sandbox'],
-  });
+const fetchAllIssues = async (query: ExportQuery, user: any) => {
+  const pageSize = Math.min(Math.max(Number(query.page_size) || 250, 50), 1000);
+  let pageIndex = 1;
+  const issues: any[] = [];
 
+  while (true) {
+    const response = await listDeviceMaterialIssues(
+      {
+        ...query,
+        page_index: pageIndex,
+        page_size: pageSize,
+      },
+      user,
+    );
+
+    const batch = (response.list || []).map((item: any) =>
+      typeof item?.toObject === 'function' ? item.toObject({ getters: true, virtuals: false }) : item,
+    );
+
+    issues.push(...batch);
+
+    if (issues.length >= (response.count ?? 0) || batch.length === 0) {
+      break;
+    }
+
+    pageIndex += 1;
+  }
+
+  return issues;
+};
+
+export const generateDeviceMaterialIssueListPdf = async ({
+  query = {},
+  user,
+}: {
+  query?: ExportQuery;
+  user: any;
+}) => {
+  const issues = await fetchAllIssues(
+    {
+      ...query,
+      sort_by: query.sort_by ?? 'progress_metadata.requested_on',
+      sort_order: query.sort_order ?? 1,
+    },
+    user,
+  );
+
+  const html = buildHtmlDocument(issues, query);
+
+  let browser: Browser | null = null;
   try {
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    const buffer = await page.pdf({
-      format: 'A4',
-      margin: { top: '20mm', bottom: '22mm', left: '16mm', right: '16mm' },
-      printBackground: true,
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
 
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${request.request_number}.pdf"`,
-    );
-    res.send(buffer);
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+
+    const buffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: { top: '20mm', bottom: '22mm', left: '16mm', right: '16mm' },
+    });
+
+    const statusSuffix = query.status ? String(query.status).toLowerCase() : 'all';
+    const timestamp = new Date()
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .split('.')[0];
+
+    return {
+      buffer,
+      filename: `device-material-issues-${statusSuffix}-${timestamp}.pdf`,
+    };
   } finally {
-    await browser.close();
+    if (browser) {
+      await browser.close().catch(() => undefined);
+    }
   }
 };

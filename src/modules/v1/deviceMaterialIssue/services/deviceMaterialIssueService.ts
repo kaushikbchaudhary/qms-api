@@ -21,11 +21,8 @@ const SECTION_KEY_MAP: Record<string, string> = {
   purpose: 'purpose',
   priority: 'priority',
   production: 'production',
-  approval: 'approval',
   pickup: 'pickup',
-  quality_checks: 'quality_checks',
   custom_fields: 'custom_fields',
-  attachments: 'attachments',
 };
 
 const STATUS_TO_PROGRESS_KEY: Partial<Record<DeviceMaterialIssueStatusType, string>> = {
@@ -68,17 +65,12 @@ const collectRolePermissions = (roles: string[]) => {
       rule.transitions.forEach((transition: DeviceMaterialIssueStatusType) =>
         acc.transitions.add(transition),
       );
-
-      if (rule.override) {
-        acc.canOverride = true;
-      }
       return acc;
     },
     {
       editSections: new Set<string>(),
       transitions: new Set<DeviceMaterialIssueStatusType>(),
       hasWildcard: false,
-      canOverride: false,
     },
   );
 };
@@ -320,8 +312,6 @@ export const getDeviceMaterialIssueById = async (id: string) => {
 
   const request = await DeviceMaterialIssueModel.findById(id)
     .populate('requested_by', 'firstName lastName emailId role')
-    .populate('production.assigned_to', 'firstName lastName emailId role')
-    .populate('approval.approved_by', 'firstName lastName emailId role')
     .populate('pickup.issued_by', 'firstName lastName emailId role')
     .populate('status_history.changed_by', 'firstName lastName emailId role');
 
@@ -456,12 +446,7 @@ const canTransition = (
   currentStatus: DeviceMaterialIssueStatusType,
   nextStatus: DeviceMaterialIssueStatusType,
   allowedStatuses: Set<DeviceMaterialIssueStatusType>,
-  override: boolean,
 ) => {
-  if (override) {
-    return true;
-  }
-
   const allowedNext = DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS[currentStatus];
   return (
     allowedStatuses.has(nextStatus) && allowedNext?.includes(nextStatus) === true
@@ -496,13 +481,11 @@ export const transitionDeviceMaterialIssueStatus = async ({
   newStatus,
   user,
   notes,
-  override = false,
 }: {
   id: string;
   newStatus: DeviceMaterialIssueStatusType;
   user: any;
   notes?: string;
-  override?: boolean;
 }) => {
   const request = await DeviceMaterialIssueModel.findById(id);
   if (!request) {
@@ -516,16 +499,11 @@ export const transitionDeviceMaterialIssueStatus = async ({
   const roles = resolveRoles(user);
   const permissions = collectRolePermissions(roles);
 
-  if (override && !permissions.canOverride) {
-    throw createError('FIFO_OVERRIDE_NOT_ALLOWED');
-  }
-
   if (
     !canTransition(
       request.status as DeviceMaterialIssueStatusType,
       newStatus,
       permissions.transitions,
-      override,
     )
   ) {
     throw createError('INVALID_DEVICE_STATUS_TRANSITION');
@@ -546,7 +524,6 @@ export const transitionDeviceMaterialIssueStatus = async ({
     status: newStatus as DeviceMaterialIssueStatus,
     changed_by: resolveObjectId(user?._id),
     notes,
-    override,
   });
 
   await request.save();
@@ -578,7 +555,6 @@ export const transitionDeviceMaterialIssueStatus = async ({
       payload: {
         requestId,
         status: request.status,
-        scheduled_for: request.pickup?.scheduled_for,
       },
       actorId: resolveObjectId(user?._id),
     });
@@ -600,62 +576,10 @@ export const transitionDeviceMaterialIssueStatus = async ({
   return request;
 };
 
-export const addAttachment = async ({
-  id,
-  attachment,
-  user,
-}: {
-  id: string;
-  attachment: {
-    filename: string;
-    path: string;
-    description?: string;
-  };
-  user: any;
-}) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
-  if (!request) {
-    throw createError('DEVICE_REQUEST_NOT_FOUND');
-  }
-
-  request.attachments = request.attachments || [];
-  request.attachments.push({
-    ...attachment,
-    uploaded_by: resolveObjectId(user?._id),
-    uploaded_at: new Date(),
-  });
-
-  request.updated_by = resolveObjectId(user?._id);
-  await request.save();
-  return request.attachments[request.attachments.length - 1];
-};
-
-export const removeAttachment = async ({
-  id,
-  path,
-}: {
-  id: string;
-  path: string;
-}) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
-  if (!request) {
-    throw createError('DEVICE_REQUEST_NOT_FOUND');
-  }
-
-  const remainingAttachments = (request.attachments || []).filter(
-    (file: any) => file.path !== path,
-  );
-  request.set('attachments', remainingAttachments);
-  await request.save();
-  return true;
-};
-
 export const recordRecipientSignature = async ({
   id,
   signature,
   user,
-  override = false,
-  overrideReason,
 }: {
   id: string;
   signature: {
@@ -669,16 +593,11 @@ export const recordRecipientSignature = async ({
     };
   };
   user: any;
-  override?: boolean;
-  overrideReason?: string;
 }) => {
   const request = await DeviceMaterialIssueModel.findById(id);
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
-
-  const roles = resolveRoles(user);
-  const permissions = collectRolePermissions(roles);
 
   if (
     request.status === DeviceMaterialIssueStatus.READY_FOR_PICKUP ||
@@ -693,15 +612,14 @@ export const recordRecipientSignature = async ({
     if (
       headRequest &&
       headRequest._id.toString() !== request._id.toString() &&
-      !override
+      request.status !== DeviceMaterialIssueStatus.ISSUED
     ) {
-      throw createError('FIFO_OVERRIDE_NOT_ALLOWED');
+      throw createError(
+        'FIFO_OVERRIDE_NOT_ALLOWED',
+        'A previous request is waiting to be issued. Process requests in order.',
+      );
     }
-
-    if (override && !permissions.canOverride) {
-      throw createError('FIFO_OVERRIDE_NOT_ALLOWED');
-    }
-  } else if (!permissions.canOverride) {
+  } else {
     throw createError(
       'INVALID_DEVICE_STATUS_TRANSITION',
       'Request must be ready for pickup before signing.',
@@ -737,9 +655,6 @@ export const recordRecipientSignature = async ({
   request.pickup.issued_by =
     request.pickup.issued_by ?? resolveObjectId(user?._id);
   request.pickup.issued_at = request.pickup.issued_at ?? new Date();
-  if (override && overrideReason) {
-    request.pickup.override_reason = overrideReason;
-  }
 
   markProgressTimestamp(request, DeviceMaterialIssueStatus.ISSUED);
   request.status = DeviceMaterialIssueStatus.ISSUED;
@@ -747,8 +662,7 @@ export const recordRecipientSignature = async ({
   request.status_history.push({
     status: DeviceMaterialIssueStatus.ISSUED,
     changed_by: resolveObjectId(user?._id),
-    notes: overrideReason ?? 'Device issued to recipient',
-    override,
+    notes: 'Device issued to recipient',
   });
 
   await request.save();

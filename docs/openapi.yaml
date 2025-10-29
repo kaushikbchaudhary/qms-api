@@ -750,6 +750,8 @@ paths:
             application/pdf: {}
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /complaint/stats:
@@ -1109,6 +1111,27 @@ paths:
                         $ref: '#/components/schemas/PaginatedDeviceMaterialIssueResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /device-issue/export/pdf:
+    post:
+      tags: [Device Material Issues]
+      summary: Export the filtered list as a PDF report
+      operationId: exportDeviceMaterialIssueListPdf
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceMaterialIssueQuery'
+      responses:
+        '200':
+          description: PDF stream
+          content:
+            application/pdf: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /device-issue/queue/next:
     get:
       tags: [Device Material Issues]
@@ -1222,88 +1245,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /device-issue/{id}/attachments:
-    post:
-      tags: [Device Material Issues]
-      summary: Upload an attachment for a device material issue request
-      operationId: uploadDeviceMaterialIssueAttachment
-      security:
-        - cookieAuth: []
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                attachment:
-                  type: string
-                  format: binary
-      responses:
-        '200':
-          description: Attachment uploaded
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessResponse'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/DeviceMaterialIssueAttachment'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-    delete:
-      tags: [Device Material Issues]
-      summary: Delete an attachment reference from a request
-      operationId: deleteDeviceMaterialIssueAttachment
-      security:
-        - cookieAuth: []
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-        - name: path
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Attachment deleted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SuccessResponse'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /device-issue/attachments:
-    get:
-      tags: [Device Material Issues]
-      summary: Download a stored device material issue attachment
-      operationId: getDeviceMaterialIssueAttachment
-      security:
-        - cookieAuth: []
-        - bearerAuth: []
-      parameters:
-        - name: path
-          in: query
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Binary attachment stream
-          content:
-            application/octet-stream: {}
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          $ref: '#/components/responses/NotFound'
   /device-issue/signature/upload:
     post:
       tags: [Device Material Issues]
@@ -1368,21 +1309,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
-  /device-issue/{id}/pdf:
-    get:
-      tags: [Device Material Issues]
-      summary: Download the device material issue PDF report
-      operationId: downloadDeviceMaterialIssuePdf
-      security:
-        - cookieAuth: []
-        - bearerAuth: []
-      parameters:
-        - $ref: '#/components/parameters/IdPathParam'
-      responses:
-        '200':
-          description: PDF stream
-          content:
-            application/pdf: {}
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -2127,18 +2053,10 @@ components:
           $ref: '#/components/schemas/DeviceMaterialIssuePurpose'
         production:
           $ref: '#/components/schemas/DeviceMaterialIssueProduction'
-        approval:
-          $ref: '#/components/schemas/DeviceMaterialIssueApproval'
-        quality_checks:
-          $ref: '#/components/schemas/DeviceMaterialIssueQualityChecks'
         pickup:
           $ref: '#/components/schemas/DeviceMaterialIssuePickup'
         recipient:
           $ref: '#/components/schemas/DeviceMaterialIssueRecipient'
-        attachments:
-          type: array
-          items:
-            $ref: '#/components/schemas/DeviceMaterialIssueAttachment'
         status_history:
           type: array
           items:
@@ -2171,84 +2089,34 @@ components:
           type: string
         model:
           type: string
-        specification:
-          type: string
-        serial_number:
-          type: string
         quantity:
           type: integer
-        unit:
-          type: string
-        expected_use_duration:
-          type: string
     DeviceMaterialIssuePurpose:
       type: object
       properties:
         description:
           type: string
-        project_code:
-          type: string
-        client_reference:
-          type: string
-        justification:
-          type: string
     DeviceMaterialIssueProduction:
       type: object
       properties:
-        assigned_to:
-          type: string
-        assigned_at:
-          type: string
-          format: date-time
-        notes:
-          type: string
         batch_number:
-          type: string
-        lot_numbers:
-          type: array
-          items:
-            type: string
-        prepared_on:
-          type: string
-          format: date-time
-    DeviceMaterialIssueApproval:
-      type: object
-      properties:
-        approved_by:
-          type: string
-        approved_at:
-          type: string
-          format: date-time
-        notes:
-          type: string
-    DeviceMaterialIssueQualityChecks:
-      type: object
-      properties:
-        checklist:
-          type: array
-          items:
-            type: string
-        completed_by:
-          type: string
-        completed_at:
-          type: string
-          format: date-time
-        remarks:
           type: string
     DeviceMaterialIssuePickup:
       type: object
       properties:
-        scheduled_for:
-          type: string
-          format: date-time
-        location:
-          type: string
         issued_by:
           type: string
         issued_at:
           type: string
           format: date-time
-        override_reason:
+        store_signed_by:
+          type: string
+        store_signature_path:
+          type: string
+        store_signed_at:
+          type: string
+          format: date-time
+        store_signed_name:
           type: string
         fifo_position:
           type: number
@@ -2264,20 +2132,6 @@ components:
         signature_path:
           type: string
         signed_at:
-          type: string
-          format: date-time
-    DeviceMaterialIssueAttachment:
-      type: object
-      properties:
-        filename:
-          type: string
-        path:
-          type: string
-        description:
-          type: string
-        uploaded_by:
-          type: string
-        uploaded_at:
           type: string
           format: date-time
     DeviceMaterialIssueStatusHistory:
@@ -2356,12 +2210,6 @@ components:
           enum: [LOW, MEDIUM, HIGH, URGENT]
         production:
           $ref: '#/components/schemas/DeviceMaterialIssueProduction'
-        approval:
-          $ref: '#/components/schemas/DeviceMaterialIssueApproval'
-        pickup:
-          $ref: '#/components/schemas/DeviceMaterialIssuePickup'
-        quality_checks:
-          $ref: '#/components/schemas/DeviceMaterialIssueQualityChecks'
         custom_fields:
           type: object
           additionalProperties: true
@@ -2374,11 +2222,8 @@ components:
           enum: [DRAFT, SUBMITTED, UNDER_REVIEW, APPROVED, IN_PRODUCTION, READY_FOR_PICKUP, ISSUED, CLOSED, REJECTED]
         notes:
           type: string
-        override:
-          type: boolean
     DeviceMaterialIssueSignatureRequest:
       type: object
-      required: [name, signature_path]
       properties:
         name:
           type: string
@@ -2395,10 +2240,6 @@ components:
               type: string
             user_agent:
               type: string
-        override:
-          type: boolean
-        overrideReason:
-          type: string
     DeviceMaterialIssueQuery:
       allOf:
         - $ref: '#/components/schemas/PaginatedQuery'
@@ -2433,6 +2274,3 @@ components:
           properties:
             fifo_position:
               type: number
-            scheduled_for:
-              type: string
-              format: date-time

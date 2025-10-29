@@ -32,8 +32,8 @@ export const DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS: Record<DeviceMaterialIssu
     IN_PRODUCTION: ['READY_FOR_PICKUP'],
     READY_FOR_PICKUP: ['ISSUED'],
     ISSUED: ['CLOSED'],
-    CLOSED: [],
-    REJECTED: ['CLOSED'],
+    CLOSED: ['UNDER_REVIEW'],
+    REJECTED: ['CLOSED', 'UNDER_REVIEW'],
   };
 
 export const DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS: Record<
@@ -42,83 +42,81 @@ export const DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS: Record<
     view: string[];
     edit: string[];
     transitions: DeviceMaterialIssueStatusType[];
-    override?: boolean;
   }
 > = {
   [role.super_admin]: {
     view: ['*'],
     edit: ['*'],
     transitions: Object.values(DeviceMaterialIssueStatus),
-    override: true,
   },
   [role.support]: {
     view: ['*'],
-    edit: ['requester_snapshot', 'device_details', 'purpose', 'priority', 'pickup'],
+    edit: ['requester_snapshot', 'device_details', 'purpose', 'priority'],
     transitions: ['DRAFT', 'SUBMITTED'],
   },
   [role.production]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'pickup', 'quality_checks'],
-    transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
+    edit: ['production'],
+    transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
   [role.qa]: {
     view: ['*'],
-    edit: ['approval', 'attachments', 'quality_checks'],
+    edit: [],
     transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
   },
   [role.software]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'quality_checks'],
+    edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
   [role.hardware]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'quality_checks'],
+    edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
   [role.ai_ml_team]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'quality_checks'],
+    edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
   [role.qc_team]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'quality_checks'],
+    edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
   [role.quality_analyst_software]: {
     view: ['*'],
-    edit: ['approval', 'attachments', 'quality_checks'],
+    edit: [],
     transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
   },
   [role.qa_hardware]: {
     view: ['*'],
-    edit: ['approval', 'attachments', 'quality_checks'],
+    edit: [],
     transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
   },
   [role.engineering_maintenance]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'pickup', 'quality_checks'],
+    edit: ['production', 'pickup'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
   },
   [role.hardware_firmware_engineer]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'pickup', 'quality_checks'],
+    edit: ['production', 'pickup'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
   },
   [role.regulatory_affairs]: {
     view: ['*'],
-    edit: ['approval', 'attachments', 'quality_checks'],
+    edit: [],
     transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
   },
   [role.store_inventory]: {
     view: ['*'],
-    edit: ['production', 'attachments', 'pickup', 'quality_checks'],
+    edit: ['production', 'pickup'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
   },
   [role.sales_marketing]: {
     view: ['*'],
-    edit: ['requester_snapshot', 'device_details', 'purpose', 'priority', 'pickup'],
+    edit: ['requester_snapshot', 'device_details', 'purpose', 'priority'],
     transitions: ['DRAFT', 'SUBMITTED'],
   },
 };

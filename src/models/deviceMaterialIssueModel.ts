@@ -6,17 +6,6 @@ import {
 } from '../constants/deviceMaterialIssue';
 import { generateDeviceMaterialIssueNumber } from '../utils/common';
 
-const AttachmentSchema = new Schema(
-  {
-    filename: { type: String, required: true },
-    path: { type: String, required: true },
-    uploaded_by: { type: Schema.Types.ObjectId, ref: 'user' },
-    uploaded_at: { type: Date, default: Date.now },
-    description: { type: String, trim: true },
-  },
-  { _id: false },
-);
-
 const StatusHistorySchema = new Schema(
   {
     status: {
@@ -78,51 +67,24 @@ const DeviceMaterialIssueSchema = new Schema(
     device_details: {
       category: { type: String, trim: true, required: true },
       model: { type: String, trim: true },
-      specification: { type: String, trim: true },
-      serial_number: { type: String, trim: true },
       quantity: { type: Number, min: 1, required: true },
-      unit: { type: String, trim: true },
-      expected_use_duration: { type: String, trim: true },
     },
     purpose: {
       description: { type: String, trim: true, required: true },
-      project_code: { type: String, trim: true },
-      client_reference: { type: String, trim: true },
-      justification: { type: String, trim: true },
     },
     production: {
-      assigned_to: { type: Schema.Types.ObjectId, ref: 'user' },
-      assigned_at: { type: Date },
-      notes: { type: String, trim: true },
       batch_number: { type: String, trim: true },
-      lot_numbers: [{ type: String, trim: true }],
-      prepared_on: { type: Date },
     },
-    approval: {
-      approved_by: { type: Schema.Types.ObjectId, ref: 'user' },
-      approved_at: { type: Date },
-      notes: { type: String, trim: true },
-    },
-    quality_checks: {
-      checklist: [{ type: String, trim: true }],
-      completed_by: { type: Schema.Types.ObjectId, ref: 'user' },
-      completed_at: { type: Date },
-      remarks: { type: String, trim: true },
-    },
-  pickup: {
-      scheduled_for: { type: Date },
-      location: { type: String, trim: true },
+    pickup: {
       issued_by: { type: Schema.Types.ObjectId, ref: 'user' },
       issued_at: { type: Date },
       store_signed_by: { type: Schema.Types.ObjectId, ref: 'user' },
       store_signature_path: { type: String, trim: true },
       store_signed_at: { type: Date },
       store_signed_name: { type: String, trim: true },
-      override_reason: { type: String, trim: true },
       fifo_position: { type: Number, index: true },
     },
     recipient: SignatureSchema,
-    attachments: [AttachmentSchema],
     status_history: [StatusHistorySchema],
     progress_metadata: {
       requested_on: { type: Date, default: Date.now },
@@ -167,47 +129,21 @@ export interface DeviceMaterialIssueDocument extends mongoose.Document {
   device_details: {
     category: string;
     model?: string;
-    specification?: string;
-    serial_number?: string;
     quantity: number;
-    unit?: string;
-    expected_use_duration?: string;
   };
   purpose: {
     description: string;
-    project_code?: string;
-    client_reference?: string;
-    justification?: string;
   };
   production?: {
-    assigned_to?: mongoose.Types.ObjectId;
-    assigned_at?: Date;
-    notes?: string;
     batch_number?: string;
-    lot_numbers?: string[];
-    prepared_on?: Date;
-  };
-  approval?: {
-    approved_by?: mongoose.Types.ObjectId;
-    approved_at?: Date;
-    notes?: string;
-  };
-  quality_checks?: {
-    checklist?: string[];
-    completed_by?: mongoose.Types.ObjectId;
-    completed_at?: Date;
-    remarks?: string;
   };
   pickup?: {
-    scheduled_for?: Date;
-    location?: string;
     issued_by?: mongoose.Types.ObjectId;
     issued_at?: Date;
     store_signed_by?: mongoose.Types.ObjectId;
     store_signature_path?: string;
     store_signed_at?: Date;
     store_signed_name?: string;
-    override_reason?: string;
     fifo_position?: number;
   };
   recipient?: {
@@ -222,7 +158,6 @@ export interface DeviceMaterialIssueDocument extends mongoose.Document {
       user_agent?: string;
     };
   };
-  attachments?: any[];
   status_history?: Array<{
     status: DeviceMaterialIssueStatusType;
     changed_at?: Date;

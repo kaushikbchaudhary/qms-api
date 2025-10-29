@@ -193,7 +193,12 @@ export const ErrorTypes = {
     status: 409,
     code: 'DEVICE_ALREADY_ISSUED',
     message: 'Device request has already been issued.',
-  }
+  },
+  ACCESS_DENIED_TO_DEVICE_REQUEST_EXPORT: {
+    status: 403,
+    code: 'ACCESS_DENIED_TO_DEVICE_REQUEST_EXPORT',
+    message: 'You do not have permission to export device/material issues.',
+  },
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;

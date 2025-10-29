@@ -316,16 +316,13 @@ The device material issue service mirrors the complaint structure but keeps data
 | --- | --- | --- |
 | `POST` | `/device-issue` | Draft or submit a new request (`autoSubmit` flag). |
 | `POST` | `/device-issue/list` | Paginated and filterable listing. |
+| `POST` | `/device-issue/export/pdf` | Export the filtered list as a PDF table. |
 | `GET` | `/device-issue/queue/next` | Peek the oldest request awaiting pickup. |
 | `GET` | `/device-issue/:id` | Retrieve a single request with status history. |
 | `PUT` | `/device-issue/:id` | Update editable sections (subject to role permissions). |
 | `PUT` | `/device-issue/:id/status` | Transition to the next lifecycle status. |
-| `POST` | `/device-issue/:id/attachments` | Upload an attachment (`attachment` field). |
-| `DELETE` | `/device-issue/:id/attachments?path=…` | Remove an attachment reference. |
-| `GET` | `/device-issue/attachments?path=…` | Download an attachment. |
 | `POST` | `/device-issue/signature/upload` | Upload a recipient signature image (`signature` field). |
 | `POST` | `/device-issue/:id/signature` | Record on-site acknowledgement and signature (makes the request `ISSUED`). |
-| `GET` | `/device-issue/:id/pdf` | Stream a PDF replica of the request form. |
 | `POST` | `/device-issue/:id/reopen` | Reopen a closed/rejected request (super-admin override). |
 
 ### Create Request (`POST /device-issue`)
@@ -340,15 +337,10 @@ The device material issue service mirrors the complaint structure but keeps data
   "device_details": {
     "category": "ECG Patch",
     "model": "ECG-P-01",
-    "specification": "Disposable patch kit",
-    "serial_number": "BATCH-2024-0001",
-    "quantity": 15,
-    "unit": "packs"
+    "quantity": 15
   },
   "purpose": {
-    "description": "Production validation batch",
-    "project_code": "MFG-221",
-    "justification": "Pilot lot for QA testing"
+    "description": "Production validation batch"
   },
   "priority": "HIGH",
   "autoSubmit": true
@@ -366,6 +358,16 @@ The service stamps the requester from the authenticated user, seeds status histo
 }
 ```
 Returns `{ "count": number, "list": DeviceMaterialIssue[] }`. Pagination behaviour matches other modules (sort defaults to oldest request date).
+
+### Export list (`POST /device-issue/export/pdf`)
+```json
+{
+  "status": "ISSUED",
+  "sort_by": "progress_metadata.requested_on",
+  "sort_order": 1
+}
+```
+Streams a PDF containing the full result set for the provided filters (ignoring pagination). The report mirrors the inventory table columns—device/material name, model, purpose, quantity, batch number, and the three signature blocks. Only super-admin users can trigger this export.
 
 ### Status Transition (`PUT /device-issue/:id/status`)
 ```json
@@ -388,11 +390,7 @@ Transitions validate against `DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS` and the 
   }
 }
 ```
-Successful acknowledgement stamps `issued_at`, changes status to `ISSUED`, and logs the action in status history. A `FIFO_OVERRIDE_NOT_ALLOWED` error appears if another request is ahead in the queue unless a super-admin includes `override: true` with a justification.
-
-### Attachments & PDF
-* Attachment uploads store binary assets under `uploads/device-material-attachments`. The response includes `{ filename, path }` for reuse.
-* `GET /device-issue/:id/pdf` generates an A4 PDF summary showing requester info, device specs, production notes, approvals, pickup metadata, and full status history.
+Successful acknowledgement stamps `issued_at`, changes status to `ISSUED`, and logs the action in status history. A `FIFO_OVERRIDE_NOT_ALLOWED` error appears if another request is ahead in the queue—requests must be issued in order.
 
 ## Error Handling & Validation
 
