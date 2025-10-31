@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import DeviceMaterialIssueModel from '../../../../models/deviceMaterialIssueModel';
+import User from '../../../../models/userModal';
 import NotificationModel, { NotificationType } from '../../../../models/notificationModel';
 import {
   DeviceMaterialIssueStatus,
@@ -8,7 +9,7 @@ import {
   DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS,
   DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS,
 } from '../../../../constants/deviceMaterialIssue';
-import { RoleType } from '../../../../constants/common';
+import { role, RoleType } from '../../../../constants/common';
 import { createError } from '../../../../utils/createError';
 import {
   emitDeviceMaterialIssueEvent,
@@ -49,10 +50,18 @@ const resolveRoles = (user: any): string[] => {
   return [];
 };
 
+const normalizeRoleName = (roleName: string) => {
+  if (roleName === role.quality_assurance) {
+    return role.qa;
+  }
+  return roleName;
+};
+
 const collectRolePermissions = (roles: string[]) => {
   return roles.reduce(
     (acc, roleName) => {
-      const rule = DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS[roleName as RoleType];
+      const normalized = normalizeRoleName(roleName);
+      const rule = DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS[normalized as RoleType];
       if (!rule) {
         return acc;
       }
@@ -118,6 +127,127 @@ const createNotification = async ({
     type,
     payload,
   });
+};
+
+const buildUserDisplayName = (user: any): string | undefined => {
+  if (!user) {
+    return undefined;
+  }
+  const parts = [user.firstName, user.middleName, user.lastName]
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter((value) => value.length > 0);
+  if (parts.length > 0) {
+    return parts.join(' ');
+  }
+  if (typeof user.emailId === 'string' && user.emailId.trim()) {
+    return user.emailId.trim();
+  }
+  if (typeof user.contact === 'string' && user.contact.trim()) {
+    return user.contact.trim();
+  }
+  return undefined;
+};
+
+const ensureStringId = (value: any): string | undefined => {
+  if (!value) {
+    return undefined;
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  if (value instanceof Types.ObjectId) {
+    return value.toString();
+  }
+  if (typeof value === 'object' && value._id) {
+    return ensureStringId(value._id);
+  }
+  return undefined;
+};
+
+const normalizeToPlainObject = (doc: any) => {
+  if (!doc) {
+    return doc;
+  }
+  if (typeof doc.toObject === 'function') {
+    return doc.toObject({ getters: true, virtuals: true });
+  }
+  return { ...doc };
+};
+
+const attachSignatureSnapshots = async <T>(input: T): Promise<T> => {
+  if (!input) {
+    return input;
+  }
+
+  const items = Array.isArray(input) ? input : [input];
+  const normalized = items.map((doc) => normalizeToPlainObject(doc));
+
+  const userIds = new Set<string>();
+  normalized.forEach((doc: any) => {
+    const requestedById = ensureStringId(doc.requested_by);
+    if (requestedById) {
+      userIds.add(requestedById);
+    }
+    const storeUserId = ensureStringId(doc.pickup?.store_signed_by);
+    if (storeUserId) {
+      userIds.add(storeUserId);
+    }
+  });
+
+  const userMap = new Map<string, any>();
+  if (userIds.size > 0) {
+    const users = await User.find({ _id: { $in: Array.from(userIds) } })
+      .select('firstName middleName lastName emailId contact signature')
+      .lean({ getters: true });
+    users.forEach((user) => {
+      userMap.set(String(user._id), user);
+    });
+  }
+
+  normalized.forEach((doc: any) => {
+    const requestedById = ensureStringId(doc.requested_by);
+    if (!doc.custom_fields || typeof doc.custom_fields !== 'object') {
+      doc.custom_fields = {};
+    }
+    if (requestedById) {
+      const requestedByUser = userMap.get(requestedById);
+      const requestedSignaturePath = requestedByUser?.signature?.path ?? null;
+      if (requestedSignaturePath) {
+        doc.custom_fields.requested_by_signature_path = requestedSignaturePath;
+        if (requestedByUser?.signature?.filename) {
+          doc.custom_fields.requested_by_signature_filename = requestedByUser.signature.filename;
+        }
+      } else {
+        doc.custom_fields.requested_by_signature_path = null;
+        delete doc.custom_fields.requested_by_signature_filename;
+      }
+
+      if ((!doc.requester_snapshot?.name || !doc.requester_snapshot.name.trim()) && requestedByUser) {
+        const name = buildUserDisplayName(requestedByUser);
+        if (name) {
+          doc.requester_snapshot = doc.requester_snapshot ?? {};
+          doc.requester_snapshot.name = name;
+        }
+      }
+    }
+
+    doc.pickup = doc.pickup ?? {};
+    const storeUserId = ensureStringId(doc.pickup.store_signed_by);
+    if (storeUserId) {
+      const storeUser = userMap.get(storeUserId);
+      doc.pickup.store_signature_path = storeUser?.signature?.path ?? null;
+      if ((!doc.pickup.store_signed_name || !doc.pickup.store_signed_name.trim()) && storeUser) {
+        const name = buildUserDisplayName(storeUser);
+        if (name) {
+          doc.pickup.store_signed_name = name;
+        }
+      }
+    } else {
+      doc.pickup.store_signature_path = null;
+    }
+  });
+
+  return (Array.isArray(input) ? normalized : normalized[0]) as T;
 };
 
 const assertSectionPermission = (
@@ -187,7 +317,6 @@ export const createDeviceMaterialIssue = async ({
 
   const { custom_fields, ...restPayload } = payload ?? {};
   const signaturePath = user?.signature?.path;
-  const signatureFilename = user?.signature?.filename;
   const capturedAt = new Date();
 
   if (!signaturePath) {
@@ -205,13 +334,6 @@ export const createDeviceMaterialIssue = async ({
     customFields.requested_by_name = requesterName;
   }
   customFields.requested_by_signed_at = capturedAt;
-
-  if (signaturePath) {
-    customFields.requested_by_signature_path = signaturePath;
-    if (signatureFilename) {
-      customFields.requested_by_signature_filename = signatureFilename;
-    }
-  }
 
   const request = await DeviceMaterialIssueModel.create({
     ...restPayload,
@@ -269,7 +391,7 @@ export const createDeviceMaterialIssue = async ({
     });
   }
 
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 export const listDeviceMaterialIssues = async (query: any = {}, user?: any) => {
@@ -302,7 +424,12 @@ export const listDeviceMaterialIssues = async (query: any = {}, user?: any) => {
     }
   }
 
-  return (DeviceMaterialIssueModel as any).paginate(payload, condition);
+  const result = await (DeviceMaterialIssueModel as any).paginate(payload, condition);
+  const listWithSignatures = await attachSignatureSnapshots(result.list ?? []);
+  return {
+    ...result,
+    list: listWithSignatures,
+  };
 };
 
 export const getDeviceMaterialIssueById = async (id: string) => {
@@ -319,7 +446,7 @@ export const getDeviceMaterialIssueById = async (id: string) => {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
 
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 export const updateDeviceMaterialIssue = async ({
@@ -365,7 +492,7 @@ export const updateDeviceMaterialIssue = async ({
       status: request.status,
     });
   }
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 export const prepareDeviceMaterialIssueForPickup = async ({
@@ -388,8 +515,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   assertSectionPermission(permissions, 'production');
   assertSectionPermission(permissions, 'pickup');
 
-  const signaturePath = user?.signature?.path;
-  if (!signaturePath) {
+  if (!user?.signature?.path) {
     throw createError(
       'INVALID_INPUT',
       'A stored signature is required to sign off this request.',
@@ -400,7 +526,6 @@ export const prepareDeviceMaterialIssueForPickup = async ({
 
   request.pickup = request.pickup ?? {};
   request.pickup.store_signed_by = resolveObjectId(user?._id);
-  request.pickup.store_signature_path = signaturePath;
   request.pickup.store_signed_at = new Date();
   request.pickup.store_signed_name = [
     user?.firstName,
@@ -439,7 +564,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
     });
   }
 
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 const canTransition = (
@@ -493,7 +618,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
   }
 
   if (request.status === newStatus) {
-    return request;
+    return attachSignatureSnapshots(request);
   }
 
   const roles = resolveRoles(user);
@@ -573,7 +698,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
     });
   }
 
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 export const recordRecipientSignature = async ({
@@ -686,7 +811,7 @@ export const recordRecipientSignature = async ({
     actorId: resolveObjectId(user?._id),
   });
 
-  return request;
+  return attachSignatureSnapshots(request);
 };
 
 export const getNextReadyForPickup = async () => {

@@ -1,7 +1,11 @@
 // schemas/userSchema.ts
 import { z } from 'zod';
-import {role} from "../../../../constants/common";
+import { role } from '../../../../constants/common';
 const roleValues = Object.values(role) as [string, ...string[]];
+const ROLE_INPUT_ALIASES: Record<string, string> = {
+    qa: role.quality_assurance,
+    'quality-assurance': role.quality_assurance,
+};
 // Helper for encrypted string validation
 const encryptedStringSchema = z.string().min(1, { message: "Required field" });
 
@@ -22,7 +26,9 @@ export const CreateUserBody = z.object({
         .transform(val => {
             // Ensure consistent output format (always array)
             if (!val) return undefined;
-            return Array.isArray(val) ? val : [val];
+            const asArray = Array.isArray(val) ? val : [val];
+            const normalized = asArray.map((item) => ROLE_INPUT_ALIASES[item] ?? item);
+            return Array.from(new Set(normalized));
         }),
     organization: encryptedStringSchema.optional(),
     signature: z.object({

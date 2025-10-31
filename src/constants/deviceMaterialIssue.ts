@@ -64,6 +64,11 @@ export const DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS: Record<
     edit: [],
     transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
   },
+  [role.quality_assurance]: {
+    view: ['*'],
+    edit: [],
+    transitions: ['UNDER_REVIEW', 'APPROVED', 'REJECTED'],
+  },
   [role.software]: {
     view: ['*'],
     edit: ['production'],

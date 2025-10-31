@@ -18,6 +18,11 @@ export const permissions = {
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
+        [role.quality_assurance]: {
+            view: ['*'],
+            edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+        },
         [role.production]: {
             view: ['*'],
             edit: ['investigation'],
@@ -91,6 +96,7 @@ export const permissions = {
             role.super_admin,
             role.support,
             role.qa,
+            role.quality_assurance,
             role.production,
             role.quality_analyst_software,
             role.qa_hardware,
@@ -104,6 +110,7 @@ export const permissions = {
             'SUPER_ADMIN',
             role.production,
             role.qa,
+            role.quality_assurance,
             role.software,
             role.hardware,
             role.ai_ml_team,
@@ -122,6 +129,7 @@ export const permissions = {
             role.super_admin,
             role.production,
             role.qa,
+            role.quality_assurance,
             role.support,
             role.quality_analyst_software,
             role.qa_hardware,
@@ -134,6 +142,7 @@ export const permissions = {
             role.super_admin,
             role.support,
             role.qa,
+            role.quality_assurance,
             role.quality_analyst_software,
             role.qa_hardware,
             role.regulatory_affairs,
@@ -143,6 +152,7 @@ export const permissions = {
             'SUPER_ADMIN',
             role.super_admin,
             role.qa,
+            role.quality_assurance,
             role.quality_analyst_software,
             role.qa_hardware,
             role.regulatory_affairs,

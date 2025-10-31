@@ -325,6 +325,8 @@ The device material issue service mirrors the complaint structure but keeps data
 | `POST` | `/device-issue/:id/signature` | Record on-site acknowledgement and signature (makes the request `ISSUED`). |
 | `POST` | `/device-issue/:id/reopen` | Reopen a closed/rejected request (super-admin override). |
 
+> Signature images for the requester and store personnel are resolved from the associated user profile whenever a request is read. The request record keeps the user reference and timestamps only, so updating a user's stored signature automatically reflects in list/detail responses and PDF exports.
+
 ### Create Request (`POST /device-issue`)
 ```json
 {

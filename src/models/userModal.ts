@@ -73,6 +73,7 @@ export const userSchema = new mongoose.Schema(
                 role.hardware,
                 role.ai_ml_team,
                 role.qc_team,
+                role.quality_assurance,
                 role.quality_analyst_software,
                 role.qa_hardware,
                 role.engineering_maintenance,

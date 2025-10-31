@@ -144,7 +144,7 @@ const formatQuantity = (request: any): string => {
   return unit ? `${escapeHtml(qty)} ${escapeHtml(unit)}` : escapeHtml(qty);
 };
 
-const SIGNATURE_MIME_MAP: Record<string, string> = {
+const IMAGE_MIME_MAP: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -161,26 +161,60 @@ const resolveFilePath = (targetPath: string) => {
   return path.resolve(process.cwd(), normalized);
 };
 
-const loadSignatureDataUri = (signaturePath?: string | null) => {
-  if (!signaturePath) {
+const loadImageDataUri = (targetPath?: string | null) => {
+  if (!targetPath) {
     return null;
   }
 
-  if (/^data:/i.test(signaturePath) || /^https?:\/\//i.test(signaturePath)) {
-    return signaturePath;
+  if (/^data:/i.test(targetPath) || /^https?:\/\//i.test(targetPath)) {
+    return targetPath;
   }
 
-  const absolutePath = resolveFilePath(signaturePath);
+  const absolutePath = resolveFilePath(targetPath);
 
   try {
     const binary = fs.readFileSync(absolutePath);
     const ext = path.extname(absolutePath).toLowerCase();
-    const mime = SIGNATURE_MIME_MAP[ext] ?? 'image/png';
+    const mime = IMAGE_MIME_MAP[ext] ?? 'image/png';
     return `data:${mime};base64,${binary.toString('base64')}`;
   } catch (error) {
-    console.warn('Failed to load signature for export:', signaturePath, error);
+    console.warn('Failed to load image for export:', targetPath, error);
     return null;
   }
+};
+
+const resolveAssetDataUri = (envKey: string, fallbacks: string[] = []) => {
+  const envPath = process.env[envKey];
+  if (envPath) {
+    if (/^data:/i.test(envPath) || /^https?:\/\//i.test(envPath)) {
+      return envPath;
+    }
+    const absoluteEnvPath = path.isAbsolute(envPath) ? envPath : path.resolve(process.cwd(), envPath);
+    if (fs.existsSync(absoluteEnvPath)) {
+      const dataUri = loadImageDataUri(absoluteEnvPath);
+      if (dataUri) {
+        return dataUri;
+      }
+    }
+  }
+
+  const candidates: string[] = [];
+  for (const fallback of fallbacks) {
+    if (!fallback) continue;
+    candidates.push(path.resolve(process.cwd(), fallback));
+    candidates.push(path.resolve(__dirname, '../../../../', fallback));
+  }
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      const dataUri = loadImageDataUri(candidate);
+      if (dataUri) {
+        return dataUri;
+      }
+    }
+  }
+
+  return null;
 };
 
 const formatSignatureBlock = ({
@@ -193,7 +227,7 @@ const formatSignatureBlock = ({
   const formattedDate = formatOptionalDate(signedAt);
   const pieces: string[] = [];
 
-  const signatureDataUri = loadSignatureDataUri(signaturePath);
+  const signatureDataUri = loadImageDataUri(signaturePath);
 
   if (signatureDataUri) {
     pieces.push(
@@ -211,8 +245,6 @@ const formatSignatureBlock = ({
 const buildTableRows = (issues: any[]) =>
   issues
     .map((request, index) => {
-      const requestedByName =
-        getCustomFieldString(request, 'requested_by_name') ?? request.requester_snapshot?.name;
       const requestedBySignedAt =
         getCustomFieldDate(request, 'requested_by_signed_at') ?? request.progress_metadata?.requested_on;
       const requestedBySignaturePath = getCustomFieldString(request, 'requested_by_signature_path');
@@ -252,7 +284,15 @@ const buildTableRows = (issues: any[]) =>
     })
     .join('');
 
-const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
+const buildHtmlDocument = (
+  issues: any[],
+  query: ExportQuery,
+  assets: {
+    logo?: string | null;
+    masterCopy?: string | null;
+    controlledCopy?: string | null;
+  },
+) => {
   const requestedDate =
     issues.length === 1
       ? formatDate(issues[0]?.progress_metadata?.requested_on ?? issues[0]?.created_at)
@@ -307,21 +347,33 @@ const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
       }
       .header-table .logo-cell {
         width: 110px;
+        height: 65px;
       }
       .header-table .title {
         font-size: 14pt;
         font-weight: 600;
+        line-height: 1.2;
+        text-transform: none;
+      }
+      .header-table .title-form {
+        font-size: 12pt;
+        font-weight: 500;
+        text-transform: none;
+      }
+      .master-copy-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 48px;
+        margin-bottom: 12px;
+      }
+      .master-copy-wrapper img {
+        max-height: 42px;
+        object-fit: contain;
       }
       .header-table .label {
         font-weight: 600;
         width: 130px;
-      }
-      .form-title {
-        text-align: center;
-        font-size: 14pt;
-        font-weight: 600;
-        text-transform: none;
-        margin: 4px 0 12px;
       }
       .meta-row {
         font-size: 11pt;
@@ -371,26 +423,46 @@ const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
       }
       .footer {
         position: fixed;
+        left: 16mm;
         right: 16mm;
         bottom: 12mm;
         font-size: 9pt;
         color: #555;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
       }
-      .footer::after {
+      .footer-stamp {
+        min-height: 24px;
+        min-width: 120px;
+        display: flex;
+        align-items: center;
+      }
+      .footer-stamp img {
+        max-height: 32px;
+        object-fit: contain;
+      }
+      .footer .page-info::after {
         content: "Page " counter(page) " of " counter(pages);
       }
     </style>
   </head>
   <body>
     <div class="container">
+      <div class="master-copy-wrapper">
+        ${assets.masterCopy ? `<img src="${assets.masterCopy}" alt="Master copy" />` : '&nbsp;'}
+      </div>
       <table class="header-table">
         <tr>
-          <td class="logo-cell" rowspan="3">&nbsp;</td>
-          <th class="title" rowspan="3">${escapeHtml(ORGANISATION_NAME)}</th>
+          <td class="logo-cell" rowspan="3">
+            ${assets.logo ? `<img src="${assets.logo}" alt="Organisation logo" style="max-height: 60px; max-width: 100%; object-fit: contain;" />` : '&nbsp;'}
+          </td>
+          <th class="title">${escapeHtml(ORGANISATION_NAME)}</th>
           <td class="label">Document number</td>
           <td>${escapeHtml(DOCUMENT_NUMBER)}</td>
         </tr>
         <tr>
+          <td class="title-form" rowspan="2">Device/Material Issue request form</td>
           <td class="label">Revision No.</td>
           <td>${escapeHtml(REVISION_NUMBER)}</td>
         </tr>
@@ -400,10 +472,8 @@ const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
         </tr>
       </table>
 
-      <h1 class="form-title">Device/Material Issue request form</h1>
-
       <div class="meta-row">
-        <strong>Date:</strong> ${requestedDate} &nbsp;&nbsp; <strong>Scope:</strong> ${scopeLabel}
+        <strong>Date:</strong> ${requestedDate}
       </div>
 
       <table class="data-table">
@@ -427,7 +497,12 @@ const buildHtmlDocument = (issues: any[], query: ExportQuery) => {
 
       <p class="note">${escapeHtml(FOOTER_NOTE)}</p>
     </div>
-    <div class="footer"></div>
+    <div class="footer">
+      <div class="footer-stamp">
+        ${assets.controlledCopy ? `<img src="${assets.controlledCopy}" alt="Controlled copy" />` : '&nbsp;'}
+      </div>
+      <div class="page-info"></div>
+    </div>
   </body>
 </html>`;
 };
@@ -478,8 +553,30 @@ export const generateDeviceMaterialIssueListPdf = async ({
     },
     user,
   );
+  const logoDataUri = resolveAssetDataUri('DEVICE_MATERIAL_PDF_LOGO_PATH', [
+    'public/logo/oom_logo_black.svg',
+    'public/logo/oom_logo_black.png',
+  ]);
+  const masterCopyDataUri = resolveAssetDataUri('DEVICE_MATERIAL_PDF_MASTER_COPY_PATH', [
+    'public/logo/mastercopy  2.jpeg',
+    'public/logo/mastercopy 2.jpeg',
+    'public/logo/mastercopy.jpeg',
+    'public/logo/mastercopy.jpg',
+    'public/logo/mastercopy.png',
+  ]);
+  const controlledCopyDataUri = resolveAssetDataUri('DEVICE_MATERIAL_PDF_CONTROLLED_COPY_PATH', [
+    'public/logo/Controlled copy stamp 1.jpg',
+    'public/logo/controlled copy stamp 1.jpg',
+    'public/logo/controlled copy stamp.jpg',
+    'public/logo/controlled_copy_stamp.jpg',
+    'public/logo/controlled_copy_stamp.png',
+  ]);
 
-  const html = buildHtmlDocument(issues, query);
+  const html = buildHtmlDocument(issues, query, {
+    logo: logoDataUri,
+    masterCopy: masterCopyDataUri,
+    controlledCopy: controlledCopyDataUri,
+  });
 
   let browser: Browser | null = null;
   try {

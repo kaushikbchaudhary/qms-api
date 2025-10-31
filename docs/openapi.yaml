@@ -2113,6 +2113,7 @@ components:
           type: string
         store_signature_path:
           type: string
+          readOnly: true
         store_signed_at:
           type: string
           format: date-time
