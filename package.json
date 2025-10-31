@@ -1,6 +1,6 @@
 {
   "name": "qms-api",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A Node.js backend service for the Quality Management System (QMS).",
   "main": "index.js",
   "engines": {
@@ -13,6 +13,7 @@
     "clean": "rm -rf dist",
     "seed:master": "ts-node src/seeders/masterSeeder.ts",
     "seed:superadmin": "ts-node src/seeders/superAdminSeeder.ts",
+    "change-password": "ts-node src/scripts/changeUserPassword.ts",
     "postman:generate": "npx openapi-to-postmanv2 -s docs/openapi.yaml -o docs/postman_collection.json -p"
   },
   "repository": {
