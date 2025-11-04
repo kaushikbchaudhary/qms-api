@@ -309,3 +309,43 @@ export const linkCapaToComplaint = async ({
 
   return mapCapaDocument(document.toObject());
 };
+
+export const listCapas = async ({
+  page = 1,
+  pageSize = 10,
+  search,
+}: {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}) => {
+  const normalizedPage = Number.isFinite(page) && page && page > 0 ? Math.floor(page) : 1;
+  const normalizedPageSize =
+    Number.isFinite(pageSize) && pageSize && pageSize > 0 ? Math.min(Math.floor(pageSize), 100) : 10;
+
+  const filter: Record<string, any> = {};
+  const trimSearch = typeof search === 'string' ? search.trim() : '';
+  if (trimSearch.length) {
+    const regex = new RegExp(trimSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [
+      { capa_id: regex },
+      { source_of_non_conformance: regex },
+      { description: regex },
+      { 'prepared_by.name': regex },
+    ];
+  }
+
+  const skip = (normalizedPage - 1) * normalizedPageSize;
+
+  const [items, total] = await Promise.all([
+    CapaModel.find(filter).sort({ created_at: -1 }).skip(skip).limit(normalizedPageSize).lean(),
+    CapaModel.countDocuments(filter),
+  ]);
+
+  return {
+    list: items.map(mapCapaDocument),
+    page: normalizedPage,
+    pageSize: normalizedPageSize,
+    total,
+  };
+};

@@ -13,6 +13,7 @@
     "clean": "rm -rf dist",
     "seed:master": "ts-node src/seeders/masterSeeder.ts",
     "seed:superadmin": "ts-node src/seeders/superAdminSeeder.ts",
+    "seed:test-users": "ts-node src/scripts/seedTestUsers.ts",
     "change-password": "ts-node src/scripts/changeUserPassword.ts",
     "postman:generate": "npx openapi-to-postmanv2 -s docs/openapi.yaml -o docs/postman_collection.json -p"
   },

@@ -399,7 +399,50 @@ The CAPA endpoint generates a PDF that mirrors the official **FOR/QAD/026/01** t
 
 | Method | Path | Description | Auth |
 | --- | --- | --- | --- |
+| `GET` | `/capa` | Paginated CAPA records with optional search. | Yes |
 | `POST` | `/capa` | Create a CAPA record, render the PDF, and return the storage path. | Yes |
+
+### List CAPA (`GET /capa`)
+
+Query parameters:
+- `page` (default `1`)
+- `pageSize` (default `10`, max `100`)
+- `search` (optional text match on CAPA ID, source, description, preparer)
+
+Response:
+```json
+{
+  "success": true,
+  "message": "CAPA records fetched successfully.",
+  "data": {
+    "list": [
+      {
+        "capaId": "CAPA-9V3K1XG7",
+        "initiationDate": "2025-04-21T00:00:00.000Z",
+        "sourceOfNonConformance": "Calibration failure during line audit.",
+        "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
+        "isRepeated": true,
+        "proceedToCapa": true,
+        "remarks": "Hold shipment for the affected batch.",
+        "correction": "Reload firmware package v1.8 and re-qualify modules.",
+        "correctiveAction": "Update programming SOP to enforce checksum verification prior to release.",
+        "preventiveAction": "Integrate automated post-flash validation into CI pipeline.",
+        "preparedBy": {
+          "name": "Anita Sharma",
+          "designation": "Sr. Quality Engineer"
+        },
+        "fileUrl": "uploads/capa/CAPA_21-04-2025_1734785678901.pdf",
+        "linkedComplaint": "65b12f...",
+        "linkedNc": null,
+        "createdAt": "2025-04-21T10:32:59.000Z"
+      }
+    ],
+    "page": 1,
+    "pageSize": 10,
+    "total": 5
+  }
+}
+```
 
 ### Create CAPA (`POST /capa`)
 

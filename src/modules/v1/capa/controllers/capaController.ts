@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { successResponse } from '../../../../utils/httpResponse';
-import { createCapaRecord, listAvailableCapas, findCapaByIdentifier } from '../services/capaService';
+import { createCapaRecord, listAvailableCapas, findCapaByIdentifier, listCapas } from '../services/capaService';
 import { CreateCapaSchema } from '../validators/capaSchema';
 
 export const createCapa = async (req: any, res: Response) => {
@@ -29,4 +29,15 @@ export const getCapaById = async (req: any, res: Response) => {
   successResponse(res, 'CAPA record fetched successfully.', {
     capa,
   });
+};
+
+export const listCapaRecords = async (req: any, res: Response) => {
+  const { page, pageSize, search } = req.query ?? {};
+  const response = await listCapas({
+    page: page ? Number(page) : undefined,
+    pageSize: pageSize ? Number(pageSize) : undefined,
+    search: typeof search === 'string' ? search : undefined,
+  });
+
+  successResponse(res, 'CAPA records fetched successfully.', response);
 };
