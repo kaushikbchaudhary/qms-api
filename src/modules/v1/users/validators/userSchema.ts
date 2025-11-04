@@ -8,10 +8,19 @@ const ROLE_INPUT_ALIASES: Record<string, string> = {
 };
 // Helper for encrypted string validation
 const encryptedStringSchema = z.string().min(1, { message: "Required field" });
+const optionalEncryptedStringSchema = z.preprocess(
+    (value) => {
+        if (value === '' || value === null || value === undefined) {
+            return undefined;
+        }
+        return value;
+    },
+    encryptedStringSchema.optional()
+);
 
 export const CreateUserBody = z.object({
     firstName: encryptedStringSchema,
-    middleName: encryptedStringSchema.optional(),
+    middleName: optionalEncryptedStringSchema,
     lastName: encryptedStringSchema,
     contact: encryptedStringSchema,
     countryCode: encryptedStringSchema,
