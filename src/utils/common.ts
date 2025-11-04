@@ -10,6 +10,12 @@ export const generateDeviceMaterialIssueNumber = (): string => {
   return `DMIR-${timestampPart}${randomPart}`;
 }
 
+export const generateCapaIdentifier = (): string => {
+  const timestampPart = Date.now().toString(36).slice(-6).toUpperCase();
+  const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `CAPA-${timestampPart}${randomPart}`;
+}
+
 export const escapeRegExp = (pattern: string) => {
   return (pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).trim();
 }

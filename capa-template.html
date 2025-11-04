@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Corrective or Preventive Action Request</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        color: #000;
+        background: #fff;
+      }
+      .page {
+        position: relative;
+        width: 210mm;
+        height: 297mm;
+        margin: 0 auto;
+      }
+      .frame {
+        position: absolute;
+        top: 10mm;
+        left: 10mm;
+        right: 10mm;
+        bottom: 12mm;
+        border: 1px solid #000;
+        padding: 8mm 10mm;
+      }
+      .header {
+        text-align: center;
+        margin-bottom: 6mm;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 14pt;
+        text-transform: uppercase;
+        letter-spacing: 0.5pt;
+      }
+      .header h2 {
+        margin: 4mm 0 0;
+        font-size: 13pt;
+        font-weight: bold;
+      }
+      .document-info {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6mm;
+        font-size: 10pt;
+      }
+      .document-info th,
+      .document-info td {
+        border: 1px solid #000;
+        padding: 3mm;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .document-info th {
+        background: #f5f5f5;
+        font-weight: bold;
+        width: 35%;
+      }
+      .section-title {
+        font-weight: bold;
+        font-size: 11pt;
+        margin: 6mm 0 3mm;
+        text-transform: uppercase;
+        letter-spacing: 0.5pt;
+      }
+      .details-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+      }
+      .details-table th,
+      .details-table td {
+        border: 1px solid #000;
+        padding: 3mm;
+        vertical-align: top;
+      }
+      .details-table th {
+        width: 32%;
+        background: #f9f9f9;
+        text-align: left;
+      }
+      .details-table td.multiline {
+        min-height: 28mm;
+      }
+      .details-table .checkbox-group {
+        display: flex;
+        gap: 8mm;
+        align-items: center;
+      }
+      .details-table .checkbox-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4mm;
+        font-size: 10pt;
+      }
+      .details-table .checkbox {
+        display: inline-block;
+        width: 12pt;
+        height: 12pt;
+        border: 1px solid #000;
+        text-align: center;
+        line-height: 12pt;
+        font-size: 10pt;
+      }
+      .details-table .value {
+        white-space: pre-wrap;
+        word-break: break-word;
+        overflow: hidden;
+      }
+      .details-table .signature-block {
+        display: flex;
+        justify-content: space-between;
+        gap: 10mm;
+      }
+      .details-table .signature-block .field {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2mm;
+      }
+      .details-table .signature-block .field span {
+        border: 1px solid #000;
+        min-height: 10mm;
+        padding: 2mm;
+      }
+      .static-area {
+        margin-top: 6mm;
+      }
+      .static-area table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+      }
+      .static-area th,
+      .static-area td {
+        border: 1px solid #000;
+        padding: 3mm;
+        height: 12mm;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .static-area th {
+        width: 35%;
+        background: #f5f5f5;
+        font-weight: bold;
+      }
+      .footer {
+        position: absolute;
+        bottom: 6mm;
+        left: 10mm;
+        right: 10mm;
+        font-size: 8pt;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="frame">
+        <div class="header">
+          <h1>Kali Medtech Pvt Ltd.</h1>
+          <h2>Corrective or Preventive Action Request</h2>
+        </div>
+
+        <table class="document-info">
+          <tr>
+            <th>Document No.</th>
+            <td>FOR/QAD/026/01</td>
+            <th>Revision No.</th>
+            <td>03</td>
+          </tr>
+          <tr>
+            <th>Effective Date</th>
+            <td>21/04/2025</td>
+            <th>CAPA Initiation Date</th>
+            <td>{{capaInitiationDate}}</td>
+          </tr>
+        </table>
+
+        <div class="section-title">CAPA Details</div>
+        <table class="details-table">
+          <tr>
+            <th>Source of Non-Conformance</th>
+            <td class="value">{{sourceOfNonConformance}}</td>
+          </tr>
+          <tr>
+            <th>Description</th>
+            <td class="value multiline">{{description}}</td>
+          </tr>
+          <tr>
+            <th>Is Non-conformity Repeated?</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{isRepeatedYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{isRepeatedNo}}</span>
+                  <span>No</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Root Cause Analysis</th>
+            <td class="value multiline">{{rootCauseAnalysis}}</td>
+          </tr>
+          <tr>
+            <th>Remarks</th>
+            <td class="value multiline">{{remarks}}</td>
+          </tr>
+          <tr>
+            <th>Correction</th>
+            <td class="value multiline">{{correction}}</td>
+          </tr>
+          <tr>
+            <th>Corrective Action</th>
+            <td class="value multiline">{{correctiveAction}}</td>
+          </tr>
+          <tr>
+            <th>Preventive Action</th>
+            <td class="value multiline">{{preventiveAction}}</td>
+          </tr>
+          <tr>
+            <th>Proceed to CAPA</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{proceedToCapaYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{proceedToCapaNo}}</span>
+                  <span>No</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Prepared By</th>
+            <td>
+              <div class="signature-block">
+                <div class="field">
+                  <strong>Name</strong>
+                  <span>{{preparedByName}}</span>
+                </div>
+                <div class="field">
+                  <strong>Designation</strong>
+                  <span>{{preparedByDesignation}}</span>
+                </div>
+                <div class="field">
+                  <strong>Signature</strong>
+                  <span></span>
+                </div>
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <div class="section-title">For Official Use (To be filled manually)</div>
+        <div class="static-area">
+          <table>
+            <tr>
+              <th>CAPA No.</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Team for analyzing non-conformities</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>CAPA Owner / Responsible Person</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Due Date</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Correction approved by (MR / QAD / CEO)</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Extension Requests / Approval</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Action Completed By</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Completed Action Reviewed &amp; Approved By</th>
+              <td></td>
+            </tr>
+            <tr>
+              <th>Effectiveness Verification &amp; Closure</th>
+              <td></td>
+            </tr>
+          </table>
+        </div>
+
+        <div class="footer">© EPPS Services Ltd. Template licensed. Page 1 of 1</div>
+      </div>
+    </div>
+  </body>
+</html>
+

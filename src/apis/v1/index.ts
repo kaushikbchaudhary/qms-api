@@ -7,6 +7,7 @@ import authRouter from "../../modules/v1/users/routers/authRouter";
 import notificationRouter from "../../modules/v1/notification/routers/notificationRouter";
 import siteConfigRouter from "../../modules/v1/siteConfig/routers/siteConfigRouter";
 import deviceMaterialIssueRouter from "../../modules/v1/deviceMaterialIssue/routers/deviceMaterialIssueRouter";
+import capaRouter from "../../modules/v1/capa/routers/capaRouter";
 
 export default () => {
   const api = express.Router();
@@ -15,6 +16,7 @@ export default () => {
   api.use('/master', masterRouter);
   api.use('/complaint', complaintRouter);
   api.use('/device-issue', deviceMaterialIssueRouter);
+  api.use('/capa', capaRouter);
   api.use('/users', usersRouter);
   api.use('/auth', authRouter);
   api.use('/notifications', notificationRouter);

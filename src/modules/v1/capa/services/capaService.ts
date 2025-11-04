@@ -1,0 +1,311 @@
+import path from 'node:path';
+import { promises as fs, existsSync } from 'node:fs';
+import { Types } from 'mongoose';
+import puppeteer, { Browser } from 'puppeteer';
+import CapaModel from '../../../../models/capaModel';
+import { CreateCapaInput } from '../validators/capaSchema';
+import { createError } from '../../../../utils/createError';
+import { generateCapaIdentifier, getPublicFilePath } from '../../../../utils/common';
+
+const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
+
+const PLACEHOLDER = '—';
+const CHECKED = '☑';
+const UNCHECKED = '☐';
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => {
+    switch (char) {
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      case "'":
+        return '&#39;';
+      default:
+        return char;
+    }
+  });
+
+const sanitize = (value?: string | null) => {
+  if (value === undefined || value === null) {
+    return PLACEHOLDER;
+  }
+  const trimmed = value.trim();
+  if (!trimmed.length) {
+    return PLACEHOLDER;
+  }
+  return escapeHtml(trimmed).replace(/\r?\n/g, '<br />');
+};
+
+const formatDate = (date: Date) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+
+const toCheckbox = (value: boolean) => (value ? CHECKED : UNCHECKED);
+
+const resolveTemplatePath = () => {
+  const candidates = [
+    path.resolve(process.cwd(), 'capa-template.html'),
+    path.resolve(process.cwd(), 'qms-api', 'capa-template.html'),
+    path.resolve(PROJECT_ROOT, 'capa-template.html'),
+  ];
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  throw createError('FILE_NOT_FOUND', 'CAPA template not found on server.');
+};
+
+let cachedTemplate: string | null = null;
+let cachedTemplatePath: string | null = null;
+
+const loadTemplate = async () => {
+  const templatePath = resolveTemplatePath();
+  if (cachedTemplate && cachedTemplatePath === templatePath) {
+    return cachedTemplate;
+  }
+  const template = await fs.readFile(templatePath, 'utf-8');
+  cachedTemplate = template;
+  cachedTemplatePath = templatePath;
+  return template;
+};
+
+const applyTemplate = (template: string, tokens: Record<string, string>) =>
+  template.replace(/{{\s*([\w]+)\s*}}/g, (_match, key: string) => tokens[key] ?? PLACEHOLDER);
+
+const ensureOutputDir = async () => {
+  const outputDir = path.resolve(process.cwd(), 'uploads', 'capa');
+  await fs.mkdir(outputDir, { recursive: true });
+  return outputDir;
+};
+
+const buildTokens = (payload: CreateCapaInput) => {
+  const {
+    capaInitiationDate,
+    sourceOfNonConformance,
+    description,
+    isRepeated,
+    proceedToCapa,
+    rootCauseAnalysis,
+    remarks,
+    correction,
+    correctiveAction,
+    preventiveAction,
+    createdBy,
+  } = payload;
+
+  return {
+    capaInitiationDate: formatDate(capaInitiationDate),
+    sourceOfNonConformance: sanitize(sourceOfNonConformance),
+    description: sanitize(description),
+    isRepeatedYes: toCheckbox(Boolean(isRepeated)),
+    isRepeatedNo: toCheckbox(!Boolean(isRepeated)),
+    rootCauseAnalysis: sanitize(rootCauseAnalysis),
+    remarks: sanitize(remarks),
+    correction: sanitize(correction),
+    correctiveAction: sanitize(correctiveAction),
+    preventiveAction: sanitize(preventiveAction),
+    proceedToCapaYes: toCheckbox(Boolean(proceedToCapa)),
+    proceedToCapaNo: toCheckbox(!Boolean(proceedToCapa)),
+    preparedByName: sanitize(createdBy.name),
+    preparedByDesignation: sanitize(createdBy.designation),
+  };
+};
+
+const buildFilename = (capaInitiationDate: Date) => {
+  const formattedDate = formatDate(capaInitiationDate).replace(/\//g, '-');
+  const timestamp = Date.now();
+  return `CAPA_${formattedDate}_${timestamp}.pdf`;
+};
+
+const mapCapaDocument = (document: any) => {
+  if (!document) {
+    return null;
+  }
+
+  return {
+    capaId: document.capa_id,
+    initiationDate: document.capa_initiation_date,
+    sourceOfNonConformance: document.source_of_non_conformance ?? null,
+    description: document.description ?? null,
+    isRepeated: Boolean(document.is_repeated),
+    proceedToCapa: Boolean(document.proceed_to_capa),
+    remarks: document.remarks ?? null,
+    correction: document.correction ?? null,
+    correctiveAction: document.corrective_action ?? null,
+    preventiveAction: document.preventive_action ?? null,
+    preparedBy: document.prepared_by ?? null,
+    fileUrl: document.pdf?.path ?? null,
+    linkedComplaint: document.linked_complaint ? String(document.linked_complaint) : null,
+    linkedNc: typeof document.linked_nc === 'string' && document.linked_nc.trim().length
+      ? document.linked_nc
+      : null,
+    createdAt: document.created_at ?? null,
+  };
+};
+
+export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => {
+  const template = await loadTemplate();
+  const tokens = buildTokens(payload);
+  const html = applyTemplate(template, tokens);
+
+  const outputDir = await ensureOutputDir();
+  const filename = buildFilename(payload.capaInitiationDate);
+  const absolutePath = path.join(outputDir, filename);
+
+  let browser: Browser | null = null;
+
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    const pdfBuffer = await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      margin: { top: '0mm', bottom: '0mm', left: '0mm', right: '0mm' },
+    });
+
+    await fs.writeFile(absolutePath, pdfBuffer);
+
+    const filePath = getPublicFilePath('capa', filename);
+    const capaId = generateCapaIdentifier();
+
+    const document = await CapaModel.create({
+      capa_id: capaId,
+      capa_initiation_date: payload.capaInitiationDate,
+      source_of_non_conformance: payload.sourceOfNonConformance,
+      description: payload.description,
+      is_repeated: Boolean(payload.isRepeated),
+      proceed_to_capa: Boolean(payload.proceedToCapa),
+      root_cause_analysis: payload.rootCauseAnalysis,
+      remarks: payload.remarks,
+      correction: payload.correction,
+      corrective_action: payload.correctiveAction,
+      preventive_action: payload.preventiveAction,
+      prepared_by: {
+        name: payload.createdBy.name,
+        designation: payload.createdBy.designation,
+      },
+      pdf: {
+        filename,
+        path: filePath,
+        generated_at: new Date(),
+      },
+      created_by: user?._id,
+      created_by_snapshot: user
+        ? {
+            name: user?.name ?? user?.fullName ?? undefined,
+            designation: user?.designation ?? undefined,
+          }
+        : undefined,
+    });
+
+    return {
+      capaId,
+      fileUrl: filePath,
+      document,
+    };
+  } catch (error: any) {
+    console.error('Failed to create CAPA record:', error);
+    throw createError('INTERNAL_ERROR', 'Failed to generate CAPA PDF.');
+  } finally {
+    if (browser) {
+      await browser.close().catch((closeError) => {
+        console.warn('Unable to close Puppeteer browser for CAPA generation:', closeError);
+      });
+    }
+  }
+};
+
+const availableFilter = {
+  $and: [
+    { $or: [{ linked_complaint: null }, { linked_complaint: { $exists: false } }] },
+    { $or: [{ linked_nc: null }, { linked_nc: { $exists: false } }, { linked_nc: '' }] },
+  ],
+};
+
+export const listAvailableCapas = async () => {
+  const records = await CapaModel.find(availableFilter)
+    .sort({ created_at: -1 })
+    .limit(50)
+    .lean();
+
+  return records.map(mapCapaDocument);
+};
+
+export const findCapaByIdentifier = async (capaId: string, options: { requireAvailable?: boolean } = {}) => {
+  const normalized = typeof capaId === 'string' ? capaId.trim() : '';
+  if (!normalized) {
+    throw createError('CAPA_NOT_FOUND');
+  }
+
+  const document = await CapaModel.findOne({ capa_id: normalized }).lean();
+  if (!document) {
+    throw createError('CAPA_NOT_FOUND');
+  }
+
+  if (
+    options.requireAvailable &&
+    (document.linked_complaint || (typeof document.linked_nc === 'string' && document.linked_nc.trim().length > 0))
+  ) {
+    throw createError('CAPA_ALREADY_LINKED');
+  }
+
+  return mapCapaDocument(document);
+};
+
+export const linkCapaToComplaint = async ({
+  complaintId,
+  capaId,
+}: {
+  complaintId: string;
+  capaId?: string | null;
+}) => {
+  if (!complaintId || !Types.ObjectId.isValid(complaintId)) {
+    throw createError('COMPLAINT_ID_REQUIRED');
+  }
+
+  const complaintObjectId = new Types.ObjectId(complaintId);
+  const normalizedCapaId = typeof capaId === 'string' ? capaId.trim() : '';
+
+  const resetFilter: Record<string, any> = { linked_complaint: complaintObjectId };
+  if (normalizedCapaId) {
+    resetFilter.capa_id = { $ne: normalizedCapaId };
+  }
+
+  await CapaModel.updateMany(resetFilter, { $set: { linked_complaint: null } });
+
+  if (!normalizedCapaId) {
+    return null;
+  }
+
+  const document = await CapaModel.findOne({ capa_id: normalizedCapaId });
+  if (!document) {
+    throw createError('CAPA_NOT_FOUND');
+  }
+
+  const linkedComplaintId = document.linked_complaint ? String(document.linked_complaint) : null;
+  if (linkedComplaintId && linkedComplaintId !== complaintId) {
+    throw createError('CAPA_ALREADY_LINKED');
+  }
+
+  document.linked_complaint = complaintObjectId;
+  await document.save();
+
+  return mapCapaDocument(document.toObject());
+};

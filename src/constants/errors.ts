@@ -199,6 +199,16 @@ export const ErrorTypes = {
     code: 'ACCESS_DENIED_TO_DEVICE_REQUEST_EXPORT',
     message: 'You do not have permission to export device/material issues.',
   },
+  CAPA_NOT_FOUND: {
+    status: 404,
+    code: 'CAPA_NOT_FOUND',
+    message: 'CAPA record not found.',
+  },
+  CAPA_ALREADY_LINKED: {
+    status: 409,
+    code: 'CAPA_ALREADY_LINKED',
+    message: 'CAPA record is already linked to another case.',
+  },
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;

@@ -359,7 +359,6 @@ The service stamps the requester from the authenticated user, seeds status histo
   "priority": "HIGH"
 }
 ```
-Returns `{ "count": number, "list": DeviceMaterialIssue[] }`. Pagination behaviour matches other modules (sort defaults to oldest request date).
 
 ### Export list (`POST /device-issue/export/pdf`)
 ```json
@@ -393,6 +392,50 @@ Transitions validate against `DEVICE_MATERIAL_ISSUE_STATUS_TRANSITIONS` and the 
 }
 ```
 Successful acknowledgement stamps `issued_at`, changes status to `ISSUED`, and logs the action in status history. A `FIFO_OVERRIDE_NOT_ALLOWED` error appears if another request is ahead in the queue—requests must be issued in order.
+
+## CAPA Module
+
+The CAPA endpoint generates a PDF that mirrors the official **FOR/QAD/026/01** template. Only the upper portion of the form is populated programmatically; the remainder stays blank for handwritten completion. Generated files are stored under `uploads/capa/` and can be downloaded through the static `/uploads` route.
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/capa` | Create a CAPA record, render the PDF, and return the storage path. | Yes |
+
+### Create CAPA (`POST /capa`)
+
+```json
+{
+  "capaInitiationDate": "2025-04-21",
+  "sourceOfNonConformance": "Calibration failure during line audit.",
+  "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
+  "isRepeated": true,
+  "proceedToCapa": true,
+  "rootCauseAnalysis": "Incomplete firmware update applied to production rig; thermal compensation tables not refreshed.",
+  "remarks": "Hold shipment for the affected batch.",
+  "correction": "Reload firmware package v1.8 and re-qualify modules.",
+  "correctiveAction": "Update programming SOP to enforce checksum verification prior to release.",
+  "preventiveAction": "Integrate automated post-flash validation into CI pipeline.",
+  "createdBy": {
+    "name": "Anita Sharma",
+    "designation": "Sr. Quality Engineer"
+  }
+}
+```
+
+Successful requests emit:
+
+```json
+{
+  "success": true,
+  "message": "CAPA record created successfully.",
+  "data": {
+    "capaId": "CAPA-9V3K1XG7",
+    "fileUrl": "uploads/capa/CAPA_21-04-2025_1734785678901.pdf"
+  }
+}
+```
+
+The response `capaId` is a system identifier for cross-referencing from complaints, while the official CAPA number is left blank in the PDF so it can be handwritten during the approval process.
 
 ## Error Handling & Validation
 

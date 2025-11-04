@@ -26,6 +26,7 @@ import {
     enforceInvestigationRequirements,
     enforceComplaintClosureRequirements,
 } from "../../../../utils/formRequirements";
+import { linkCapaToComplaint } from '../../capa/services/capaService';
 
 const loadRequirementMaps = async () => {
     const config = await getSiteConfig();
@@ -290,6 +291,29 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
         }
 
         enforceInvestigationRequirements(mergedInvestigation, investigation);
+
+        const capaNumberRaw = mergedInvestigation?.capa?.number;
+        const normalizedCapaNumber =
+            typeof capaNumberRaw === 'string'
+                ? capaNumberRaw.trim()
+                : capaNumberRaw !== undefined && capaNumberRaw !== null
+                    ? String(capaNumberRaw).trim()
+                    : '';
+
+        if (mergedInvestigation?.capa) {
+            if (normalizedCapaNumber.length) {
+                mergedInvestigation.capa.number = normalizedCapaNumber;
+            } else {
+                delete mergedInvestigation.capa.number;
+            }
+        }
+
+        const complaintIdStr = (complaint._id as any)?.toString?.() ?? String(complaint._id);
+
+        await linkCapaToComplaint({
+            complaintId: complaintIdStr,
+            capaId: normalizedCapaNumber.length ? normalizedCapaNumber : null,
+        });
 
         const completionDate = mergedInvestigation?.completion_details?.date;
         const complaintInvestigation = complaint.investigation as Record<string, any> | undefined;
