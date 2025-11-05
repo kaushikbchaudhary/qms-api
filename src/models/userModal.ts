@@ -102,6 +102,11 @@ export const userSchema = new mongoose.Schema(
             set: encryptSync,
             get: decryptSync,
         },
+        searchText: {
+            type: String,
+            index: true,
+            trim: true,
+        },
         emailId: {
             type: String,
             set: encryptSync, // Make sure encrypt function is defined
@@ -150,6 +155,25 @@ export const userSchema = new mongoose.Schema(
     options
 );
 
+const SEARCH_FIELDS = ['firstName', 'middleName', 'lastName', 'emailId', 'contact', 'organization'] as const;
+
+const safeDecrypt = (value: unknown): string => {
+    if (typeof value !== 'string' || value.length === 0) {
+        return '';
+    }
+
+    try {
+        return decryptSync(value);
+    } catch (error) {
+        return value;
+    }
+};
+
+const buildSearchText = (doc: Record<string, any>): string => {
+    const parts = SEARCH_FIELDS.map((field) => safeDecrypt(doc[field])).filter(Boolean);
+    return parts.join(' ').trim().toLowerCase();
+};
+
 userSchema.pre(/^find/, function (this: Query<any, any>, next) {
     this.where({ active: { $ne: false } });
     next();
@@ -157,12 +181,49 @@ userSchema.pre(/^find/, function (this: Query<any, any>, next) {
 
 userSchema.pre('save', function (next) {
     const user: any = this;
+    user.searchText = buildSearchText(user);
+
     if (!user.isModified('password') || typeof user.password !== 'string' || user.password.length === 0) {
         return next();
     }
 
     user.password = hashPassword(user.password);
     user.passwordChangedAt = new Date();
+    next();
+});
+
+userSchema.pre('findOneAndUpdate', async function (this: any, next) {
+    const update: any = this.getUpdate() || {};
+    const setPayload = update.$set ?? update;
+
+    const shouldUpdateSearchText = SEARCH_FIELDS.some((field) => setPayload[field] !== undefined);
+
+    if (!shouldUpdateSearchText) {
+        return next();
+    }
+
+    const currentDoc = await this.model.findOne(this.getQuery()).lean();
+
+    if (!currentDoc) {
+        return next();
+    }
+
+    const mergedDoc: Record<string, any> = { ...currentDoc };
+    SEARCH_FIELDS.forEach((field) => {
+        if (setPayload[field] !== undefined) {
+            mergedDoc[field] = setPayload[field];
+        }
+    });
+
+    const searchText = buildSearchText(mergedDoc);
+
+    if (!update.$set) {
+        update.$set = {};
+    }
+
+    update.$set.searchText = searchText;
+    this.setUpdate(update);
+
     next();
 });
 
