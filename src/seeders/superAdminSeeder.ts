@@ -1,62 +1,66 @@
+import dotenv from 'dotenv';
 import mongoose from 'mongoose';
-// import dotenv from 'dotenv';
 import User from '../models/userModal';
-// import { encrypt } from '../utils/cipher';
-import {role} from "../constants/common";
-import {ensureSecrets} from "../config/secretManager"; // Assuming you have this utility
+import { role } from '../constants/common';
+import { connectToMongo } from '../config/mongoClient';
 
-// dotenv.config();
-const mongo_url = 'mongodb://admin:HopsSlk2023@191.169.1.10:27017/oom-qms?authSource=admin&retryWrites=true&w=majority' ;
-const createSuperAdmin = async () => {
-    try {
-        // const secrets = await ensureSecrets();
+dotenv.config({ override: true, quiet: true });
 
-        if (!mongo_url) {
-            throw new Error('MONGO_URI is not defined in environment variables');
-        }
-        await mongoose.connect(mongo_url);
-
-        // Check if super admin already exists
-        const superAdminExists = await User.findOne({
-            role: { $in: [role.super_admin] }
-        });
-
-        if (superAdminExists) {
-            console.log('Super admin already exists');
-            return process.exit();
-        }
-
-        // Create super admin with your current model structure
-        const superAdmin = await User.create({
-            firstName: 'Super', // Will be encrypted by schema
-            lastName: 'Admin',  // Will be encrypted by schema
-            emailId: 'kaushikchaudhary730@gmail.com',
-            contact: '1234567890',
-            countryCode: '+91',
-            role: [role.super_admin],
-            profilePicture: null, // or add a default profile picture object
-            organization: 'Admin Organization',
-            loginLimit: 0, // or whatever default you want
-            loginLimitDate: null,
-            password: '000000',
-            isPasswordTemporary: true,
-            isVerified: true,
-        });
-
-        console.log('Super admin created successfully:', {
-            id: superAdmin.id,
-            // Decrypt for display purposes if needed
-            name: 'Super Admin',
-            role: superAdmin.role
-        });
-        console.log('Super admin created successfully');
-        console.log('Super admin created successfully',superAdmin);
-
-        process.exit();
-    } catch (error:any) {
-        console.error('Error creating super admin:', error?.message);
-        process.exit(1);
-    }
+const DEFAULT_SUPER_ADMIN = {
+  firstName: process.env.SUPER_ADMIN_FIRST_NAME ?? 'Super',
+  lastName: process.env.SUPER_ADMIN_LAST_NAME ?? 'Admin',
+  emailId: process.env.SUPER_ADMIN_EMAIL ?? 'super.admin@example.com',
+  contact: process.env.SUPER_ADMIN_CONTACT ?? '1234567890',
+  countryCode: process.env.SUPER_ADMIN_COUNTRY_CODE ?? '+91',
+  password: process.env.SUPER_ADMIN_PASSWORD ?? '000000',
+  organization: process.env.SUPER_ADMIN_ORGANIZATION ?? 'Admin Organization',
 };
 
-createSuperAdmin();
+const createSuperAdmin = async (): Promise<void> => {
+  try {
+    await connectToMongo();
+    console.log('Connected to MongoDB.');
+
+    const existingAdmin = await User.findOne({
+      role: { $in: [role.super_admin] },
+    });
+
+    if (existingAdmin) {
+      console.log('Super admin already exists. No changes were made.');
+      return;
+    }
+
+    const superAdmin = await User.create({
+      firstName: DEFAULT_SUPER_ADMIN.firstName,
+      lastName: DEFAULT_SUPER_ADMIN.lastName,
+      emailId: DEFAULT_SUPER_ADMIN.emailId.toLowerCase().trim(),
+      contact: DEFAULT_SUPER_ADMIN.contact,
+      countryCode: DEFAULT_SUPER_ADMIN.countryCode,
+      role: [role.super_admin],
+      organization: DEFAULT_SUPER_ADMIN.organization,
+      password: DEFAULT_SUPER_ADMIN.password,
+      isPasswordTemporary: true,
+      isVerified: true,
+    });
+
+    console.log('Super admin created successfully:', {
+      id: superAdmin.id,
+      name: `${DEFAULT_SUPER_ADMIN.firstName} ${DEFAULT_SUPER_ADMIN.lastName}`,
+      email: DEFAULT_SUPER_ADMIN.emailId,
+      role: superAdmin.role,
+    });
+  } catch (error: any) {
+    console.error('Error creating super admin:', error?.message ?? error);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.connection.close();
+    console.log('MongoDB connection closed.');
+  }
+};
+
+createSuperAdmin()
+  .then(() => process.exit(process.exitCode ?? 0))
+  .catch((error) => {
+    console.error('Unhandled error while creating super admin:', error);
+    process.exit(1);
+  });
