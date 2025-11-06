@@ -93,6 +93,7 @@ const ensureOutputDir = async () => {
 const buildTokens = (payload: CreateCapaInput) => {
   const {
     capaInitiationDate,
+    capaActionCompletionDate,
     sourceOfNonConformance,
     description,
     isRepeated,
@@ -107,6 +108,7 @@ const buildTokens = (payload: CreateCapaInput) => {
 
   return {
     capaInitiationDate: formatDate(capaInitiationDate),
+    capaActionCompletionDate: capaActionCompletionDate ? formatDate(capaActionCompletionDate) : PLACEHOLDER,
     sourceOfNonConformance: sanitize(sourceOfNonConformance),
     description: sanitize(description),
     isRepeatedYes: toCheckbox(Boolean(isRepeated)),
@@ -137,6 +139,7 @@ const mapCapaDocument = (document: any) => {
   return {
     capaId: document.capa_id,
     initiationDate: document.capa_initiation_date,
+    capaActionCompletionDate: document.capa_action_completion_date ?? null,
     sourceOfNonConformance: document.source_of_non_conformance ?? null,
     description: document.description ?? null,
     isRepeated: Boolean(document.is_repeated),
@@ -188,6 +191,7 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
     const document = await CapaModel.create({
       capa_id: capaId,
       capa_initiation_date: payload.capaInitiationDate,
+      capa_action_completion_date: payload.capaActionCompletionDate,
       source_of_non_conformance: payload.sourceOfNonConformance,
       description: payload.description,
       is_repeated: Boolean(payload.isRepeated),

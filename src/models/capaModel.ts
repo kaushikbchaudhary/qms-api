@@ -3,6 +3,7 @@ import mongoose, { Schema } from 'mongoose';
 export interface CapaDocument extends mongoose.Document {
   capa_id: string;
   capa_initiation_date: Date;
+  capa_action_completion_date?: Date;
   source_of_non_conformance?: string;
   description?: string;
   is_repeated?: boolean;
@@ -61,6 +62,7 @@ const CapaSchema = new Schema(
   {
     capa_id: { type: String, required: true, unique: true, index: true },
     capa_initiation_date: { type: Date, required: true },
+    capa_action_completion_date: { type: Date },
     source_of_non_conformance: { type: String, trim: true },
     description: { type: String, trim: true },
     is_repeated: { type: Boolean, default: false },

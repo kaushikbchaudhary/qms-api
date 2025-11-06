@@ -22,9 +22,20 @@ const dateSchema = z.coerce
     message: 'CAPA initiation date is required.',
   });
 
+const optionalDateSchema = z.preprocess((value) => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value === 'string' && value.trim().length === 0) {
+    return undefined;
+  }
+  return value;
+}, z.coerce.date().optional());
+
 export const CreateCapaSchema = z
   .object({
     capaInitiationDate: dateSchema,
+    capaActionCompletionDate: optionalDateSchema,
     sourceOfNonConformance: sanitizedOptionalString,
     description: sanitizedOptionalString,
     isRepeated: z.boolean().optional().default(false),
