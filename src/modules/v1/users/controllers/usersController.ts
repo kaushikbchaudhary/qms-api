@@ -68,12 +68,38 @@ export const updatePassword = async (req: any, res: Response) => {
 }
 
 export const deleteMe = async (req: any, res: Response) => {
-    const userId = req.params.id || req.user.id;
-     await UserModal.findByIdAndUpdate({id:userId}, {
+    const paramId = req.params?.id;
+    const requesterId = req.user?._id?.toString?.() ?? req.user?.id;
+    const userId = (paramId ?? requesterId)?.toString();
+
+    if (!userId) {
+        throw createError('USER_ID_REQUIRED');
+    }
+
+    const updatePayload: Record<string, any> = {
         active: false,
-        ...(req?.user?.id && { updatedBy: { id: req.user.id, name: `${req?.user?.firstName} ${req?.user?.lastName}` } }),
+    };
+
+    if (req?.user?.id) {
+        updatePayload.updatedBy = {
+            id: req.user.id,
+            name: `${req?.user?.firstName ?? ''} ${req?.user?.lastName ?? ''}`.trim(),
+        };
+    }
+
+    const deletedUser = await UserModal.findByIdAndUpdate(
+        userId,
+        updatePayload,
+        { new: true }
+    );
+
+    if (!deletedUser) {
+        throw createError('USER_NOT_FOUND');
+    }
+
+    successResponse(res, 'User deleted successfully.', {
+        id: deletedUser._id,
     });
-    return res.status(204).end();
 }
 export const handleAttachmentUpload = (req: Request, res: Response) => {
   if (!req.file) throw createError("FILE_NOT_UPLOADED");

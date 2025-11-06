@@ -29,7 +29,9 @@ router.patch(
     validateRequest({ body: UpdatePasswordBody }),
     usersController.updatePassword
 );
-router.delete('/deleteMe/:id',authenticate,usersController.deleteMe)
+router.delete('/deleteMe', authenticate, usersController.deleteMe);
+router.delete('/deleteMe/:id', authenticate, usersController.deleteMe);
+router.delete('/:id', authenticate, usersController.deleteMe);
 
 // router.post('/', complaintController.createComplaint);
 // router.post('/list', complaintController.listComplaint);
