@@ -4,6 +4,7 @@ import UserModel from "../../../../models/userModal";
 import {createError} from "../../../../utils/createError";
 import {
   applyInvestigationOfficerDetails,
+  buildDeadlineMetadata,
   buildUserDisplayName,
   formatDesignation,
   getInvestigationPopulateConfig,
@@ -64,7 +65,21 @@ export const listComplaint = async (data: any = {}) => {
     condition['investigation.assignments'] = { $elemMatch: assignmentMatch };
   }
 
-  return await (ComplaintModel as any).paginate(data, condition);
+  const result = await (ComplaintModel as any).paginate(data, condition);
+
+  if (data.include_deadlines) {
+    result.list = result.list.map((doc: any) => {
+      const plain = typeof doc?.toObject === 'function'
+        ? doc.toObject({ virtuals: true })
+        : doc;
+      return {
+        ...plain,
+        deadlines: buildDeadlineMetadata(doc),
+      };
+    });
+  }
+
+  return result;
 }
 
 // complaint.service.ts
