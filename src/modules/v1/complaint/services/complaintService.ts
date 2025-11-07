@@ -15,6 +15,7 @@ import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
 import { DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS } from "../../../../constants/formRequirements";
 import { enforceComplaintSubmissionRequirements } from "../../../../utils/formRequirements";
 import { emitComplaintEvent, emitNotificationEvent } from "../../../../socket/socketManager";
+import { buildPaginationComponents } from "../../../../models/plugins/paginate";
 
 const resolveComplaintId = (complaint: any): string | undefined => {
   const rawId = complaint?._id ?? complaint?.id;
@@ -41,6 +42,51 @@ export const createComplaint = async (data: any) => {
   return complaint;
 }
 
+const shouldApplyDeadlineFilter = (data: any) => (
+  typeof data?.deadline_stage === 'string' && typeof data?.deadline_status === 'string'
+);
+
+const filterByDeadlines = async (args: {
+  data: any;
+  condition: Record<string, any>;
+}) => {
+  const { data, condition } = args;
+  const stage = data.deadline_stage === 'closure' ? 'closure' : 'investigation';
+  const status = data.deadline_status;
+  const components = buildPaginationComponents(ComplaintModel, data, condition);
+  const { filtersObj, sortField, sortOrder, skip, limit } = components;
+
+  const docs = await ComplaintModel.find(filtersObj)
+    .sort({ [sortField]: sortOrder });
+
+  const filtered = docs.filter((doc: any) => {
+    const deadlines = buildDeadlineMetadata(doc);
+    const summary = deadlines?.[stage];
+    if (!summary || !summary.startDate) return false;
+    if (status === 'overdue') return summary.status === 'overdue';
+    if (status === 'due_soon') return summary.status === 'due_soon';
+    if (status === 'on_track') return summary.status === 'on_track';
+    if (status === 'not_started') return summary.status === 'not_started';
+    return false;
+  });
+
+  const total = filtered.length;
+  const sliceStart = skip;
+  const sliceEnd = skip + limit;
+  const paginated = filtered.slice(sliceStart, sliceEnd).map((doc: any) => {
+    const plain = typeof doc?.toObject === 'function'
+      ? doc.toObject({ virtuals: true })
+      : doc;
+    plain.deadlines = buildDeadlineMetadata(doc);
+    return plain;
+  });
+
+  return {
+    count: total,
+    list: paginated,
+  };
+};
+
 export const listComplaint = async (data: any = {}) => {
   if (!data.sort_by) data.sort_by = 'updated_on';
   const condition: Record<string, any> = { archived_on: null };
@@ -63,6 +109,11 @@ export const listComplaint = async (data: any = {}) => {
       assignmentMatch.read_at = { $exists: false };
     }
     condition['investigation.assignments'] = { $elemMatch: assignmentMatch };
+  }
+
+  if (shouldApplyDeadlineFilter(data)) {
+    const result = await filterByDeadlines({ data, condition });
+    return result;
   }
 
   const result = await (ComplaintModel as any).paginate(data, condition);
@@ -413,11 +464,96 @@ export const getComplaintStats = async () => {
     user: assigneeMap.get(item._id?.toString()) ?? null
   }));
 
+  const activeStatuses = [
+    ComplaintStatus.SUBMITTED,
+    ComplaintStatus.UNDER_INVESTIGATION,
+    ComplaintStatus.RESOLVED,
+  ];
+
+  const activeComplaints = await ComplaintModel.find({
+    archived_on: null,
+    status: { $in: activeStatuses },
+  })
+    .select([
+      '_id',
+      'complaint_number',
+      'status',
+      'received_info',
+      'submission_date',
+      'created_on',
+      'investigation',
+      'assigned_to',
+    ])
+    .limit(500)
+    .lean();
+
+  const timelineSummary = {
+    investigation: {
+      overdue: 0,
+      dueSoon: 0,
+      onTrack: 0,
+    },
+    closure: {
+      overdue: 0,
+      dueSoon: 0,
+      onTrack: 0,
+    },
+  };
+
+  type TimelineAlert = {
+    _id: string;
+    complaint_number?: string;
+    status: ComplaintStatus;
+    stage: 'investigation' | 'closure';
+    dueDate: string | null;
+    overdueBy?: number | null;
+    remainingDays?: number | null;
+  };
+
+  const overdueAlerts: TimelineAlert[] = [];
+  const dueSoonAlerts: TimelineAlert[] = [];
+
+  activeComplaints.forEach((complaint: any) => {
+    const deadlines = buildDeadlineMetadata(complaint);
+    (['investigation', 'closure'] as const).forEach((stage) => {
+      const summary = deadlines?.[stage];
+      if (!summary || !summary.startDate) return;
+      const entry: TimelineAlert = {
+        _id: complaint._id?.toString?.() ?? '',
+        complaint_number: complaint.complaint_number,
+        status: complaint.status,
+        stage,
+        dueDate: summary.dueDate,
+        overdueBy: summary.overdueBy,
+        remainingDays: summary.workingDaysRemaining,
+      };
+
+      if (summary.status === 'overdue') {
+        timelineSummary[stage].overdue += 1;
+        if (overdueAlerts.length < 8) {
+          overdueAlerts.push(entry);
+        }
+      } else if (summary.status === 'due_soon') {
+        timelineSummary[stage].dueSoon += 1;
+        if (dueSoonAlerts.length < 8) {
+          dueSoonAlerts.push(entry);
+        }
+      } else {
+        timelineSummary[stage].onTrack += 1;
+      }
+    });
+  });
+
   return {
     total: totalComplaints,
     statusCounts,
     assignmentSummary,
     topAssignees,
-    recentComplaints: aggregated?.recentComplaints || []
+    recentComplaints: aggregated?.recentComplaints || [],
+    timelineSummary,
+    timelineAlerts: {
+      overdue: overdueAlerts,
+      dueSoon: dueSoonAlerts,
+    },
   };
 };
