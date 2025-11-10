@@ -11,6 +11,10 @@ const LEGACY_ROLE_MAP: Record<string, string | null> = {
   'hardware-firmware-engineer': role.embedded_hardware_firmware,
 };
 
+const isRoleValue = (value: string): value is role => {
+  return Object.values(role).includes(value as role);
+};
+
 async function migrateRoles(): Promise<void> {
   if (!process.env.MONGO_URI) {
     console.error('MONGO_URI is not defined. Set it in your environment or .env file.');
@@ -41,7 +45,7 @@ async function migrateRoles(): Promise<void> {
       .filter((value): value is string => Boolean(value));
 
     // Remove duplicates and preserve order.
-    const deduped = [...new Set(nextRoles)];
+    const deduped = [...new Set(nextRoles)].filter(isRoleValue);
 
     if (deduped.length === currentRoles.length && deduped.every((value, idx) => value === currentRoles[idx])) {
       continue;
