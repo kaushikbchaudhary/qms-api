@@ -33,7 +33,17 @@ export const permissions = {
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
         },
-        [role.hardware]: {
+        [role.design_development]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.devops]: {
+            view: ['*'],
+            edit: ['investigation'],
+            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+        },
+        [role.clinical_research]: {
             view: ['*'],
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
@@ -63,7 +73,7 @@ export const permissions = {
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
         },
-        [role.hardware_firmware_engineer]: {
+        [role.embedded_hardware_firmware]: {
             view: ['*'],
             edit: ['investigation'],
             state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
@@ -112,13 +122,15 @@ export const permissions = {
             role.qa,
             role.quality_assurance,
             role.software,
-            role.hardware,
+            role.design_development,
+            role.devops,
+            role.clinical_research,
             role.ai_ml_team,
             role.qc_team,
             role.quality_analyst_software,
             role.qa_hardware,
             role.engineering_maintenance,
-            role.hardware_firmware_engineer,
+            role.embedded_hardware_firmware,
             role.store_inventory,
         ],
         customer_communication: [

@@ -74,7 +74,17 @@ export const DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS: Record<
     edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
   },
-  [role.hardware]: {
+  [role.design_development]: {
+    view: ['*'],
+    edit: ['production'],
+    transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
+  },
+  [role.devops]: {
+    view: ['*'],
+    edit: ['production'],
+    transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
+  },
+  [role.clinical_research]: {
     view: ['*'],
     edit: ['production'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP'],
@@ -104,7 +114,7 @@ export const DEVICE_MATERIAL_ISSUE_ROLE_PERMISSIONS: Record<
     edit: ['production', 'pickup'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
   },
-  [role.hardware_firmware_engineer]: {
+  [role.embedded_hardware_firmware]: {
     view: ['*'],
     edit: ['production', 'pickup'],
     transitions: ['APPROVED', 'IN_PRODUCTION', 'READY_FOR_PICKUP', 'ISSUED'],
