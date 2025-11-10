@@ -478,7 +478,13 @@ export const markInvestigationAssignmentAsRead = async (req: any, res: Response)
 };
 
 export const getComplaintStats = async (req: any, res: Response) => {
-    if (!req.user?.role?.includes('super-admin')) {
+    const roles = Array.isArray(req.user?.role)
+        ? req.user.role
+        : req.user?.role
+            ? [req.user.role]
+            : [];
+
+    if (!roles.length) {
         throw createError('UNAUTHORIZED');
     }
 
