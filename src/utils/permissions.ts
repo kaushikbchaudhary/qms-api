@@ -31,7 +31,7 @@ export const permissions = {
         [role.software]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.design_development]: {
             view: ['*'],
@@ -92,7 +92,7 @@ export const permissions = {
             view: ['*'],
             edit: ['received_info', 'customer_communication', 'risk_management'],
             state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'REJECTED']
-        },
+        }
     },
 
 
