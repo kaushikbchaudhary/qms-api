@@ -4,200 +4,136 @@
     <meta charset="utf-8" />
     <title>Corrective or Preventive Action Request</title>
     <style>
-      @page {
-        size: A4;
-        margin: 0;
-      }
       * {
         box-sizing: border-box;
       }
+
       body {
         margin: 0;
-        font-family: Arial, sans-serif;
+        padding: 0;
+        font-family: "Times New Roman", serif;
+        font-size: 10pt;
         color: #000;
         background: #fff;
       }
-      .page {
-        position: relative;
-        width: 210mm;
-        height: 297mm;
-        margin: 0 auto;
+
+      .form-wrapper {
+        padding: 10mm 12mm 18mm;
       }
-      .frame {
-        position: absolute;
-        top: 10mm;
-        left: 10mm;
-        right: 10mm;
-        bottom: 12mm;
-        border: 1px solid #000;
-        padding: 8mm 10mm;
-      }
-      .header {
-        text-align: center;
-        margin-bottom: 6mm;
-      }
-      .header h1 {
-        margin: 0;
-        font-size: 14pt;
-        text-transform: uppercase;
-        letter-spacing: 0.5pt;
-      }
-      .header h2 {
-        margin: 4mm 0 0;
-        font-size: 13pt;
-        font-weight: bold;
-      }
-      .document-info {
+
+      table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 6mm;
-        font-size: 10pt;
       }
-      .document-info th,
-      .document-info td {
+
+      .form-table th,
+      .form-table td {
         border: 1px solid #000;
-        padding: 3mm;
-        text-align: left;
-        vertical-align: middle;
-      }
-      .document-info th {
-        background: #f5f5f5;
-        font-weight: bold;
-        width: 35%;
-      }
-      .section-title {
-        font-weight: bold;
-        font-size: 11pt;
-        margin: 6mm 0 3mm;
-        text-transform: uppercase;
-        letter-spacing: 0.5pt;
-      }
-      .details-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 10pt;
-      }
-      .details-table th,
-      .details-table td {
-        border: 1px solid #000;
-        padding: 3mm;
+        padding: 2.4mm;
         vertical-align: top;
+        page-break-inside: avoid;
       }
-      .details-table th {
-        width: 32%;
-        background: #f9f9f9;
-        text-align: left;
+
+      .form-table th {
+        width: 40%;
+        font-weight: normal;
       }
-      .details-table td.multiline {
-        min-height: 28mm;
+
+      .form-table td {
+        width: 60%;
       }
-      .details-table .checkbox-group {
-        display: flex;
-        gap: 8mm;
-        align-items: center;
+
+      .cell-truncate {
+        display: block;
+        line-height: 1.45;
+        min-height: 8mm;
+        white-space: pre-wrap;
+        word-break: break-word;
       }
-      .details-table .checkbox-item {
+
+      .multiline {
+        min-height: 12mm;
+      }
+
+      .checkbox-group {
         display: inline-flex;
+        gap: 10mm;
         align-items: center;
-        gap: 4mm;
-        font-size: 10pt;
       }
-      .details-table .checkbox {
-        display: inline-block;
+
+      .checkbox-item {
+        display: inline-flex;
+        gap: 3mm;
+        align-items: center;
+      }
+
+      .checkbox {
         width: 12pt;
         height: 12pt;
         border: 1px solid #000;
         text-align: center;
         line-height: 12pt;
-        font-size: 10pt;
+        font-size: 9pt;
       }
-      .details-table .value {
-        white-space: pre-wrap;
-        word-break: break-word;
-        overflow: hidden;
-      }
-      .details-table .signature-block {
-        display: flex;
-        justify-content: space-between;
-        gap: 10mm;
-      }
-      .details-table .signature-block .field {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: 2mm;
-      }
-      .details-table .signature-block .field span {
-        border: 1px solid #000;
-        min-height: 10mm;
-        padding: 2mm;
-      }
-      .static-area {
-        margin-top: 6mm;
-      }
-      .static-area table {
+
+      .inline-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 10pt;
+        font-size: 9pt;
       }
-      .static-area th,
-      .static-area td {
+
+      .inline-table th,
+      .inline-table td {
         border: 1px solid #000;
-        padding: 3mm;
-        height: 12mm;
-        text-align: left;
-        vertical-align: middle;
+        padding: 1.8mm;
+        height: 11mm;
+        word-break: break-word;
+        page-break-inside: avoid;
       }
-      .static-area th {
-        width: 35%;
-        background: #f5f5f5;
+
+      .section {
+        margin-bottom: 12mm;
+      }
+
+      .section-title {
+        font-size: 11pt;
         font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        margin: 0 0 4mm;
       }
-      .footer {
-        position: absolute;
-        bottom: 6mm;
-        left: 10mm;
-        right: 10mm;
-        font-size: 8pt;
-        text-align: center;
+
+      .subheading-row th {
+        background: #f3f3f3;
+        text-align: left;
+        font-weight: bold;
+        letter-spacing: 0.3px;
       }
     </style>
   </head>
   <body>
-    <div class="page">
-      <div class="frame">
-        <div class="header">
-          <h1>Kali Medtech Pvt Ltd.</h1>
-          <h2>Corrective or Preventive Action Request</h2>
-        </div>
-
-        <table class="document-info">
+    <main class="form-wrapper">
+      <section class="section">
+        <div class="section-title">Section A — Non-conformance &amp; Analysis</div>
+        <table class="form-table">
           <tr>
-            <th>Document No.</th>
-            <td>FOR/QAD/026/01</td>
-            <th>Revision No.</th>
-            <td>03</td>
+            <th>CAPA No</th>
+            <td></td>
           </tr>
           <tr>
-            <th>Effective Date</th>
-            <td>21/04/2025</td>
-            <th>CAPA Initiation Date</th>
+            <th>CAPA Initiation date</th>
             <td>{{capaInitiationDate}}</td>
           </tr>
-        </table>
-
-        <div class="section-title">CAPA Details</div>
-        <table class="details-table">
           <tr>
             <th>Source of Non-Conformance</th>
-            <td class="value">{{sourceOfNonConformance}}</td>
+            <td class="multiline"><span class="cell-truncate">{{sourceOfNonConformance}}</span></td>
           </tr>
           <tr>
-            <th>Description</th>
-            <td class="value multiline">{{description}}</td>
+            <th>Description of non-conformity</th>
+            <td class="multiline"><span class="cell-truncate">{{description}}</span></td>
           </tr>
           <tr>
-            <th>Is Non-conformity Repeated?</th>
+            <th>Is non-conformity repeated?</th>
             <td>
               <div class="checkbox-group">
                 <div class="checkbox-item">
@@ -213,23 +149,29 @@
           </tr>
           <tr>
             <th>Root Cause Analysis</th>
-            <td class="value multiline">{{rootCauseAnalysis}}</td>
+            <td class="multiline"><span class="cell-truncate">{{rootCauseAnalysis}}</span></td>
           </tr>
           <tr>
-            <th>Remarks</th>
-            <td class="value multiline">{{remarks}}</td>
-          </tr>
-          <tr>
-            <th>Correction</th>
-            <td class="value multiline">{{correction}}</td>
-          </tr>
-          <tr>
-            <th>Corrective Action</th>
-            <td class="value multiline">{{correctiveAction}}</td>
-          </tr>
-          <tr>
-            <th>Preventive Action</th>
-            <td class="value multiline">{{preventiveAction}}</td>
+            <th>Team for analyzing non-conformities and enforcing action</th>
+            <td>
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Sign &amp; Date</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
           </tr>
           <tr>
             <th>Proceed to CAPA</th>
@@ -247,111 +189,233 @@
             </td>
           </tr>
           <tr>
-            <th>Prepared By</th>
+            <th>Remarks (if any)</th>
+            <td class="multiline"><span class="cell-truncate">{{remarks}}</span></td>
+          </tr>
+          <tr>
+            <th>Correction</th>
+            <td class="multiline"><span class="cell-truncate">{{correction}}</span></td>
+          </tr>
+          <tr>
+            <th>Corrective Action</th>
+            <td class="multiline"><span class="cell-truncate">{{correctiveAction}}</span></td>
+          </tr>
+          <tr>
+            <th>Preventive Action</th>
+            <td class="multiline"><span class="cell-truncate">{{preventiveAction}}</span></td>
+          </tr>
+          <tr>
+            <th>CAPA Owner / Responsible person</th>
             <td>
-              <div class="signature-block">
-                <div class="field">
-                  <strong>Name</strong>
-                  <span>{{preparedByName}}</span>
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Sign &amp; Date</th>
+                </tr>
+                <tr>
+                  <td>{{preparedByName}}</td>
+                  <td>{{preparedByDesignation}}</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <th>Due Date</th>
+            <td></td>
+          </tr>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-title">Section B — Approvals &amp; Extensions</div>
+        <table class="form-table">
+          <tr class="subheading-row">
+            <th colspan="2">Approvals</th>
+          </tr>
+          <tr>
+            <th>Correction approved by (MR/QAD/CEO)</th>
+            <td>
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Sign &amp; Date</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr class="subheading-row">
+            <th colspan="2">Extension Management</th>
+          </tr>
+          <tr>
+            <th>Extension Requirement</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox"></span>
+                  <span>Required</span>
                 </div>
-                <div class="field">
-                  <strong>Designation</strong>
-                  <span>{{preparedByDesignation}}</span>
-                </div>
-                <div class="field">
-                  <strong>Signature</strong>
-                  <span></span>
+                <div class="checkbox-item">
+                  <span class="checkbox"></span>
+                  <span>Not Required</span>
                 </div>
               </div>
             </td>
           </tr>
-        </table>
-
-        <div class="section-title">For Official Use (To be filled manually)</div>
-        <div class="static-area">
-          <table>
-            <tr>
-              <th>CAPA No.</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Team for analyzing non-conformities</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>CAPA Owner / Responsible Person</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Due Date</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Correction approved by (MR / QAD / CEO)</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Extension Requests / Approval</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Action Completed By</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Completed Action Reviewed &amp; Approved By</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Effectiveness Verification &amp; Closure</th>
-              <td></td>
-            </tr>
-          </table>
-        </div>
-
-        <div class="footer">© EPPS Services Ltd. Template licensed. Page 1 of 2</div>
-      </div>
-    </div>
-
-    <div class="page">
-      <div class="frame">
-        <div class="header">
-          <h1>Kali Medtech Pvt Ltd.</h1>
-          <h2>Corrective or Preventive Action Request</h2>
-        </div>
-
-        <div class="section-title">Action Completion (Page 2)</div>
-        <table class="details-table">
           <tr>
-            <th>CAPA Action Completion Date</th>
-            <td class="value">{{capaActionCompletionDate}}</td>
+            <th>Justification (if extension is required) and proposed extension time</th>
+            <td class="multiline"><span class="cell-truncate"></span></td>
+          </tr>
+          <tr>
+            <th>Extension requested by</th>
+            <td>
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Sign &amp; Date</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <th>Extension approved by (QAD / MR / CEO)</th>
+            <td>
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Designation</th>
+                  <th>Sign &amp; Date</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <th>CAPA action completion date</th>
+            <td>{{capaActionCompletionDate}}</td>
           </tr>
         </table>
+      </section>
 
-        <div class="static-area">
-          <p style="font-size: 10pt; margin: 0 0 4mm;">Remaining approval blocks to be signed manually.</p>
-          <table>
-            <tr>
-              <th>CAPA Owner / Responsible Person</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Action Completed By</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Completed Action Reviewed &amp; Approved By</th>
-              <td></td>
-            </tr>
-            <tr>
-              <th>Effectiveness Verification &amp; Closure</th>
-              <td></td>
-            </tr>
-          </table>
-        </div>
-
-        <div class="footer">© EPPS Services Ltd. Template licensed. Page 2 of 2</div>
-      </div>
-    </div>
+      <section class="section">
+        <div class="section-title">Section C — Action Completion &amp; Effectiveness</div>
+        <table class="form-table">
+        <tr>
+          <th>Action completed by</th>
+          <td>
+            <table class="inline-table">
+              <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Signature</th>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <th>Completed action reviewed and approved by (MR/QAD/CEO)</th>
+          <td>
+            <table class="inline-table">
+              <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Signature</th>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <th>CAPA effectiveness verification check date</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>Verified by</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>Effectiveness verification method</th>
+          <td>
+            <div class="checkbox-group">
+              <div class="checkbox-item">
+                <span class="checkbox"></span>
+                <span>Satisfactory</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox"></span>
+                <span>Not Satisfactory</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>Remarks</th>
+          <td class="multiline"><span class="cell-truncate"></span></td>
+        </tr>
+        <tr>
+          <th>CAPA closure date</th>
+          <td>{{capaActionCompletionDate}}</td>
+        </tr>
+        <tr>
+          <th>CAPA closure approval (MR/QAD)</th>
+          <td>
+            <table class="inline-table">
+              <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>Signature</th>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        </table>
+      </section>
+    </main>
   </body>
 </html>
