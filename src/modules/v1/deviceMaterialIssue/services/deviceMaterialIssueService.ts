@@ -386,6 +386,7 @@ export const createDeviceMaterialIssue = async ({
         requestId,
         status: request.status,
         priority: request.priority,
+        request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
     });
@@ -701,6 +702,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
       requestId,
       status: request.status,
       notes,
+      request_number: request.request_number,
     },
     actorId: resolveObjectId(user?._id),
   });
@@ -712,6 +714,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
       payload: {
         requestId,
         status: request.status,
+        request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
     });
@@ -725,6 +728,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
         requestId,
         status: request.status,
         issued_at: request.pickup?.issued_at,
+        request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
     });
@@ -839,6 +843,7 @@ export const recordRecipientSignature = async ({
       requestId,
       status: request.status,
       issued_at: request.pickup?.issued_at,
+      request_number: request.request_number,
     },
     actorId: resolveObjectId(user?._id),
   });
