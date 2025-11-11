@@ -487,10 +487,11 @@ export const updateDeviceMaterialIssue = async ({
   await request.save();
   const requestId = resolveDocumentId(request);
   if (requestId) {
-    emitDeviceMaterialIssueEvent('device-issue:updated', {
+    const eventPayload = {
       requestId,
       status: request.status,
-    });
+    };
+    emitDeviceMaterialIssueEvent('device-issue:updated', eventPayload);
   }
   return attachSignatureSnapshots(request);
 };
