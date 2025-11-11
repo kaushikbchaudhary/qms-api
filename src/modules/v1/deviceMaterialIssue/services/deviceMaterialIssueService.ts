@@ -508,6 +508,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
+  const previousStatus = request.status as DeviceMaterialIssueStatusType;
 
   const roles = resolveRoles(user);
   const permissions = collectRolePermissions(roles);
@@ -557,10 +558,40 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   await request.save();
 
   const requestId = resolveDocumentId(request);
+  const statusChangedToReady =
+    previousStatus !== DeviceMaterialIssueStatus.READY_FOR_PICKUP &&
+    request.status === DeviceMaterialIssueStatus.READY_FOR_PICKUP;
+  const actorId = resolveObjectId(user?._id);
+
   if (requestId) {
     emitDeviceMaterialIssueEvent('device-issue:updated', {
       requestId,
       status: request.status,
+    });
+  }
+
+  if (statusChangedToReady) {
+    await createNotification({
+      userId: request.requested_by,
+      type: 'DEVICE_REQUEST_STATUS_CHANGED',
+      payload: {
+        requestId,
+        status: request.status,
+        notes: `Batch number ${batchNumber} recorded by store.`,
+      },
+      actorId,
+    });
+
+    await createNotification({
+      userId: request.requested_by,
+      type: 'DEVICE_REQUEST_READY_FOR_PICKUP',
+      payload: {
+        requestId,
+        status: request.status,
+        batch_number: batchNumber,
+        request_number: request.request_number,
+      },
+      actorId,
     });
   }
 
