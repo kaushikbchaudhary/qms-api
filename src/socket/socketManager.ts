@@ -110,9 +110,10 @@ const registerDefaultRooms = (socket: Socket) => {
 };
 
 export const initSocket = (server: AnyServer) => {
+    const resolvedOrigin = config.app.allowOring.length ? config.app.allowOring : true;
     io = new IOServer(server, {
         cors: {
-            origin: config.app.allowOring,
+            origin: resolvedOrigin,
             credentials: true,
         },
     });

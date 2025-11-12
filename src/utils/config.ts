@@ -127,7 +127,11 @@ const config = {
         env: env.data.NODE_ENV,
         port: env.data.PORT,
         apiPrefix: env.data.API_PREFIX,
-        allowOring: env.data.ALLOW_ORING.length ? env.data.ALLOW_ORING : ['http://localhost:3000']
+        allowOring: env.data.ALLOW_ORING.length
+            ? env.data.ALLOW_ORING
+            : env.data.NODE_ENV === 'development'
+                ? ['http://localhost:3000']
+                : []
     },
 
     // Secrets Management

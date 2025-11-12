@@ -23,6 +23,7 @@ dotenv.config({ override: true, quiet: true });
 
 // Create an Express application
 const app: Application = express();
+const resolvedCorsOrigin = config.app.allowOring.length ? config.app.allowOring : true;
 
 let activeServer: http.Server | https.Server | null = null;
 
@@ -31,7 +32,7 @@ app.use(helmet());
 
 // Enable cors
 app.use(cors({
-  origin: config.app.allowOring,
+  origin: resolvedCorsOrigin,
   credentials: true,
 }));
 
