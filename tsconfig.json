@@ -9,6 +9,10 @@
     "forceConsistentCasingInFileNames": true,  
     "strict": true,
     "skipLibCheck": true,
-    "moduleResolution": "node16"
+    "moduleResolution": "node16",
+    "typeRoots": ["./src/types", "./node_modules/@types"]
+  },
+  "ts-node": {
+    "files": true
   }
 }

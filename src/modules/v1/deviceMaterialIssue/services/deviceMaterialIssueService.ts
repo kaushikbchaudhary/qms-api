@@ -15,6 +15,10 @@ import {
   emitDeviceMaterialIssueEvent,
   emitNotificationEvent,
 } from '../../../../socket/socketManager';
+import {
+  notifyStoreTeamOfDeviceRequest,
+  notifyRequesterReadyForPickup,
+} from './deviceMaterialIssueMailer';
 
 const SECTION_KEY_MAP: Record<string, string> = {
   requester_snapshot: 'requester_snapshot',
@@ -390,6 +394,8 @@ export const createDeviceMaterialIssue = async ({
       },
       actorId: resolveObjectId(user?._id),
     });
+
+    await notifyStoreTeamOfDeviceRequest(request);
   }
 
   return attachSignatureSnapshots(request);
@@ -595,6 +601,8 @@ export const prepareDeviceMaterialIssueForPickup = async ({
       },
       actorId,
     });
+
+    await notifyRequesterReadyForPickup(request, batchNumber);
   }
 
   return attachSignatureSnapshots(request);

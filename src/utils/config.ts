@@ -33,6 +33,15 @@ const envSchema = z.object({
     EMAIL_USER: z.string().optional(),
     EMAIL_PASSWORD: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().optional(),
+    SMTP_SECURE: z
+        .string()
+        .optional()
+        .transform((val) => (typeof val === 'string' ? ['1', 'true', 'yes'].includes(val.toLowerCase()) : undefined)),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    SMTP_FROM: z.string().optional(),
 
     // Google Cloud Secret Manager (for encryption)
     GOOGLE_PROJECT_ID: z.string().optional(),
@@ -112,6 +121,18 @@ const config = {
             apiKey: process.env.SENDGRID_API_KEY,
             from:  process.env.FROM_EMAIL,
             templateId: process.env.SENDGRID_TEMPLATE_ID_EMAIL_LOGIN_OTP
+        },
+        smtp: {
+            host: env.data.SMTP_HOST,
+            port: env.data.SMTP_PORT,
+            secure: env.data.SMTP_SECURE === true
+                ? true
+                : env.data.SMTP_PORT === 465
+                    ? true
+                    : undefined,
+            user: env.data.SMTP_USER,
+            pass: env.data.SMTP_PASSWORD,
+            from: env.data.SMTP_FROM ?? env.data.EMAIL_FROM,
         }
     },
 
