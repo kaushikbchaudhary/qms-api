@@ -58,6 +58,8 @@ const envSchema = z.object({
     // Application Configuration
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().default(3000),
+    APP_BASE_URL: z.string().optional(),
+    PASSWORD_RESET_URL: z.string().optional(),
     API_PREFIX: z.string().default("/api/v1"),
     ALLOW_ORING: z
         .string()
@@ -72,6 +74,21 @@ if (!env.success) {
     console.error("Invalid environment variables:", env.error.flatten().fieldErrors);
     throw new Error("Invalid environment variables");
 }
+
+// Resolve base URLs for application links
+const resolvedBaseUrl =
+  env.success && env.data.APP_BASE_URL
+    ? env.data.APP_BASE_URL.replace(/\/+$/, '')
+    : env.data.NODE_ENV === 'development'
+      ? 'http://localhost:3000'
+      : '';
+
+const resolvedPasswordResetUrl =
+  env.success && env.data.PASSWORD_RESET_URL
+    ? env.data.PASSWORD_RESET_URL
+    : resolvedBaseUrl
+      ? `${resolvedBaseUrl}/auth/reset-password`
+      : '/auth/reset-password';
 
 // Application configuration
 const config = {
@@ -152,7 +169,9 @@ const config = {
             ? env.data.ALLOW_ORING
             : env.data.NODE_ENV === 'development'
                 ? ['http://localhost:3000']
-                : []
+                : [],
+        publicBaseUrl: resolvedBaseUrl,
+        passwordResetUrl: resolvedPasswordResetUrl,
     },
 
     // Secrets Management

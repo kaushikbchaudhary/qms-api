@@ -118,3 +118,16 @@ export const LoginWithPasswordBody = z.object({
 });
 
 export type LoginWithPasswordInput = z.infer<typeof LoginWithPasswordBody>;
+
+export const ForgotPasswordBody = z.object({
+    email: emailSchema,
+});
+
+export type ForgotPasswordInput = z.infer<typeof ForgotPasswordBody>;
+
+export const ResetPasswordBody = z.object({
+    token: z.string().min(10, { message: 'Reset token is required.' }),
+    password: z.string().min(6, { message: 'Password must be at least 6 characters' }).max(256, { message: 'Password cannot exceed 256 characters' }),
+});
+
+export type ResetPasswordInput = z.infer<typeof ResetPasswordBody>;

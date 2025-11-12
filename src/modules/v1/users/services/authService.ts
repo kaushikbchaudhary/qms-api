@@ -7,6 +7,7 @@ import config from '../../../../utils/config';
 import sgMail from '@sendgrid/mail';
 import {createError} from "../../../../utils/createError";
 import { verifyPassword } from "../../../../utils/password";
+import { sendPasswordResetEmail } from '../services/passwordMailer';
 sgMail.setApiKey(config.email.sgMail.apiKey!);
 
 // Initialize Twilio client
@@ -134,6 +135,58 @@ class AuthService {
         const token = this.generateToken(user);
 
         return { user, token };
+    }
+
+    async requestPasswordReset(email: string) {
+        const normalizedEmail = email?.toLowerCase?.().trim();
+        if (!normalizedEmail) {
+            throw createError('INVALID_INPUT', 'Email is required.');
+        }
+
+        const user: any = await User.findOne({ emailId: normalizedEmail })
+            .select('firstName lastName emailId passwordResetToken passwordResetExpires');
+
+        if (!user) {
+            throw createError('USER_NOT_FOUND');
+        }
+
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+        user.passwordResetToken = hashedToken;
+        user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
+        await user.save({ validateBeforeSave: false });
+
+        await sendPasswordResetEmail({
+            email: user.emailId,
+            name: [user.firstName, user.lastName].filter(Boolean).join(' ') || undefined,
+            token: rawToken,
+        });
+    }
+
+    async resetPassword(token: string, newPassword: string) {
+        if (!token) {
+            throw createError('INVALID_INPUT', 'Reset token is required.');
+        }
+
+        const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+        const user: any = await User.findOne({
+            passwordResetToken: hashedToken,
+            passwordResetExpires: { $gt: new Date() },
+        }).select('+password');
+
+        if (!user) {
+            throw createError('PASSWORD_RESET_TOKEN_INVALID');
+        }
+
+        user.password = newPassword;
+        user.passwordResetToken = undefined;
+        user.passwordResetExpires = undefined;
+        user.isPasswordTemporary = false;
+        await user.save();
+
+        const authToken = this.generateToken(user);
+        return { user, token: authToken };
     }
 }
 

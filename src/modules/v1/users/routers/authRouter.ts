@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {validateRequest} from "../../../../middleware/validateRequest";
-import {RequestOTPBody, VerifyOTPBody, LoginWithPasswordBody} from "../validators/auth";
+import {RequestOTPBody, VerifyOTPBody, LoginWithPasswordBody, ForgotPasswordBody, ResetPasswordBody} from "../validators/auth";
 import authController from "../controllers/authController";
 import {authenticate} from "../../../../middleware/auth";
 
@@ -28,6 +28,18 @@ router.post(
         body: LoginWithPasswordBody
     }),
     authController.loginWithPassword
+);
+
+router.post(
+    '/password/forgot',
+    validateRequest({ body: ForgotPasswordBody }),
+    authController.requestPasswordReset
+);
+
+router.post(
+    '/password/reset',
+    validateRequest({ body: ResetPasswordBody }),
+    authController.resetPassword
 );
 
 router.get('/logout',authenticate, authController.logout);

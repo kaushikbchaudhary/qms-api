@@ -199,6 +199,11 @@ export const ErrorTypes = {
     code: 'ACCESS_DENIED_TO_DEVICE_REQUEST_EXPORT',
     message: 'You do not have permission to export device/material issues.',
   },
+  PASSWORD_RESET_TOKEN_INVALID: {
+    status: 400,
+    code: 'PASSWORD_RESET_TOKEN_INVALID',
+    message: 'The password reset link is invalid or has expired.',
+  },
   CAPA_NOT_FOUND: {
     status: 404,
     code: 'CAPA_NOT_FOUND',

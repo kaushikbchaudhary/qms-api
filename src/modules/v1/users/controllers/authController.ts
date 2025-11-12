@@ -73,6 +73,26 @@ class AuthController {
         clearTokenCookie(res);
         successResponse(res,'Logged out successfully')
     }
+
+    async requestPasswordReset(req: Request, res: Response) {
+        const { email } = req.body ?? {};
+        if (!email) {
+            throw createError('INVALID_INPUT', 'Email is required.');
+        }
+        await authService.requestPasswordReset(email);
+        successResponse(res, 'Password reset instructions sent to your email.');
+    }
+
+    async resetPassword(req: Request, res: Response) {
+        const { token, password } = req.body ?? {};
+        if (!token || !password) {
+            throw createError('INVALID_INPUT', 'Token and password are required.');
+        }
+
+        const { user, token: authToken } = await authService.resetPassword(token, password);
+        setTokenCookie(res, authToken);
+        successResponse(res, 'Password updated successfully.', { user });
+    }
 }
 
 export default new AuthController();
