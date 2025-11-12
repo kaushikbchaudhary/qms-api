@@ -23,7 +23,6 @@ export const getPublicConfig = async (_req: Request, res: Response) => {
     successResponse(res, 'Site configuration fetched successfully.', {
         loginMode: config?.loginMode ?? 'OTP',
         updatedAt: config?.updatedAt ?? null,
-        socketServiceEnabled: Boolean(config?.socketServiceEnabled),
         complaintSubmissionRequirements: config?.complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
         investigationRequirements: config?.investigationRequirements ?? DEFAULT_INVESTIGATION_REQUIREMENTS,
         customerCommunicationRequirements: config?.customerCommunicationRequirements ?? DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,

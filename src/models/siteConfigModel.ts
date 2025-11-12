@@ -70,10 +70,6 @@ const SiteConfigSchema = new Schema({
         enum: ['OTP', 'PASSWORD'],
         default: 'OTP',
     },
-    socketServiceEnabled: {
-        type: Boolean,
-        default: false,
-    },
     complaintSubmissionRequirements: {
         type: [ComplaintRequirementSchema],
         default: () =>

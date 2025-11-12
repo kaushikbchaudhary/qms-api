@@ -5,8 +5,6 @@ import jwt from 'jsonwebtoken';
 
 import config from '../utils/config';
 import User from '../models/userModal';
-import SiteConfigModel, { SITE_CONFIG_ID } from '../models/siteConfigModel';
-
 type AnyServer = HttpServer | HttpsServer;
 
 interface SocketUserData {
@@ -17,7 +15,6 @@ interface SocketUserData {
 }
 
 let io: IOServer | null = null;
-let socketServiceEnabled = false;
 
 const COOKIE_NAME = config.jwt.cookie.name;
 
@@ -124,7 +121,7 @@ export const initSocket = (server: AnyServer) => {
 
     io.on('connection', (socket: Socket) => {
         registerDefaultRooms(socket);
-        socket.emit('socket:ready', { enabled: socketServiceEnabled });
+        socket.emit('socket:ready', { enabled: true });
     });
 
     return io;
@@ -136,17 +133,8 @@ export const shutdownSocket = async () => {
     io = null;
 };
 
-export const setSocketServiceEnabled = (enabled: boolean) => {
-    socketServiceEnabled = enabled;
-    if (!socketServiceEnabled && io) {
-        io.emit('socket:disabled');
-    }
-};
-
-export const isSocketServiceEnabled = () => socketServiceEnabled;
-
 export const emitToRoom = (room: string, event: string, payload: unknown) => {
-    if (!io || !socketServiceEnabled) return;
+    if (!io) return;
     io.to(room).emit(event, payload);
 };
 
@@ -164,19 +152,6 @@ export const emitDeviceMaterialIssueEvent = (event: string, payload: unknown) =>
 
 export const emitNotificationEvent = (userId: string, payload: unknown) => {
     emitToUser(userId, 'notification:new', payload);
-};
-
-export const syncSocketServiceState = async () => {
-    try {
-        const configDoc = await SiteConfigModel.findById(SITE_CONFIG_ID)
-            .select('socketServiceEnabled')
-            .lean();
-
-        socketServiceEnabled = Boolean(configDoc?.socketServiceEnabled);
-    } catch (error) {
-        console.error('Failed to synchronize socket service state:', error);
-        socketServiceEnabled = false;
-    }
 };
 
 export const getSocketInstance = () => io;

@@ -1454,18 +1454,12 @@ components:
         loginMode:
           type: string
           enum: [OTP, PASSWORD]
-        socketServiceEnabled:
-          type: boolean
-          description: Toggle the socket-based live update service.
     PublicSiteConfig:
       type: object
       properties:
         loginMode:
           type: string
           enum: [OTP, PASSWORD]
-        socketServiceEnabled:
-          type: boolean
-          description: Indicates if socket events are enabled for live updates.
         updatedAt:
           type: string
           format: date-time

@@ -17,7 +17,7 @@ import fs from "fs";
 import * as http from "node:http";
 import * as https from "node:https";
 import path from "path";
-import { initSocket, shutdownSocket, syncSocketServiceState } from "./socket/socketManager";
+import { initSocket, shutdownSocket } from "./socket/socketManager";
 
 dotenv.config({ override: true, quiet: true });
 
@@ -130,7 +130,6 @@ const startServer = async () => {
     if (config.app.env === 'development') {
       const server = http.createServer(app);
       initSocket(server);
-      await syncSocketServiceState();
       server.listen(port, () => {
         console.log(`Server is running on http://localhost:${port}`);
       });
@@ -152,7 +151,6 @@ const startServer = async () => {
 
       const server = https.createServer(sslOptions, app);
       initSocket(server);
-      await syncSocketServiceState();
       server.listen(port, '0.0.0.0', () => {
         console.log(`🔐 Server is running on https://0.0.0.0:${port}`);
       });
