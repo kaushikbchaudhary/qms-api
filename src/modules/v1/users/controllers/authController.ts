@@ -46,10 +46,13 @@ class AuthController {
             if (!identifier || !otp) {
                 throw createError('IDENTIFIER_OTP_NOT_PROVIDED');
             }
-            const { user, token } = await authService.verifyOTP(identifier, otp);
-            // Set JWT in HTTP-only cookie
-            setTokenCookie(res, token);
-            successResponse(res, `OTP Verified successfully`, user);
+        const { user, token } = await authService.verifyOTP(identifier, otp);
+        // Set JWT in HTTP-only cookie
+        setTokenCookie(res, token);
+        successResponse(res, `OTP Verified successfully`, {
+            user,
+            token,
+        });
     }
 
     async loginWithPassword(req: Request, res: Response) {
@@ -58,7 +61,10 @@ class AuthController {
 
         const { user, token } = await authService.verifyPasswordCredentials(email, password);
         setTokenCookie(res, token);
-        successResponse(res, 'Logged in successfully.', user);
+        successResponse(res, 'Logged in successfully.', {
+            user,
+            token,
+        });
     }
 
     async logout(req: Request, res: Response) {
