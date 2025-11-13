@@ -24,6 +24,7 @@
       table {
         width: 100%;
         border-collapse: collapse;
+        page-break-inside: avoid;
       }
 
       .form-table th,
@@ -31,6 +32,10 @@
         border: 1px solid #000;
         padding: 2.4mm;
         vertical-align: top;
+        page-break-inside: avoid;
+      }
+
+      .form-table tr {
         page-break-inside: avoid;
       }
 
@@ -80,6 +85,8 @@
         width: 100%;
         border-collapse: collapse;
         font-size: 9pt;
+        table-layout: fixed;
+        border: 0;
       }
 
       .inline-table th,
@@ -89,18 +96,39 @@
         height: 11mm;
         word-break: break-word;
         page-break-inside: avoid;
+        width: 33.333%;
+        text-align: left;
+      }
+
+      .inline-table tr:first-child th,
+      .inline-table tr:first-child td {
+        border-top: none;
+      }
+
+      .inline-table tr:last-child th,
+      .inline-table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .inline-table tr > *:first-child {
+        border-left: none;
+      }
+
+      .inline-table tr > *:last-child {
+        border-right: none;
+      }
+
+      .inline-table th {
+        font-weight: bold;
+      }
+
+      .form-table td.table-field {
+        padding: 0;
       }
 
       .section {
         margin-bottom: 12mm;
-      }
-
-      .section-title {
-        font-size: 11pt;
-        font-weight: bold;
-        text-transform: uppercase;
-        letter-spacing: 0.3px;
-        margin: 0 0 4mm;
+        page-break-inside: avoid;
       }
 
       .subheading-row th {
@@ -114,7 +142,6 @@
   <body>
     <main class="form-wrapper">
       <section class="section">
-        <div class="section-title">Section A — Non-conformance &amp; Analysis</div>
         <table class="form-table">
           <tr>
             <th>CAPA No</th>
@@ -153,7 +180,7 @@
           </tr>
           <tr>
             <th>Team for analyzing non-conformities and enforcing action</th>
-            <td>
+            <td class="table-field">
               <table class="inline-table">
                 <tr>
                   <th>Name</th>
@@ -206,7 +233,7 @@
           </tr>
           <tr>
             <th>CAPA Owner / Responsible person</th>
-            <td>
+            <td class="table-field">
               <table class="inline-table">
                 <tr>
                   <th>Name</th>
@@ -234,14 +261,10 @@
       </section>
 
       <section class="section">
-        <div class="section-title">Section B — Approvals &amp; Extensions</div>
         <table class="form-table">
-          <tr class="subheading-row">
-            <th colspan="2">Approvals</th>
-          </tr>
           <tr>
             <th>Correction approved by (MR/QAD/CEO)</th>
-            <td>
+            <td class="table-field">
               <table class="inline-table">
                 <tr>
                   <th>Name</th>
@@ -255,9 +278,6 @@
                 </tr>
               </table>
             </td>
-          </tr>
-          <tr class="subheading-row">
-            <th colspan="2">Extension Management</th>
           </tr>
           <tr>
             <th>Extension Requirement</th>
@@ -280,7 +300,7 @@
           </tr>
           <tr>
             <th>Extension requested by</th>
-            <td>
+            <td class="table-field">
               <table class="inline-table">
                 <tr>
                   <th>Name</th>
@@ -297,7 +317,7 @@
           </tr>
           <tr>
             <th>Extension approved by (QAD / MR / CEO)</th>
-            <td>
+            <td class="table-field">
               <table class="inline-table">
                 <tr>
                   <th>Name</th>
@@ -320,102 +340,102 @@
       </section>
 
       <section class="section">
-        <div class="section-title">Section C — Action Completion &amp; Effectiveness</div>
         <table class="form-table">
-        <tr>
-          <th>Action completed by</th>
-          <td>
-            <table class="inline-table">
-              <tr>
-                <th>Name</th>
-                <th>Date</th>
-                <th>Signature</th>
-              </tr>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <th>Completed action reviewed and approved by (MR/QAD/CEO)</th>
-          <td>
-            <table class="inline-table">
-              <tr>
-                <th>Name</th>
-                <th>Date</th>
-                <th>Signature</th>
-              </tr>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <th>CAPA effectiveness verification check date</th>
-          <td></td>
-        </tr>
-        <tr>
-          <th>Verified by</th>
-          <td></td>
-        </tr>
-        <tr>
-          <th>Effectiveness verification method</th>
-          <td>
-            <div class="checkbox-group">
-              <div class="checkbox-item">
-                <span class="checkbox"></span>
-                <span>Satisfactory</span>
+          <tr>
+            <th>Action completed by</th>
+            <td class="table-field">
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Date</th>
+                  <th>Signature</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <th>Completed action reviewed and approved by (MR/QAD/CEO)</th>
+            <td class="table-field">
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Date</th>
+                  <th>Signature</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <th>CAPA effectiveness verification check date</th>
+            <td></td>
+          </tr>
+          <tr>
+            <th>Verified by</th>
+            <td></td>
+          </tr>
+          <tr>
+            <th>Effectiveness verification method</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox"></span>
+                  <span>Satisfactory</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox"></span>
+                  <span>Not Satisfactory</span>
+                </div>
               </div>
-              <div class="checkbox-item">
-                <span class="checkbox"></span>
-                <span>Not Satisfactory</span>
-              </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <th>Remarks</th>
-          <td class="multiline"><span class="cell-truncate"></span></td>
-        </tr>
-        <tr>
-          <th>CAPA closure date</th>
-          <td>{{capaActionCompletionDate}}</td>
-        </tr>
-        <tr>
-          <th>CAPA closure approval (MR/QAD)</th>
-          <td>
-            <table class="inline-table">
-              <tr>
-                <th>Name</th>
-                <th>Date</th>
-                <th>Signature</th>
-              </tr>
-              <tr>
-                <td></td>
-                <td></td>
-                <td></td>
-              </tr>
-            </table>
-          </td>
-        </tr>
+            </td>
+          </tr>
+          <tr>
+            <th>Remarks</th>
+            <td class="multiline"><span class="cell-truncate"></span></td>
+          </tr>
+          <tr>
+            <th>CAPA closure date</th>
+            <td>{{capaActionCompletionDate}}</td>
+          </tr>
+          <tr>
+            <th>CAPA closure approval (MR/QAD)</th>
+            <td class="table-field">
+              <table class="inline-table">
+                <tr>
+                  <th>Name</th>
+                  <th>Date</th>
+                  <th>Signature</th>
+                </tr>
+                <tr>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
         </table>
       </section>
+
     </main>
   </body>
 </html>
