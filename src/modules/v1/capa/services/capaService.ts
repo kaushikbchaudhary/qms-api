@@ -203,6 +203,23 @@ const ensureOutputDir = async () => {
   return outputDir;
 };
 
+type PreparedByInfo = {
+  name?: string;
+  designation?: string;
+};
+
+const resolvePreparedBy = (user?: any): PreparedByInfo => {
+  if (user && typeof user === 'object') {
+    const nameCandidate = user.name ?? user.fullName ?? '';
+    const designationCandidate = user.designation ?? user.role ?? '';
+    return {
+      name: typeof nameCandidate === 'string' ? nameCandidate : undefined,
+      designation: typeof designationCandidate === 'string' ? designationCandidate : undefined,
+    };
+  }
+  return {};
+};
+
 const buildHeaderTemplate = (tokens: Record<string, string>) => `
 <style>
   .capa-header { width: 100%; font-family: "Times New Roman", serif; font-size: 10pt; padding: 4mm 15mm 0; box-sizing: border-box; }
@@ -245,7 +262,7 @@ const buildFooterTemplate = (tokens: Record<string, string>) => `
   <div>Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>
 </div>`;
 
-const buildTokens = (payload: CreateCapaInput) => {
+const buildTokens = (payload: CreateCapaInput, preparedBy: PreparedByInfo) => {
   const {
     capaInitiationDate,
     capaActionCompletionDate,
@@ -265,7 +282,6 @@ const buildTokens = (payload: CreateCapaInput) => {
     effectivenessReviewDueDate,
     isCapaClosed,
     capaClosureDate,
-    createdBy,
   } = payload;
 
   const logoMarkup = resolveAssetMarkup({
@@ -306,10 +322,8 @@ const buildTokens = (payload: CreateCapaInput) => {
     complaintReference: sanitize(complaintReference),
     description: sanitize(description),
     capaCategory: sanitize(formatCategoryLabel(capaCategory)),
-    impactsSafetyOrComplianceYes: toCheckbox(Boolean(impactsSafetyOrCompliance)),
-    impactsSafetyOrComplianceNo: toCheckbox(!Boolean(impactsSafetyOrCompliance)),
-    isRepeatedYes: toCheckbox(Boolean(isRepeated)),
-    isRepeatedNo: toCheckbox(!Boolean(isRepeated)),
+    impactsSafetyOrComplianceText: sanitize(impactsSafetyOrCompliance),
+    isRepeatedText: sanitize(isRepeated),
     rootCauseAnalysis: sanitize(rootCauseAnalysis),
     correction: sanitize(correction),
     correctiveAction: sanitize(correctiveAction),
@@ -322,8 +336,8 @@ const buildTokens = (payload: CreateCapaInput) => {
     isCapaClosedYes: toCheckbox(Boolean(isCapaClosed)),
     isCapaClosedNo: toCheckbox(!Boolean(isCapaClosed)),
     capaClosureDate: capaClosureDate ? formatDate(capaClosureDate) : PLACEHOLDER,
-    preparedByName: sanitize(createdBy.name),
-    preparedByDesignation: sanitize(createdBy.designation),
+    preparedByName: sanitize(preparedBy.name),
+    preparedByDesignation: sanitize(preparedBy.designation),
   };
 };
 
@@ -347,7 +361,7 @@ const mapCapaDocument = (document: any) => {
     description: document.description ?? null,
     capaCategory: document.capa_category ?? null,
     impactsSafetyOrCompliance: document.impacts_safety_or_compliance ?? null,
-    isRepeated: Boolean(document.is_repeated),
+    isRepeated: document.is_repeated ?? null,
     proceedToCapa: Boolean(document.proceed_to_capa),
     effectivenessReviewDueDate: document.effectiveness_review_due_date ?? null,
     isCapaClosed: document.is_capa_closed ?? null,
@@ -369,7 +383,8 @@ const mapCapaDocument = (document: any) => {
 
 export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => {
   const template = await loadTemplate();
-  const tokens = buildTokens(payload);
+  const preparedBy = resolvePreparedBy(user);
+  const tokens = buildTokens(payload, preparedBy);
   const html = applyTemplate(template, tokens);
   const headerTemplate = buildHeaderTemplate(tokens);
   const footerTemplate = buildFooterTemplate(tokens);
@@ -410,8 +425,8 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
       complaint_reference: payload.complaintReference,
       description: payload.description,
       capa_category: payload.capaCategory,
-      impacts_safety_or_compliance: Boolean(payload.impactsSafetyOrCompliance),
-      is_repeated: Boolean(payload.isRepeated),
+      impacts_safety_or_compliance: payload.impactsSafetyOrCompliance,
+      is_repeated: payload.isRepeated,
       proceed_to_capa: Boolean(payload.proceedToCapa),
       root_cause_analysis: payload.rootCauseAnalysis,
       correction: payload.correction,
@@ -423,8 +438,8 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
       is_capa_closed: Boolean(payload.isCapaClosed),
       capa_closure_date: payload.capaClosureDate,
       prepared_by: {
-        name: payload.createdBy.name,
-        designation: payload.createdBy.designation,
+        name: preparedBy.name,
+        designation: preparedBy.designation,
       },
       pdf: {
         filename,

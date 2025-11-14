@@ -421,8 +421,8 @@ Response:
         "complaintReference": "CMP-2410 / NC-52",
         "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
         "capaCategory": "systemic",
-        "impactsSafetyOrCompliance": true,
-        "isRepeated": true,
+        "impactsSafetyOrCompliance": "Yes — potential labeling risk",
+        "isRepeated": "Observed twice in FY25",
         "proceedToCapa": true,
         "effectivenessReviewDueDate": "2025-05-05T00:00:00.000Z",
         "isCapaClosed": false,
@@ -458,8 +458,8 @@ Response:
   "complaintReference": "CMP-2410 / NC-52",
   "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
   "capaCategory": "systemic",
-  "impactsSafetyOrCompliance": true,
-  "isRepeated": true,
+  "impactsSafetyOrCompliance": "Yes — potential labeling risk",
+  "isRepeated": "Observed twice in FY25",
   "proceedToCapa": true,
   "rootCauseAnalysis": "Incomplete firmware update applied to production rig; thermal compensation tables not refreshed.",
   "correction": "Reload firmware package v1.8 and re-qualify modules.",
@@ -469,11 +469,7 @@ Response:
   "effectivenessPlan": "Audit supplier programming process and monitor initial outputs.",
   "effectivenessReviewDueDate": "2025-05-05",
   "isCapaClosed": false,
-  "capaClosureDate": null,
-  "createdBy": {
-    "name": "Anita Sharma",
-    "designation": "Sr. Quality Engineer"
-  }
+  "capaClosureDate": null
 }
 ```
 

@@ -10,12 +10,6 @@ const sanitizedOptionalString = z
     return trimmed.length > 0 ? trimmed : undefined;
   });
 
-const requiredTrimmedString = (fieldLabel: string) =>
-  z
-    .string()
-    .transform((value) => value.trim())
-    .refine((value) => value.length > 0, { message: `${fieldLabel} is required.` });
-
 const dateSchema = z.coerce
   .date()
   .refine((value) => !Number.isNaN(value.getTime()), {
@@ -42,8 +36,8 @@ export const CreateCapaSchema = z
     capaCategory: z
       .enum(['systemic', 'process', 'design', 'supplier', 'training'])
       .optional(),
-    impactsSafetyOrCompliance: z.boolean().optional().default(false),
-    isRepeated: z.boolean().optional().default(false),
+    impactsSafetyOrCompliance: sanitizedOptionalString,
+    isRepeated: sanitizedOptionalString,
     proceedToCapa: z.boolean().optional().default(false),
     rootCauseAnalysis: sanitizedOptionalString,
     correction: sanitizedOptionalString,
@@ -54,10 +48,6 @@ export const CreateCapaSchema = z
     effectivenessReviewDueDate: optionalDateSchema,
     isCapaClosed: z.boolean().optional().default(false),
     capaClosureDate: optionalDateSchema,
-    createdBy: z.object({
-      name: requiredTrimmedString('Prepared by name'),
-      designation: requiredTrimmedString('Prepared by designation'),
-    }),
   })
   .strict();
 

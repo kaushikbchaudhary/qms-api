@@ -8,8 +8,8 @@ export interface CapaDocument extends mongoose.Document {
   complaint_reference?: string;
   description?: string;
   capa_category?: string;
-  impacts_safety_or_compliance?: boolean;
-  is_repeated?: boolean;
+  impacts_safety_or_compliance?: string;
+  is_repeated?: string;
   proceed_to_capa?: boolean;
   root_cause_analysis?: string;
   correction?: string;
@@ -74,8 +74,8 @@ const CapaSchema = new Schema(
     complaint_reference: { type: String, trim: true },
     description: { type: String, trim: true },
     capa_category: { type: String, trim: true },
-    impacts_safety_or_compliance: { type: Boolean, default: false },
-    is_repeated: { type: Boolean, default: false },
+    impacts_safety_or_compliance: { type: String, trim: true },
+    is_repeated: { type: String, trim: true },
     proceed_to_capa: { type: Boolean, default: false },
     root_cause_analysis: { type: String, trim: true },
     correction: { type: String, trim: true },
