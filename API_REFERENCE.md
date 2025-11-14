@@ -417,14 +417,21 @@ Response:
       {
         "capaId": "CAPA-9V3K1XG7",
         "initiationDate": "2025-04-21T00:00:00.000Z",
-        "sourceOfNonConformance": "Calibration failure during line audit.",
+        "sourceOfCapa": "Calibration failure during line audit.",
+        "complaintReference": "CMP-2410 / NC-52",
         "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
+        "capaCategory": "systemic",
+        "impactsSafetyOrCompliance": true,
         "isRepeated": true,
         "proceedToCapa": true,
-        "remarks": "Hold shipment for the affected batch.",
+        "effectivenessReviewDueDate": "2025-05-05T00:00:00.000Z",
+        "isCapaClosed": false,
+        "capaClosureDate": null,
         "correction": "Reload firmware package v1.8 and re-qualify modules.",
         "correctiveAction": "Update programming SOP to enforce checksum verification prior to release.",
         "preventiveAction": "Integrate automated post-flash validation into CI pipeline.",
+        "extensionJustification": "Awaiting supplier investigation to conclude.",
+        "effectivenessPlan": "Verify five consecutive passing lots and audit supplier firmware process.",
         "preparedBy": {
           "name": "Anita Sharma",
           "designation": "Sr. Quality Engineer"
@@ -447,15 +454,22 @@ Response:
 ```json
 {
   "capaInitiationDate": "2025-04-21",
-  "sourceOfNonConformance": "Calibration failure during line audit.",
+  "sourceOfCapa": "Calibration failure during line audit.",
+  "complaintReference": "CMP-2410 / NC-52",
   "description": "Sensor module flagged out-of-spec temperature drift during automated inspection. Sample from batch QMD-2410.",
+  "capaCategory": "systemic",
+  "impactsSafetyOrCompliance": true,
   "isRepeated": true,
   "proceedToCapa": true,
   "rootCauseAnalysis": "Incomplete firmware update applied to production rig; thermal compensation tables not refreshed.",
-  "remarks": "Hold shipment for the affected batch.",
   "correction": "Reload firmware package v1.8 and re-qualify modules.",
   "correctiveAction": "Update programming SOP to enforce checksum verification prior to release.",
   "preventiveAction": "Integrate automated post-flash validation into CI pipeline.",
+  "extensionJustification": "Need additional five working days to validate fix.",
+  "effectivenessPlan": "Audit supplier programming process and monitor initial outputs.",
+  "effectivenessReviewDueDate": "2025-05-05",
+  "isCapaClosed": false,
+  "capaClosureDate": null,
   "createdBy": {
     "name": "Anita Sharma",
     "designation": "Sr. Quality Engineer"

@@ -1,6 +1,6 @@
 {
   "name": "qms-api",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A Node.js backend service for the Quality Management System (QMS).",
   "main": "index.js",
   "engines": {

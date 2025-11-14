@@ -5,14 +5,21 @@ export interface CapaDocument extends mongoose.Document {
   capa_initiation_date: Date;
   capa_action_completion_date?: Date;
   source_of_non_conformance?: string;
+  complaint_reference?: string;
   description?: string;
+  capa_category?: string;
+  impacts_safety_or_compliance?: boolean;
   is_repeated?: boolean;
   proceed_to_capa?: boolean;
   root_cause_analysis?: string;
-  remarks?: string;
   correction?: string;
   corrective_action?: string;
   preventive_action?: string;
+  extension_justification?: string;
+  effectiveness_plan?: string;
+  effectiveness_review_due_date?: Date;
+  is_capa_closed?: boolean;
+  capa_closure_date?: Date;
   prepared_by?: {
     name?: string;
     designation?: string;
@@ -64,14 +71,21 @@ const CapaSchema = new Schema(
     capa_initiation_date: { type: Date, required: true },
     capa_action_completion_date: { type: Date },
     source_of_non_conformance: { type: String, trim: true },
+    complaint_reference: { type: String, trim: true },
     description: { type: String, trim: true },
+    capa_category: { type: String, trim: true },
+    impacts_safety_or_compliance: { type: Boolean, default: false },
     is_repeated: { type: Boolean, default: false },
     proceed_to_capa: { type: Boolean, default: false },
     root_cause_analysis: { type: String, trim: true },
-    remarks: { type: String, trim: true },
     correction: { type: String, trim: true },
     corrective_action: { type: String, trim: true },
     preventive_action: { type: String, trim: true },
+    extension_justification: { type: String, trim: true },
+    effectiveness_plan: { type: String, trim: true },
+    effectiveness_review_due_date: { type: Date },
+    is_capa_closed: { type: Boolean, default: false },
+    capa_closure_date: { type: Date },
     prepared_by: PreparedBySchema,
     pdf: PdfSchema,
     linked_complaint: { type: Schema.Types.ObjectId, ref: 'complaint', default: null, index: true },

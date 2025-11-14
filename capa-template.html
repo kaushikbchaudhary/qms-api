@@ -152,15 +152,38 @@
             <td>{{capaInitiationDate}}</td>
           </tr>
           <tr>
-            <th>Source of Non-Conformance</th>
-            <td class="multiline"><span class="cell-truncate">{{sourceOfNonConformance}}</span></td>
+            <th>Source of CAPA</th>
+            <td class="multiline"><span class="cell-truncate">{{sourceOfCapa}}</span></td>
           </tr>
           <tr>
-            <th>Description of non-conformity</th>
+            <th>Complaint No. / NC No ./ Audit Finding No. (if Applicable):</th>
+            <td class="multiline"><span class="cell-truncate">{{complaintReference}}</span></td>
+          </tr>
+          <tr>
+            <th>Description of the issue / finding:</th>
             <td class="multiline"><span class="cell-truncate">{{description}}</span></td>
           </tr>
           <tr>
-            <th>Is non-conformity repeated?</th>
+            <th>CAPA Category (Systemic / Process / Design / Supplier / Training)</th>
+            <td class="multiline"><span class="cell-truncate">{{capaCategory}}</span></td>
+          </tr>
+          <tr>
+            <th>Does this issue impact product safety or regulatory compliance?</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{impactsSafetyOrComplianceYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{impactsSafetyOrComplianceNo}}</span>
+                  <span>No</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Is this issue repeated?</th>
             <td>
               <div class="checkbox-group">
                 <div class="checkbox-item">
@@ -216,10 +239,6 @@
             </td>
           </tr>
           <tr>
-            <th>Remarks (if any)</th>
-            <td class="multiline"><span class="cell-truncate">{{remarks}}</span></td>
-          </tr>
-          <tr>
             <th>Correction</th>
             <td class="multiline"><span class="cell-truncate">{{correction}}</span></td>
           </tr>
@@ -230,6 +249,10 @@
           <tr>
             <th>Preventive Action</th>
             <td class="multiline"><span class="cell-truncate">{{preventiveAction}}</span></td>
+          </tr>
+          <tr>
+            <th>Plan for CAPA Effectiveness Verification</th>
+            <td class="multiline"><span class="cell-truncate">{{effectivenessPlan}}</span></td>
           </tr>
           <tr>
             <th>CAPA Owner / Responsible person</th>
@@ -296,7 +319,7 @@
           </tr>
           <tr>
             <th>Justification (if extension is required) and proposed extension time</th>
-            <td class="multiline"><span class="cell-truncate"></span></td>
+            <td class="multiline"><span class="cell-truncate">{{extensionJustification}}</span></td>
           </tr>
           <tr>
             <th>Extension requested by</th>
@@ -387,7 +410,7 @@
           </tr>
           <tr>
             <th>CAPA effectiveness verification check date</th>
-            <td></td>
+            <td>{{effectivenessReviewDueDate}}</td>
           </tr>
           <tr>
             <th>Verified by</th>
@@ -413,8 +436,23 @@
             <td class="multiline"><span class="cell-truncate"></span></td>
           </tr>
           <tr>
+            <th>CAPA Close</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{isCapaClosedYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{isCapaClosedNo}}</span>
+                  <span>No</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
             <th>CAPA closure date</th>
-            <td>{{capaActionCompletionDate}}</td>
+            <td>{{capaClosureDate}}</td>
           </tr>
           <tr>
             <th>CAPA closure approval (MR/QAD)</th>

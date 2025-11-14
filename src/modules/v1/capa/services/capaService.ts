@@ -9,9 +9,9 @@ import { generateCapaIdentifier, getPublicFilePath } from '../../../../utils/com
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
 
-const PLACEHOLDER = '—';
-const CHECKED = '☑';
-const UNCHECKED = '☐';
+const PLACEHOLDER = '';
+const CHECKED = '✓';
+const UNCHECKED = '';
 const IMAGE_MIME_MAP: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -74,6 +74,17 @@ const sanitize = (value?: string | null) => {
     return PLACEHOLDER;
   }
   return escapeHtml(trimmed).replace(/\r?\n/g, '<br />');
+};
+
+const formatCategoryLabel = (value?: string | null) => {
+  if (!value) {
+    return undefined;
+  }
+  return value
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(' ');
 };
 
 const formatDate = (date: Date) =>
@@ -238,15 +249,22 @@ const buildTokens = (payload: CreateCapaInput) => {
   const {
     capaInitiationDate,
     capaActionCompletionDate,
-    sourceOfNonConformance,
+    sourceOfCapa,
+    complaintReference,
     description,
+    capaCategory,
+    impactsSafetyOrCompliance,
     isRepeated,
     proceedToCapa,
     rootCauseAnalysis,
-    remarks,
     correction,
     correctiveAction,
     preventiveAction,
+    extensionJustification,
+    effectivenessPlan,
+    effectivenessReviewDueDate,
+    isCapaClosed,
+    capaClosureDate,
     createdBy,
   } = payload;
 
@@ -284,17 +302,26 @@ const buildTokens = (payload: CreateCapaInput) => {
     effectiveDate: EFFECTIVE_DATE,
     capaInitiationDate: formatDate(capaInitiationDate),
     capaActionCompletionDate: capaActionCompletionDate ? formatDate(capaActionCompletionDate) : PLACEHOLDER,
-    sourceOfNonConformance: sanitize(sourceOfNonConformance),
+    sourceOfCapa: sanitize(sourceOfCapa),
+    complaintReference: sanitize(complaintReference),
     description: sanitize(description),
+    capaCategory: sanitize(formatCategoryLabel(capaCategory)),
+    impactsSafetyOrComplianceYes: toCheckbox(Boolean(impactsSafetyOrCompliance)),
+    impactsSafetyOrComplianceNo: toCheckbox(!Boolean(impactsSafetyOrCompliance)),
     isRepeatedYes: toCheckbox(Boolean(isRepeated)),
     isRepeatedNo: toCheckbox(!Boolean(isRepeated)),
     rootCauseAnalysis: sanitize(rootCauseAnalysis),
-    remarks: sanitize(remarks),
     correction: sanitize(correction),
     correctiveAction: sanitize(correctiveAction),
     preventiveAction: sanitize(preventiveAction),
+    extensionJustification: sanitize(extensionJustification),
+    effectivenessPlan: sanitize(effectivenessPlan),
+    effectivenessReviewDueDate: effectivenessReviewDueDate ? formatDate(effectivenessReviewDueDate) : PLACEHOLDER,
     proceedToCapaYes: toCheckbox(Boolean(proceedToCapa)),
     proceedToCapaNo: toCheckbox(!Boolean(proceedToCapa)),
+    isCapaClosedYes: toCheckbox(Boolean(isCapaClosed)),
+    isCapaClosedNo: toCheckbox(!Boolean(isCapaClosed)),
+    capaClosureDate: capaClosureDate ? formatDate(capaClosureDate) : PLACEHOLDER,
     preparedByName: sanitize(createdBy.name),
     preparedByDesignation: sanitize(createdBy.designation),
   };
@@ -315,14 +342,21 @@ const mapCapaDocument = (document: any) => {
     capaId: document.capa_id,
     initiationDate: document.capa_initiation_date,
     capaActionCompletionDate: document.capa_action_completion_date ?? null,
-    sourceOfNonConformance: document.source_of_non_conformance ?? null,
+    sourceOfCapa: document.source_of_non_conformance ?? null,
+    complaintReference: document.complaint_reference ?? null,
     description: document.description ?? null,
+    capaCategory: document.capa_category ?? null,
+    impactsSafetyOrCompliance: document.impacts_safety_or_compliance ?? null,
     isRepeated: Boolean(document.is_repeated),
     proceedToCapa: Boolean(document.proceed_to_capa),
-    remarks: document.remarks ?? null,
+    effectivenessReviewDueDate: document.effectiveness_review_due_date ?? null,
+    isCapaClosed: document.is_capa_closed ?? null,
+    capaClosureDate: document.capa_closure_date ?? null,
     correction: document.correction ?? null,
     correctiveAction: document.corrective_action ?? null,
     preventiveAction: document.preventive_action ?? null,
+    extensionJustification: document.extension_justification ?? null,
+    effectivenessPlan: document.effectiveness_plan ?? null,
     preparedBy: document.prepared_by ?? null,
     fileUrl: document.pdf?.path ?? null,
     linkedComplaint: document.linked_complaint ? String(document.linked_complaint) : null,
@@ -372,15 +406,22 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
       capa_id: capaId,
       capa_initiation_date: payload.capaInitiationDate,
       capa_action_completion_date: payload.capaActionCompletionDate,
-      source_of_non_conformance: payload.sourceOfNonConformance,
+      source_of_non_conformance: payload.sourceOfCapa,
+      complaint_reference: payload.complaintReference,
       description: payload.description,
+      capa_category: payload.capaCategory,
+      impacts_safety_or_compliance: Boolean(payload.impactsSafetyOrCompliance),
       is_repeated: Boolean(payload.isRepeated),
       proceed_to_capa: Boolean(payload.proceedToCapa),
       root_cause_analysis: payload.rootCauseAnalysis,
-      remarks: payload.remarks,
       correction: payload.correction,
       corrective_action: payload.correctiveAction,
       preventive_action: payload.preventiveAction,
+      extension_justification: payload.extensionJustification,
+      effectiveness_plan: payload.effectivenessPlan,
+      effectiveness_review_due_date: payload.effectivenessReviewDueDate,
+      is_capa_closed: Boolean(payload.isCapaClosed),
+      capa_closure_date: payload.capaClosureDate,
       prepared_by: {
         name: payload.createdBy.name,
         designation: payload.createdBy.designation,
@@ -514,6 +555,7 @@ export const listCapas = async ({
     filter.$or = [
       { capa_id: regex },
       { source_of_non_conformance: regex },
+      { complaint_reference: regex },
       { description: regex },
       { 'prepared_by.name': regex },
     ];

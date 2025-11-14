@@ -36,15 +36,24 @@ export const CreateCapaSchema = z
   .object({
     capaInitiationDate: dateSchema,
     capaActionCompletionDate: optionalDateSchema,
-    sourceOfNonConformance: sanitizedOptionalString,
+    sourceOfCapa: sanitizedOptionalString,
+    complaintReference: sanitizedOptionalString,
     description: sanitizedOptionalString,
+    capaCategory: z
+      .enum(['systemic', 'process', 'design', 'supplier', 'training'])
+      .optional(),
+    impactsSafetyOrCompliance: z.boolean().optional().default(false),
     isRepeated: z.boolean().optional().default(false),
     proceedToCapa: z.boolean().optional().default(false),
     rootCauseAnalysis: sanitizedOptionalString,
-    remarks: sanitizedOptionalString,
     correction: sanitizedOptionalString,
     correctiveAction: sanitizedOptionalString,
     preventiveAction: sanitizedOptionalString,
+    extensionJustification: sanitizedOptionalString,
+    effectivenessPlan: sanitizedOptionalString,
+    effectivenessReviewDueDate: optionalDateSchema,
+    isCapaClosed: z.boolean().optional().default(false),
+    capaClosureDate: optionalDateSchema,
     createdBy: z.object({
       name: requiredTrimmedString('Prepared by name'),
       designation: requiredTrimmedString('Prepared by designation'),
