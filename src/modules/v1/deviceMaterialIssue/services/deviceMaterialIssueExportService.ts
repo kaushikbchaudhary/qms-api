@@ -328,7 +328,6 @@ const buildHtmlDocument = (
         font-size: 11pt;
         color: #222;
         margin: 0;
-        counter-reset: page;
       }
       .container {
         padding: 0;
@@ -421,30 +420,6 @@ const buildHtmlDocument = (
         font-size: 9pt;
         margin-top: 16px;
       }
-      .footer {
-        position: fixed;
-        left: 16mm;
-        right: 16mm;
-        bottom: 12mm;
-        font-size: 9pt;
-        color: #555;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .footer-stamp {
-        min-height: 24px;
-        min-width: 120px;
-        display: flex;
-        align-items: center;
-      }
-      .footer-stamp img {
-        max-height: 32px;
-        object-fit: contain;
-      }
-      .footer .page-info::after {
-        content: "Page " counter(page) " of " counter(pages);
-      }
     </style>
   </head>
   <body>
@@ -497,14 +472,52 @@ const buildHtmlDocument = (
 
       <p class="note">${escapeHtml(FOOTER_NOTE)}</p>
     </div>
-    <div class="footer">
-      <div class="footer-stamp">
-        ${assets.controlledCopy ? `<img src="${assets.controlledCopy}" alt="Controlled copy" />` : '&nbsp;'}
-      </div>
-      <div class="page-info"></div>
-    </div>
   </body>
 </html>`;
+};
+
+const buildFooterTemplate = (assets: { controlledCopy?: string | null }) => {
+  const stamp =
+    assets.controlledCopy
+      ? `<img src="${assets.controlledCopy}" alt="Controlled copy" />`
+      : '&nbsp;';
+
+  return `
+    <style>
+      .device-issue-footer {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-size: 9pt;
+        color: #555;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0 16mm;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .device-issue-footer .footer-stamp {
+        min-height: 24px;
+        min-width: 120px;
+        display: flex;
+        align-items: center;
+      }
+      .device-issue-footer .footer-stamp img {
+        max-height: 32px;
+        object-fit: contain;
+      }
+      .device-issue-footer .page-info {
+        margin-left: auto;
+      }
+    </style>
+    <div class="device-issue-footer">
+      <div class="footer-stamp">
+        ${stamp}
+      </div>
+      <div class="page-info">
+        Page <span class="pageNumber"></span> of <span class="totalPages"></span>
+      </div>
+    </div>
+  `;
 };
 
 const fetchAllIssues = async (query: ExportQuery, user: any) => {
@@ -577,6 +590,7 @@ export const generateDeviceMaterialIssueListPdf = async ({
     masterCopy: masterCopyDataUri,
     controlledCopy: controlledCopyDataUri,
   });
+  const footerTemplate = buildFooterTemplate({ controlledCopy: controlledCopyDataUri });
 
   let browser: Browser | null = null;
   try {
@@ -591,6 +605,9 @@ export const generateDeviceMaterialIssueListPdf = async ({
     const buffer = await page.pdf({
       format: 'A4',
       printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate: '<div></div>',
+      footerTemplate,
       margin: { top: '20mm', bottom: '22mm', left: '16mm', right: '16mm' },
     });
 
