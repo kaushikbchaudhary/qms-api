@@ -488,6 +488,99 @@ Successful requests emit:
 
 The response `capaId` is a system identifier for cross-referencing from complaints, while the official CAPA number is left blank in the PDF so it can be handwritten during the approval process.
 
+## Non-Conformance (NC) Module
+
+NC endpoints generate the official **FOR/QAD/028/04** Non-Conformance Report PDF. Every submission stores a copy under `uploads/nc/` so the PDF can be downloaded later or printed for signatures.
+
+| Method | Path | Description | Auth |
+| --- | --- | --- | --- |
+| `GET` | `/nc` | Paginated NC records with optional search. | Yes |
+| `POST` | `/nc` | Create an NC record, render the PDF, and persist metadata. | Yes |
+
+### List NC (`GET /nc`)
+
+Query parameters:
+- `page` (default `1`)
+- `pageSize` (default `10`, max `100`)
+- `search` (optional text match on NCR number, description, reporter, department, or product name)
+
+Response:
+```json
+{
+  "success": true,
+  "message": "NC records fetched successfully.",
+  "data": {
+    "list": [
+      {
+        "ncNumber": "NC-9V3K1XG7",
+        "reportDate": "2025-04-18T00:00:00.000Z",
+        "reportedBy": "Priya Varma",
+        "department": "Quality",
+        "ncType": "major",
+        "description": "Batch QMD-2410 showed inconsistent torque measurements during final inspection.",
+        "sources": ["final-inspection", "in-process-inspection"],
+        "productDetails": {
+          "name": "OOM Pulse Monitor",
+          "code_or_batch": "QMD-2410",
+          "serial_number": "SN-00458",
+          "supplier": "Nexus Plastics"
+        },
+        "capaRequired": true,
+        "capaNumber": "CAPA-9V3K1XG7",
+        "capaIssuedTo": "Manufacturing Engineering",
+        "fileUrl": "uploads/nc/NC_18-04-2025_1734789678901.pdf",
+        "createdAt": "2025-04-18T09:04:51.000Z"
+      }
+    ],
+    "page": 1,
+    "pageSize": 10,
+    "total": 3
+  }
+}
+```
+
+### Create NC (`POST /nc`)
+
+```json
+{
+  "reportDate": "2025-04-18",
+  "reportedBy": "Priya Varma",
+  "department": "Quality",
+  "ncType": "major",
+  "description": "Batch QMD-2410 showed inconsistent torque measurements during final inspection.",
+  "sources": ["final-inspection", "in-process-inspection"],
+  "sourceOther": "",
+  "productProcessName": "OOM Pulse Monitor",
+  "productCodeOrBatch": "QMD-2410",
+  "serialNumber": "SN-00458",
+  "supplier": "Nexus Plastics",
+  "capaRequired": true,
+  "capaNumber": "CAPA-9V3K1XG7",
+  "capaIssuedTo": "Manufacturing Engineering",
+  "noCapaReason": "",
+  "comments": "Hold shipment until torque fixtures are recalibrated.",
+  "qaRemarks": "Proceed with CAPA, notify supplier.",
+  "approverName": "Arjun Mehta",
+  "approverDesignation": "MR/QAD",
+  "approvalDate": "2025-04-19"
+}
+```
+
+Successful requests respond with:
+
+```json
+{
+  "success": true,
+  "message": "NC record created successfully.",
+  "data": {
+    "ncNumber": "NC-9V3K1XG7",
+    "fileUrl": "uploads/nc/NC_18-04-2025_1734789678901.pdf"
+  }
+}
+```
+
+If “CAPA Required” is set to `false`, the payload must include `noCapaReason`. Selecting the “other” source checkbox also requires `sourceOther`.
+
 ## Error Handling & Validation
 
 * Validation is enforced via `zod` schemas and middleware; invalid payloads return `400` with details under `errors`.

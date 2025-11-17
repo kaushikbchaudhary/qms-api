@@ -16,6 +16,12 @@ export const generateCapaIdentifier = (): string => {
   return `CAPA-${timestampPart}${randomPart}`;
 }
 
+export const generateNcIdentifier = (): string => {
+  const timestampPart = Date.now().toString(36).slice(-6).toUpperCase();
+  const randomPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+  return `NC-${timestampPart}${randomPart}`;
+}
+
 export const escapeRegExp = (pattern: string) => {
   return (pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).trim();
 }

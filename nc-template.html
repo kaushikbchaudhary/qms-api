@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Non-Conformance Report</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Times New Roman', serif;
+        font-size: 12px;
+        margin: 0;
+        color: #000;
+      }
+
+      .section {
+        margin-bottom: 12px;
+        padding: 0 15mm;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 16px;
+        margin: 0 0 8px;
+      }
+
+      .form-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .form-table th,
+      .form-table td {
+        border: 1px solid #000;
+        padding: 6px 8px;
+        vertical-align: top;
+      }
+
+      .form-table th {
+        width: 35%;
+        background-color: #f6f6f6;
+        text-align: left;
+      }
+
+      .checkbox-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 140px;
+      }
+
+      .checkbox {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 1px solid #000;
+        text-align: center;
+        line-height: 12px;
+        font-size: 12px;
+      }
+
+      .multiline {
+        min-height: 48px;
+      }
+
+      .bullet-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .bullet-list li {
+        margin-bottom: 4px;
+      }
+
+      .page-break {
+        page-break-before: always;
+      }
+
+      .notes {
+        font-size: 11px;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="section">
+      <h1>Non-Conformance Report</h1>
+      <table class="form-table">
+        <tr>
+          <th>1. NCR Number</th>
+          <td>{{ncrNumber}}</td>
+        </tr>
+        <tr>
+          <th>2. Date of Report</th>
+          <td>{{reportDate}}</td>
+        </tr>
+        <tr>
+          <th>3. Reported By</th>
+          <td>{{reportedBy}}</td>
+        </tr>
+        <tr>
+          <th>4. Department</th>
+          <td>{{department}}</td>
+        </tr>
+        <tr>
+          <th>5. Non-Conformance Type</th>
+          <td>
+            <div class="checkbox-group">
+              <div class="checkbox-item">
+                <span class="checkbox">{{ncTypeCritical}}</span>
+                <span>Critical</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{ncTypeMajor}}</span>
+                <span>Major</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{ncTypeMinor}}</span>
+                <span>Minor</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>6.1 Description of the Non-Conformance</th>
+          <td class="multiline">{{description}}</td>
+        </tr>
+        <tr>
+          <th>6.2 Source of Non-Conformance</th>
+          <td>
+            <div class="checkbox-group">
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourceIncomingMaterial}}</span>
+                <span>Incoming Material</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourceInProcessInspection}}</span>
+                <span>In-Process Inspection</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourceFinalInspection}}</span>
+                <span>Final Inspection</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourceCustomerComplaint}}</span>
+                <span>Customer Complaint</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourcePostMarket}}</span>
+                <span>Post-Market Surveillance</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{sourceOther}}</span>
+                <span>Other (specify)</span>
+              </div>
+            </div>
+            <div class="multiline">{{sourceOtherDescription}}</div>
+          </td>
+        </tr>
+        <tr>
+          <th>6.3 Product / Process Details</th>
+          <td>
+            <ul class="bullet-list">
+              <li><strong>Product/Process Name:</strong> {{productProcessName}}</li>
+              <li><strong>Product Code/Batch Number:</strong> {{productCodeOrBatch}}</li>
+              <li><strong>Serial Number (if applicable):</strong> {{serialNumber}}</li>
+              <li><strong>Supplier (if applicable):</strong> {{supplier}}</li>
+            </ul>
+          </td>
+        </tr>
+        <tr>
+          <th>7. CAPA Details</th>
+          <td>
+            <div class="checkbox-group" style="margin-bottom: 8px;">
+              <div class="checkbox-item">
+                <span class="checkbox">{{capaRequiredYes}}</span>
+                <span>CAPA Required</span>
+              </div>
+              <div class="checkbox-item">
+                <span class="checkbox">{{capaRequiredNo}}</span>
+                <span>CAPA Not Required</span>
+              </div>
+            </div>
+            <div><strong>CAPA Issued To:</strong> {{capaIssuedTo}}</div>
+            <div><strong>If yes, CAPA No.:</strong> {{capaNumber}}</div>
+            <div class="multiline"><strong>If no CAPA required, why?</strong> {{reasonNoCapa}}</div>
+            <div class="multiline"><strong>Comments:</strong> {{comments}}</div>
+          </td>
+        </tr>
+      </table>
+    </section>
+
+    <div class="page-break"></div>
+
+    <section class="section">
+      <h1>Approvals & Record Keeping</h1>
+      <table class="form-table">
+        <tr>
+          <th>8. Approval (MR/QAD)</th>
+          <td>
+            <div class="multiline"><strong>QA/MR Remarks:</strong> {{qaRemarks}}</div>
+            <div><strong>Approved by:</strong> {{approverName}}</div>
+            <div><strong>Designation:</strong> {{approverDesignation}}</div>
+            <div><strong>Signature:</strong> __________________________</div>
+            <div><strong>Date:</strong> {{approvalDate}}</div>
+          </td>
+        </tr>
+        <tr>
+          <th>9. Record Keeping</th>
+          <td class="notes">
+            This Non-Conformance Report and all related documentation will be filed under the Registry of
+            Non-Conformities (Appendix II).
+          </td>
+        </tr>
+      </table>
+    </section>
+  </body>
+</html>
