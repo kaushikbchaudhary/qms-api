@@ -27,6 +27,7 @@ import {
     enforceComplaintClosureRequirements,
 } from "../../../../utils/formRequirements";
 import { linkCapaToComplaint } from '../../capa/services/capaService';
+import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
 
 const loadRequirementMaps = async () => {
     const config = await getSiteConfig();
@@ -38,7 +39,9 @@ const loadRequirementMaps = async () => {
 };
 
 export const createComplaint = async (req: any, res: Response) => {
-  const response:any = await complaintService.createComplaint(req.body);
+    const response:any = await complaintService.createComplaint(req.body, {
+        createdByUser: req.user,
+    });
     // Update status to under_investigation
     await updateComplaintStatus({
         id: response?._id || response.id,
@@ -46,7 +49,8 @@ export const createComplaint = async (req: any, res: Response) => {
         comments: "Complaint created, waiting for investigation",
         user: req.user
     });
-  successResponse(res, "Complaint created successfully.", response);
+
+    successResponse(res, "Complaint created successfully.", response);
 }
 
 export const listComplaint = async (req: Request, res: Response) => {
@@ -314,6 +318,18 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
             complaintId: complaintIdStr,
             capaId: normalizedCapaNumber.length ? normalizedCapaNumber : null,
         });
+
+        if (normalizedCapaNumber.length) {
+            const complaintNumber = complaint?.complaint_number ?? 'N/A';
+            try {
+                await sendTeamsNotification(
+                    "CAPA Linked to Complaint",
+                    `Complaint ${complaintNumber} linked to CAPA ${normalizedCapaNumber}.`
+                );
+            } catch (err) {
+                console.error("Teams notification failed:", err);
+            }
+        }
 
         const completionDate = mergedInvestigation?.completion_details?.date;
         const complaintInvestigation = complaint.investigation as Record<string, any> | undefined;

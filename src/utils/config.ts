@@ -64,7 +64,10 @@ const envSchema = z.object({
     ALLOW_ORING: z
         .string()
         .optional()
-        .transform(val => val?.split(',').map(url => url.trim()).filter(Boolean) ?? [])
+        .transform(val => val?.split(',').map(url => url.trim()).filter(Boolean) ?? []),
+
+    // Integrations
+    TEAMS_WEBHOOK_URL: z.string().url().optional()
 });
 
 // Validate environment variables
@@ -172,6 +175,11 @@ const config = {
                 : [],
         publicBaseUrl: resolvedBaseUrl,
         passwordResetUrl: resolvedPasswordResetUrl,
+    },
+
+    // Integrations
+    integrations: {
+        teamsWebhookUrl: env.data.TEAMS_WEBHOOK_URL
     },
 
     // Secrets Management

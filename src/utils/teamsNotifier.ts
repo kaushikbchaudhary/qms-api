@@ -1,47 +1,110 @@
-// teamsNotifier.ts
-import axios from 'axios'
+import axios from 'axios';
+import config from './config';
 
-const TEAMS_WEBHOOK_URL = process.env.TEAMS_WEBHOOK_URL as string
+const SENT_LOG = 'Teams notification → SENT';
+const FAILED_LOG = 'Teams notification → FAILED';
 
-if (!TEAMS_WEBHOOK_URL) {
-  throw new Error('TEAMS_WEBHOOK_URL is not set in environment variables')
-}
+const buildAdaptiveCardPayload = (title: string, message: string) => {
+  const lines = message
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
 
-/**
- * Send a plain-text message to the Teams channel.
- */
-async function sendTeamsMessage(text: string) {
-  try {
-    await axios.post(TEAMS_WEBHOOK_URL, { text })
-  } catch (err) {
-    console.error('Failed to send Teams message:', err)
+  const [headline, ...detailLines] = lines;
+
+  let openUrl: string | null = null;
+
+  const factItems = detailLines
+    .map((line) => {
+      const [label, ...rest] = line.split(':');
+      if (!rest.length) return null;
+      const trimmedLabel = label.trim();
+      const value = rest.join(':').trim() || 'N/A';
+      if (trimmedLabel.toLowerCase() === 'view in qms') {
+        openUrl = value;
+        return null;
+      }
+      return {
+        title: trimmedLabel,
+        value
+      };
+    })
+    .filter((fact): fact is { title: string; value: string } => Boolean(fact?.title));
+
+  const body: Record<string, any>[] = [
+    {
+      type: 'TextBlock',
+      size: 'Large',
+      weight: 'Bolder',
+      text: title,
+      wrap: true
+    }
+  ];
+
+  if (headline) {
+    body.push({
+      type: 'TextBlock',
+      text: headline,
+      wrap: true
+    });
   }
-}
 
-/**
- * Notify when a new complaint is registered.
- */
-export async function notifyNewComplaint(complaint: {
-  complaintNumber: string
-  customerName: string
-  issue: string
-}) {
-  const msg = `🚨 *New Complaint Registered*\nComplaint No: ${complaint.complaintNumber}\nCustomer: ${complaint.customerName}\nIssue: ${complaint.issue}`
-  await sendTeamsMessage(msg)
-}
+  if (factItems.length) {
+    body.push({
+      type: 'FactSet',
+      facts: factItems
+    });
+  } else if (!headline && lines.length) {
+    // If no headline parsed but message exists, include raw text.
+    body.push({
+      type: 'TextBlock',
+      text: lines.join('\n'),
+      wrap: true
+    });
+  }
 
-/**
- * Notify when a complaint is assigned to one or more users.
- */
-export async function notifyComplaintAssignment(data: {
-  complaintNumber: string
-  component: string
-  assignedUsers: { name: string; email: string }[]
-}) {
-  const users = data.assignedUsers
-    .map((u) => `• ${u.name} (${u.email})`)
-    .join('\n')
+  const adaptiveCard = {
+    $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
+    type: 'AdaptiveCard',
+    version: '1.4',
+    body
+  };
 
-  const msg = `📌 *Complaint Assigned*\nComplaint No: ${data.complaintNumber}\nComponent: ${data.component}\nAssigned Users:\n${users}`
-  await sendTeamsMessage(msg)
+  const payload: any = {
+    type: 'message',
+    attachments: [
+      {
+        contentType: 'application/vnd.microsoft.card.adaptive',
+        content: adaptiveCard
+      }
+    ]
+  };
+
+  if (openUrl) {
+    payload.attachments[0].content.actions = [
+      {
+        type: 'Action.OpenUrl',
+        title: 'View in QMS',
+        url: openUrl
+      }
+    ];
+  }
+
+  return payload;
+};
+
+export async function sendTeamsNotification(title: string, message: string): Promise<void> {
+  const webhookUrl = process.env.TEAMS_WEBHOOK_URL || config.integrations.teamsWebhookUrl || '';
+
+  if (!webhookUrl) {
+    return;
+  }
+
+  try {
+    await axios.post(webhookUrl, buildAdaptiveCardPayload(title, message));
+    console.log(SENT_LOG, { title });
+  } catch (error) {
+    console.error(FAILED_LOG, error);
+    throw error;
+  }
 }

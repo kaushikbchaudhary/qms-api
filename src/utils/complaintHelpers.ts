@@ -4,6 +4,9 @@ import {ComplaintStatusType, RoleType, getRoleLabel} from "../constants/common";
 const INVESTIGATION_WORKING_DAYS_LIMIT = 20;
 const CLOSURE_WORKING_DAYS_LIMIT = 30;
 
+const normalizeString = (value: unknown): string =>
+    typeof value === 'string' ? value.trim() : '';
+
 export const INVESTIGATION_USER_PROJECTION = 'firstName middleName lastName emailId role organization signature';
 
 export const buildUserDisplayName = (user: any) => {
@@ -13,6 +16,52 @@ export const buildUserDisplayName = (user: any) => {
     if (parts.length) return parts.join(' ');
     if (user.emailId) return user.emailId;
     return typeof user === 'string' ? user : user._id ?? '';
+};
+
+export const resolveComplaintUserName = (user: any) => {
+    const name = buildUserDisplayName(user);
+    if (typeof name === 'string' && name.trim().length) {
+        return name.trim();
+    }
+    if (user?.emailId) {
+        return user.emailId;
+    }
+    if (user?._id) {
+        return user._id.toString?.() ?? String(user._id);
+    }
+    return 'System';
+};
+
+export const resolveComplaintClinicName = (complaint: any) => {
+    const customer = complaint?.customer ?? {};
+    const company = normalizeString(customer.company);
+    if (company) return company;
+    const name = normalizeString(customer.name);
+    if (name) return name;
+    return 'N/A';
+};
+
+export const resolveComplaintCustomerName = (complaint: any) => {
+    const name = normalizeString(complaint?.customer?.name);
+    return name || 'N/A';
+};
+
+export const resolveComplaintProductSummary = (complaint: any) => {
+    const details = complaint?.product_details ?? {};
+    const model = normalizeString(details.model);
+    const serial = normalizeString(details.serial_number);
+    if (model && serial) return `${model} (SN: ${serial})`;
+    if (model) return model;
+    if (serial) return `SN: ${serial}`;
+    return 'N/A';
+};
+
+export const resolveComplaintIssueSummary = (complaint: any, options: { maxLength?: number } = {}) => {
+    const description = normalizeString(complaint?.issue_details?.description);
+    if (!description) return 'N/A';
+    const limit = options.maxLength ?? 200;
+    if (description.length <= limit) return description;
+    return `${description.slice(0, Math.max(limit - 3, 0))}...`;
 };
 
 export const formatDesignation = (user: any) => {

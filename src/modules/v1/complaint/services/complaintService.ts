@@ -8,14 +8,28 @@ import {
   buildUserDisplayName,
   formatDesignation,
   getInvestigationPopulateConfig,
-  isValidTransition
+  isValidTransition,
+  resolveComplaintClinicName,
+  resolveComplaintCustomerName,
+  resolveComplaintIssueSummary,
+  resolveComplaintProductSummary,
+  resolveComplaintUserName
 } from "../../../../utils/complaintHelpers";
 import {ComplaintStatus, ComplaintStatusType} from "../../../../constants/common";
 import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
 import { DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS } from "../../../../constants/formRequirements";
 import { enforceComplaintSubmissionRequirements } from "../../../../utils/formRequirements";
 import { emitComplaintEvent, emitNotificationEvent } from "../../../../socket/socketManager";
+import { sendTeamsNotification } from "../../../../utils/teamsNotifier";
 import { buildPaginationComponents } from "../../../../models/plugins/paginate";
+import config from "../../../../utils/config";
+
+const buildComplaintLink = (complaintId?: string | null) => {
+  if (!complaintId) return null;
+  const baseUrl = config.app.publicBaseUrl?.replace(/\/+$/, '') ?? '';
+  if (!baseUrl) return null;
+  return `${baseUrl}/dashboard/complaints/${complaintId}`;
+};
 
 const resolveComplaintId = (complaint: any): string | undefined => {
   const rawId = complaint?._id ?? complaint?.id;
@@ -28,7 +42,7 @@ const resolveComplaintId = (complaint: any): string | undefined => {
   return undefined;
 };
 
-export const createComplaint = async (data: any) => {
+export const createComplaint = async (data: any, options?: { createdByUser?: any }) => {
   const config = await getSiteConfig();
   const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
   enforceComplaintSubmissionRequirements(data, requirements);
@@ -39,6 +53,42 @@ export const createComplaint = async (data: any) => {
       complaintId,
     });
   }
+  const complaintNumber = complaint?.complaint_number ?? 'N/A';
+  const complaintLink = buildComplaintLink(complaintId);
+  const createdByUser =
+    options?.createdByUser ??
+    data?.created_by ??
+    data?.createdBy ??
+    data?.createdByUser;
+  const createdByUserName = resolveComplaintUserName(createdByUser);
+  const clinicName = resolveComplaintClinicName(complaint);
+  const customerName = resolveComplaintCustomerName(complaint);
+  const productSummary = resolveComplaintProductSummary(complaint);
+  const issueSummary = resolveComplaintIssueSummary(complaint);
+
+  const creationLines = [
+    `Complaint ${complaintNumber} created by ${createdByUserName}.`,
+    `Clinic: ${clinicName}`,
+    `Customer: ${customerName}`,
+    `Product: ${productSummary}`,
+    `Issue: ${issueSummary}`
+  ];
+
+  if (complaintLink) {
+    creationLines.push(`View in QMS: ${complaintLink}`);
+  }
+
+  const creationMessage = creationLines.join('\n');
+
+  try {
+    await sendTeamsNotification(
+      "New Complaint Created",
+      creationMessage
+    );
+  } catch (err) {
+    console.error("Teams notification failed:", err);
+  }
+
   return complaint;
 }
 
@@ -150,6 +200,8 @@ export const updateComplaintStatus = async ({
   console.log('complaint', complaint);
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
+  const previousStatus = complaint.status;
+
   if (!isValidTransition(user.role[0], complaint.status, newStatus)) {
     throw createError("INVALID_STATUS_TRANSITION");
   }
@@ -181,10 +233,43 @@ export const updateComplaintStatus = async ({
   await complaint.save();
   await complaint.populate('status_history.changed_by', 'firstName lastName emailId role');
 
+  const complaintNumber = complaint?.complaint_number ?? 'N/A';
   const complaintId = resolveComplaintId(complaint);
-  if (complaintId) {
+  const complaintLink = buildComplaintLink(complaintId);
+  const updatedByUserName = buildUserDisplayName(user) || user?.emailId || 'System';
+  const clinicName = resolveComplaintClinicName(complaint);
+  const customerName = resolveComplaintCustomerName(complaint);
+  const productSummary = resolveComplaintProductSummary(complaint);
+  const issueSummary = resolveComplaintIssueSummary(complaint);
+
+  const statusLines = [
+    `Complaint ${complaintNumber} changed status from ${previousStatus} to ${newStatus}.`,
+    `Updated by ${updatedByUserName}.`,
+    `Clinic: ${clinicName}`,
+    `Customer: ${customerName}`,
+    `Product: ${productSummary}`,
+    `Issue: ${issueSummary}`
+  ];
+
+  if (complaintLink) {
+    statusLines.push(`View in QMS: ${complaintLink}`);
+  }
+
+  const statusMessage = statusLines.join('\n');
+
+  try {
+    await sendTeamsNotification(
+      "Complaint Status Updated",
+      statusMessage
+    );
+  } catch (err) {
+    console.error("Teams notification failed:", err);
+  }
+
+  const complaintIdForEvent = resolveComplaintId(complaint);
+  if (complaintIdForEvent) {
     emitComplaintEvent('complaint:updated', {
-      complaintId,
+      complaintId: complaintIdForEvent,
       status: complaint.status,
     });
   }
