@@ -3,6 +3,8 @@ import { sendMail, isMailEnabled } from '../../../../services/mailService';
 import { DeviceMaterialIssueDocument } from '../../../../models/deviceMaterialIssueModel';
 import User from '../../../../models/userModal';
 import { role } from '../../../../constants/common';
+import config from '../../../../utils/config';
+import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
 
 type DeviceRequestInput = any;
 
@@ -46,6 +48,39 @@ const buildSummary = (request: DeviceRequestInput) => {
     requesterEmail: requester?.email || '—',
     batchNumber: plain?.production?.batch_number || '—',
   };
+};
+
+const getRequestId = (request: DeviceRequestInput) => {
+  const rawId = (request as any)?._id;
+  if (!rawId) return null;
+  if (typeof rawId === 'string') return rawId;
+  if (typeof rawId.toString === 'function') return rawId.toString();
+  return null;
+};
+
+const buildRequestLink = (request: DeviceRequestInput) => {
+  const baseUrl = config.app.publicBaseUrl?.replace(/\/+$/, '') ?? '';
+  const id = getRequestId(request);
+  if (!baseUrl || !id) return null;
+  return `${baseUrl}/dashboard/device-material-issues/${id}`;
+};
+
+const buildStoreTeamNotificationMessage = (request: DeviceRequestInput) => {
+  const summary = buildSummary(request);
+  const link = buildRequestLink(request);
+  const lines = [
+    `Request ${summary.requestNumber} (${summary.priority}) submitted for ${summary.category}.`,
+    `Model: ${summary.model}`,
+    `Quantity: ${summary.quantity}`,
+    `Purpose: ${summary.purpose}`,
+    `Requested by ${summary.requesterName} (${summary.requesterDepartment})`
+  ];
+
+  if (link) {
+    lines.push(`View in QMS: ${link}`);
+  }
+
+  return lines.join('\n');
 };
 
 const renderList = (items: { label: string; value: string | number; emphasize?: boolean }[]) => {
@@ -133,19 +168,33 @@ const fetchRequesterEmail = async (userId?: Types.ObjectId | string | null) => {
 };
 
 export const notifyStoreTeamOfDeviceRequest = async (request: DeviceRequestInput) => {
-  if (!isMailEnabled()) return;
   if (!request) return;
-  const recipients = await fetchStoreInventoryEmails();
-  console.log('Store team emails:', recipients);
-  if (!recipients.length) return;
 
-  const { html, text, requestNumber } = buildStoreTeamEmail(request);
-  await sendMail({
-    to: recipients,
-    subject: `[QMS] New device/material request ${requestNumber}`,
-    html,
-    text,
-  });
+  if (isMailEnabled()) {
+    const recipients = await fetchStoreInventoryEmails();
+    console.log('Store team emails:', recipients);
+    if (recipients.length) {
+      const { html, text, requestNumber } = buildStoreTeamEmail(request);
+      await sendMail({
+        to: recipients,
+        subject: `[QMS] New device/material request ${requestNumber}`,
+        html,
+        text,
+      });
+    }
+  }
+
+  const storeWebhook = config.integrations.storeWebhookUrl;
+  if (storeWebhook) {
+    const teamsMessage = buildStoreTeamNotificationMessage(request);
+    try {
+      await sendTeamsNotification('New Device/Material Request', teamsMessage, {
+        webhookUrl: storeWebhook,
+      });
+    } catch (error) {
+      console.error('Store Teams notification failed:', error);
+    }
+  }
 };
 
 export const notifyRequesterReadyForPickup = async (

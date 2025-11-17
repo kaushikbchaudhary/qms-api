@@ -67,7 +67,8 @@ const envSchema = z.object({
         .transform(val => val?.split(',').map(url => url.trim()).filter(Boolean) ?? []),
 
     // Integrations
-    TEAMS_WEBHOOK_URL: z.string().url().optional()
+    TEAMS_WEBHOOK_URL: z.string().url().optional(),
+    TEAMS_STORE_WEBHOOK_URL: z.string().url().optional()
 });
 
 // Validate environment variables
@@ -179,7 +180,8 @@ const config = {
 
     // Integrations
     integrations: {
-        teamsWebhookUrl: env.data.TEAMS_WEBHOOK_URL
+        teamsWebhookUrl: env.data.TEAMS_WEBHOOK_URL,
+        storeWebhookUrl: env.data.TEAMS_STORE_WEBHOOK_URL
     },
 
     // Secrets Management

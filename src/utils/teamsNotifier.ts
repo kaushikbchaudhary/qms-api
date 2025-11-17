@@ -63,6 +63,14 @@ const buildAdaptiveCardPayload = (title: string, message: string) => {
     });
   }
 
+  if (openUrl) {
+    body.push({
+      type: 'TextBlock',
+      text: `[View in QMS](${openUrl})`,
+      wrap: true
+    });
+  }
+
   const adaptiveCard = {
     $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
     type: 'AdaptiveCard',
@@ -70,7 +78,7 @@ const buildAdaptiveCardPayload = (title: string, message: string) => {
     body
   };
 
-  const payload: any = {
+  const payload = {
     type: 'message',
     attachments: [
       {
@@ -79,22 +87,23 @@ const buildAdaptiveCardPayload = (title: string, message: string) => {
       }
     ]
   };
-
-  if (openUrl) {
-    payload.attachments[0].content.actions = [
-      {
-        type: 'Action.OpenUrl',
-        title: 'View in QMS',
-        url: openUrl
-      }
-    ];
-  }
-
   return payload;
 };
 
-export async function sendTeamsNotification(title: string, message: string): Promise<void> {
-  const webhookUrl = process.env.TEAMS_WEBHOOK_URL || config.integrations.teamsWebhookUrl || '';
+type TeamsNotificationOptions = {
+  webhookUrl?: string;
+};
+
+export async function sendTeamsNotification(
+  title: string,
+  message: string,
+  options: TeamsNotificationOptions = {}
+): Promise<void> {
+  const webhookUrl =
+    options.webhookUrl ||
+    process.env.TEAMS_WEBHOOK_URL ||
+    config.integrations.teamsWebhookUrl ||
+    '';
 
   if (!webhookUrl) {
     return;
