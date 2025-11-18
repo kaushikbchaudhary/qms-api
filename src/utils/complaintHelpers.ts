@@ -3,6 +3,7 @@ import {ComplaintStatusType, RoleType, getRoleLabel} from "../constants/common";
 
 const INVESTIGATION_WORKING_DAYS_LIMIT = 20;
 const CLOSURE_WORKING_DAYS_LIMIT = 30;
+const MS_IN_DAY = 24 * 60 * 60 * 1000;
 
 const normalizeString = (value: unknown): string =>
     typeof value === 'string' ? value.trim() : '';
@@ -208,38 +209,47 @@ const coerceDate = (value: unknown): Date | null => {
     return null;
 };
 
+const isWeekend = (value: Date) => {
+    const day = value.getDay();
+    return day === 0 || day === 6;
+};
+
 export const calculateWorkingDays = (start: unknown, end: unknown): number => {
     const startDate = coerceDate(start);
     const endDate = coerceDate(end);
 
     if (!startDate || !endDate) return 0;
-    if (endDate < startDate) return 0;
+    if (endDate <= startDate) return 0;
 
-    const current = new Date(startDate);
-    current.setHours(0, 0, 0, 0);
+    let totalMs = 0;
+    let cursorMs = startDate.getTime();
+    const endMs = endDate.getTime();
 
-    const endNormalized = new Date(endDate);
-    endNormalized.setHours(0, 0, 0, 0);
+    while (cursorMs < endMs) {
+        const cursorDate = new Date(cursorMs);
+        const dayStart = new Date(cursorDate);
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEndMs = dayStart.getTime() + MS_IN_DAY;
+        const segmentEndMs = Math.min(dayEndMs, endMs);
 
-    let workingDays = 0;
-
-    while (current <= endNormalized) {
-        const day = current.getDay();
-        if (day !== 0 && day !== 6) {
-            workingDays += 1;
+        if (!isWeekend(dayStart)) {
+            totalMs += segmentEndMs - cursorMs;
         }
-        current.setDate(current.getDate() + 1);
+
+        if (segmentEndMs === endMs) {
+            break;
+        }
+
+        cursorMs = dayEndMs;
     }
 
-    return workingDays;
+    return totalMs / MS_IN_DAY;
 };
 
 const normalizeDateValue = (value: unknown): Date | null => {
     const date = coerceDate(value);
     if (!date) return null;
-    const normalized = new Date(date);
-    normalized.setHours(0, 0, 0, 0);
-    return normalized;
+    return new Date(date);
 };
 
 const addWorkingDays = (startValue: unknown, workingDays: number): Date | null => {
@@ -249,13 +259,11 @@ const addWorkingDays = (startValue: unknown, workingDays: number): Date | null =
     const result = new Date(startDate);
     let remaining = workingDays;
 
-    if (result.getDay() !== 0) {
-        remaining -= 1;
-    }
-
     while (remaining > 0) {
         result.setDate(result.getDate() + 1);
-        if (result.getDay() === 0) continue;
+        if (isWeekend(result)) {
+            continue;
+        }
         remaining -= 1;
     }
 
@@ -270,9 +278,12 @@ const determineDeadlineStatus = (remaining: number | null, started: boolean): 'n
     return 'on_track';
 };
 
+const roundWorkingDays = (value: number) => {
+    return Number(value.toFixed(2));
+};
+
 export const buildDeadlineMetadata = (complaint: any) => {
     const now = new Date();
-    now.setHours(0, 0, 0, 0);
 
     const resolveInvestigationStart = () => {
         const assignments = Array.isArray(complaint?.investigation?.assignments)
@@ -320,9 +331,10 @@ export const buildDeadlineMetadata = (complaint: any) => {
         }
 
         const dueDate = addWorkingDays(startValue, limit);
-        const workingDaysUsed = calculateWorkingDays(startValue, now);
-        const workingDaysRemaining = limit - workingDaysUsed;
-        const overdueBy = workingDaysRemaining < 0 ? Math.abs(workingDaysRemaining) : 0;
+        const workingDaysUsedRaw = calculateWorkingDays(startValue, now);
+        const workingDaysUsed = roundWorkingDays(workingDaysUsedRaw);
+        const workingDaysRemaining = roundWorkingDays(limit - workingDaysUsedRaw);
+        const overdueBy = workingDaysRemaining < 0 ? roundWorkingDays(Math.abs(workingDaysRemaining)) : 0;
         const status = determineDeadlineStatus(workingDaysRemaining, true);
 
         return {
