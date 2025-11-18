@@ -19,7 +19,6 @@ const ComplaintSchema: Schema = new Schema({
     name: {
       type: String,
       trim: true,
-      required: true
     },
     company: {
       type: String,
@@ -28,19 +27,16 @@ const ComplaintSchema: Schema = new Schema({
     contact_number: {
       type: String,
       trim: true,
-      required: true
     },
     email: {
       type: String,
       trim: true,
-      required: true
     }
   },
   product_details: {
     model: {
       type: String,
       trim: true,
-      required: true
     },
     batch_number: {
       type: String,
@@ -49,7 +45,6 @@ const ComplaintSchema: Schema = new Schema({
     serial_number: {
       type: String,
       trim: true,
-      required: true
     },
     purchase_date: {
       type: Date
@@ -62,7 +57,6 @@ const ComplaintSchema: Schema = new Schema({
     name: {
       type: String,
       trim: true,
-      required: true
     },
     description: {
       type: String,
@@ -76,17 +70,14 @@ const ComplaintSchema: Schema = new Schema({
     description: {
       type: String,
       trim: true,
-      required: true
     },
     problem_start_date: {
       type: Date,
       trim: true,
-      required: true
     },
     occurred_before: {
       type: String,
       trim: true,
-      required: true
     },
     replication_steps: {
       type: String,
@@ -96,12 +87,10 @@ const ComplaintSchema: Schema = new Schema({
   customer_impact: {
     type: String,
     trim: true,
-    required: true
   },
   previous_contact: {
     reported_before: {
       type: String,
-      required: true
     },
     reference_number: {
       type: String,
@@ -128,7 +117,6 @@ const ComplaintSchema: Schema = new Schema({
     name: {
       type: String,
       trim: true,
-      required: true
     },
     description: {
       type: String,
