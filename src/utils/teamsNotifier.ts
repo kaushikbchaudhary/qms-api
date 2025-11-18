@@ -65,9 +65,14 @@ const buildAdaptiveCardPayload = (title: string, message: string) => {
 
   if (openUrl) {
     body.push({
-      type: 'TextBlock',
-      text: `[View in QMS](${openUrl})`,
-      wrap: true
+      type: 'ActionSet',
+      actions: [
+        {
+          type: 'Action.OpenUrl',
+          title: 'View in QMS',
+          url: openUrl
+        }
+      ]
     });
   }
 
