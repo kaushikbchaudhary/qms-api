@@ -4,7 +4,7 @@ import puppeteer, { Browser } from 'puppeteer';
 import NcModel from '../../../../models/ncModel';
 import { CreateNcInput } from '../validators/ncSchema';
 import { createError } from '../../../../utils/createError';
-import { generateNcIdentifier, getPublicFilePath } from '../../../../utils/common';
+import { generateNcIdentifier } from '../../../../utils/common';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
 
@@ -187,11 +187,7 @@ const loadTemplate = async () => {
 const applyTemplate = (template: string, tokens: Record<string, string>) =>
   template.replace(/{{\s*([\w]+)\s*}}/g, (_match, key: string) => tokens[key] ?? PLACEHOLDER);
 
-const ensureOutputDir = async () => {
-  const outputDir = path.resolve(process.cwd(), 'uploads', 'nc');
-  await fs.mkdir(outputDir, { recursive: true });
-  return outputDir;
-};
+const buildInlineNcFilePath = (ncNumber: string) => `api/v1/nc/${encodeURIComponent(ncNumber)}/pdf`;
 
 const buildHeaderTemplate = (tokens: Record<string, string>) => `
 <style>
@@ -354,6 +350,40 @@ const buildFilename = (reportDate: Date) => {
   return `NC_${formattedDate}_${timestamp}.pdf`;
 };
 
+const renderNcPdfBuffer = async (payload: CreateNcInput, ncNumber: string) => {
+  const template = await loadTemplate();
+  const tokens = buildTokens({ payload, ncNumber });
+  const html = applyTemplate(template, tokens);
+  const headerTemplate = buildHeaderTemplate(tokens);
+  const footerTemplate = buildFooterTemplate(tokens);
+
+  let browser: Browser | null = null;
+
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    return await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate,
+      footerTemplate,
+      margin: { top: '55mm', bottom: '30mm', left: '15mm', right: '15mm' },
+    });
+  } finally {
+    if (browser) {
+      await browser
+        .close()
+        .catch((closeError) => console.warn('Unable to close Puppeteer browser for NC generation:', closeError));
+    }
+  }
+};
+
 const mapNcDocument = (document: any) => {
   if (!document) return null;
   const productDetails = document.product_details
@@ -395,40 +425,37 @@ const mapNcDocument = (document: any) => {
   };
 };
 
+const buildNcPayloadFromDocument = (document: any): CreateNcInput => ({
+  reportDate: document.report_date,
+  reportedBy: document.reported_by ?? '',
+  department: document.department ?? '',
+  ncType: document.non_conformance_type ?? 'minor',
+  description: document.description ?? '',
+  sources: Array.isArray(document.sources) ? document.sources : [],
+  sourceOther: document.source_other ?? undefined,
+  productProcessName: document.product_details?.name ?? undefined,
+  productCodeOrBatch: document.product_details?.code_or_batch ?? undefined,
+  serialNumber: document.product_details?.serial_number ?? undefined,
+  supplier: document.product_details?.supplier ?? undefined,
+  capaRequired: Boolean(document.capa_required),
+  capaNumber: document.capa_number ?? undefined,
+  capaIssuedTo: document.capa_issued_to ?? undefined,
+  noCapaReason: document.reason_no_capa ?? undefined,
+  comments: document.comments ?? undefined,
+  qaRemarks: document.approval?.remarks ?? undefined,
+  approverName: document.approval?.name ?? undefined,
+  approverDesignation: document.approval?.designation ?? undefined,
+  approvalDate: document.approval?.date ?? undefined,
+});
+
 export const createNcRecord = async (payload: CreateNcInput, user?: any) => {
-  const template = await loadTemplate();
   const ncNumber = generateNcIdentifier();
-  const tokens = buildTokens({ payload, ncNumber });
-  const html = applyTemplate(template, tokens);
-  const headerTemplate = buildHeaderTemplate(tokens);
-  const footerTemplate = buildFooterTemplate(tokens);
-
-  const outputDir = await ensureOutputDir();
   const filename = buildFilename(payload.reportDate);
-  const absolutePath = path.join(outputDir, filename);
-
-  let browser: Browser | null = null;
+  const pdfBuffer = await renderNcPdfBuffer(payload, ncNumber);
+  const pdfBase64 = Buffer.from(pdfBuffer).toString('base64');
 
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
-
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate,
-      footerTemplate,
-      margin: { top: '55mm', bottom: '30mm', left: '15mm', right: '15mm' },
-    });
-
-    await fs.writeFile(absolutePath, pdfBuffer);
-
-    const filePath = getPublicFilePath('nc', filename);
+    const filePath = buildInlineNcFilePath(ncNumber);
 
     const document = await NcModel.create({
       nc_number: ncNumber,
@@ -473,18 +500,27 @@ export const createNcRecord = async (payload: CreateNcInput, user?: any) => {
     return {
       ncNumber,
       fileUrl: filePath,
+      fileBase64: pdfBase64,
+      filename,
       document: mapNcDocument(document.toObject()),
     };
   } catch (error: any) {
     console.error('Failed to create NC record:', error);
     throw createError('INTERNAL_ERROR', 'Failed to generate NC PDF.');
-  } finally {
-    if (browser) {
-      await browser.close().catch((closeError) => {
-        console.warn('Unable to close Puppeteer browser for NC generation:', closeError);
-      });
-    }
   }
+};
+
+export const generateNcPdfByNumber = async (ncNumber: string) => {
+  const document = await NcModel.findOne({ nc_number: ncNumber });
+  if (!document) {
+    throw createError('NOT_FOUND', 'NC record not found.');
+  }
+
+  const payload = buildNcPayloadFromDocument(document);
+  const pdfBuffer = await renderNcPdfBuffer(payload, ncNumber);
+  const filename = document.pdf?.filename ?? buildFilename(payload.reportDate);
+
+  return { buffer: pdfBuffer, filename };
 };
 
 export const listNcRecords = async ({

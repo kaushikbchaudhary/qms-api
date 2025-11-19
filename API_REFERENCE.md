@@ -398,7 +398,8 @@ The CAPA endpoint generates a PDF that mirrors the official **FOR/QAD/026/01** t
 | Method | Path | Description | Auth |
 | --- | --- | --- | --- |
 | `GET` | `/capa` | Paginated CAPA records with optional search. | Yes |
-| `POST` | `/capa` | Create a CAPA record, render the PDF, and return the storage path. | Yes |
+| `POST` | `/capa` | Create a CAPA record and return the freshly generated PDF inline (base64). | Yes |
+| `GET` | `/capa/:capaId/pdf` | Regenerate/stream a CAPA PDF on demand. | Yes |
 
 ### List CAPA (`GET /capa`)
 
@@ -436,7 +437,7 @@ Response:
           "name": "Anita Sharma",
           "designation": "Sr. Quality Engineer"
         },
-        "fileUrl": "uploads/capa/CAPA_21-04-2025_1734785678901.pdf",
+        "fileUrl": "api/v1/capa/CAPA-9V3K1XG7/pdf",
         "linkedComplaint": "65b12f...",
         "linkedNc": null,
         "createdAt": "2025-04-21T10:32:59.000Z"
@@ -473,7 +474,7 @@ Response:
 }
 ```
 
-Successful requests emit:
+Successful requests emit both the inline PDF (base64) and the on-demand download route:
 
 ```json
 {
@@ -481,21 +482,24 @@ Successful requests emit:
   "message": "CAPA record created successfully.",
   "data": {
     "capaId": "CAPA-9V3K1XG7",
-    "fileUrl": "uploads/capa/CAPA_21-04-2025_1734785678901.pdf"
+    "fileUrl": "api/v1/capa/CAPA-9V3K1XG7/pdf",
+    "filename": "CAPA_21-04-2025_1734785678901.pdf",
+    "fileBase64": "JVBERi0xLjQKJcTl8uXrp..."
   }
 }
 ```
 
-The response `capaId` is a system identifier for cross-referencing from complaints, while the official CAPA number is left blank in the PDF so it can be handwritten during the approval process.
+`fileBase64` can be converted to a `Blob`/downloaded immediately client-side, while `fileUrl` points to the authenticated regeneration route. The response `capaId` is a system identifier for cross-referencing from complaints, while the official CAPA number is left blank in the PDF so it can be handwritten during the approval process.
 
 ## Non-Conformance (NC) Module
 
-NC endpoints generate the official **FOR/QAD/028/04** Non-Conformance Report PDF. Every submission stores a copy under `uploads/nc/` so the PDF can be downloaded later or printed for signatures.
+NC endpoints generate the official **FOR/QAD/028/04** Non-Conformance Report PDF. Every submission returns the PDF inline (base64) and exposes a regeneration endpoint so downloads never depend on server-stored files.
 
 | Method | Path | Description | Auth |
 | --- | --- | --- | --- |
 | `GET` | `/nc` | Paginated NC records with optional search. | Yes |
-| `POST` | `/nc` | Create an NC record, render the PDF, and persist metadata. | Yes |
+| `POST` | `/nc` | Create an NC record, render the PDF inline, and persist metadata. | Yes |
+| `GET` | `/nc/:ncNumber/pdf` | Regenerate/stream the NC PDF on demand. | Yes |
 
 ### List NC (`GET /nc`)
 
@@ -528,7 +532,7 @@ Response:
         "capaRequired": true,
         "capaNumber": "CAPA-9V3K1XG7",
         "capaIssuedTo": "Manufacturing Engineering",
-        "fileUrl": "uploads/nc/NC_18-04-2025_1734789678901.pdf",
+        "fileUrl": "api/v1/nc/NC-9V3K1XG7/pdf",
         "createdAt": "2025-04-18T09:04:51.000Z"
       }
     ],
@@ -566,7 +570,7 @@ Response:
 }
 ```
 
-Successful requests respond with:
+Successful requests respond with both a base64 payload and the regeneration route:
 
 ```json
 {
@@ -574,7 +578,9 @@ Successful requests respond with:
   "message": "NC record created successfully.",
   "data": {
     "ncNumber": "NC-9V3K1XG7",
-    "fileUrl": "uploads/nc/NC_18-04-2025_1734789678901.pdf"
+    "fileUrl": "api/v1/nc/NC-9V3K1XG7/pdf",
+    "filename": "NC_18-04-2025_1734789678901.pdf",
+    "fileBase64": "JVBERi0xLjQKJcTl8uXrp..."
   }
 }
 ```

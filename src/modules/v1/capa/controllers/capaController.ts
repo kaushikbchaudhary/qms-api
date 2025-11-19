@@ -1,6 +1,6 @@
 import { Response } from 'express';
 import { successResponse } from '../../../../utils/httpResponse';
-import { createCapaRecord, listAvailableCapas, findCapaByIdentifier, listCapas } from '../services/capaService';
+import { createCapaRecord, listAvailableCapas, findCapaByIdentifier, listCapas, generateCapaPdfById } from '../services/capaService';
 import { CreateCapaSchema } from '../validators/capaSchema';
 
 export const createCapa = async (req: any, res: Response) => {
@@ -10,6 +10,8 @@ export const createCapa = async (req: any, res: Response) => {
   successResponse(res, 'CAPA record created successfully.', {
     capaId: result.capaId,
     fileUrl: result.fileUrl,
+    fileBase64: result.fileBase64,
+    filename: result.filename,
   });
 };
 
@@ -40,4 +42,13 @@ export const listCapaRecords = async (req: any, res: Response) => {
   });
 
   successResponse(res, 'CAPA records fetched successfully.', response);
+};
+
+export const streamCapaPdf = async (req: any, res: Response) => {
+  const { capaId } = req.params;
+  const { buffer, filename } = await generateCapaPdfById(capaId);
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(buffer);
 };

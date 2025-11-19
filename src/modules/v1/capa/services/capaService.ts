@@ -5,7 +5,7 @@ import puppeteer, { Browser } from 'puppeteer';
 import CapaModel from '../../../../models/capaModel';
 import { CreateCapaInput } from '../validators/capaSchema';
 import { createError } from '../../../../utils/createError';
-import { generateCapaIdentifier, getPublicFilePath } from '../../../../utils/common';
+import { generateCapaIdentifier } from '../../../../utils/common';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
 
@@ -197,11 +197,7 @@ const loadTemplate = async () => {
 const applyTemplate = (template: string, tokens: Record<string, string>) =>
   template.replace(/{{\s*([\w]+)\s*}}/g, (_match, key: string) => tokens[key] ?? PLACEHOLDER);
 
-const ensureOutputDir = async () => {
-  const outputDir = path.resolve(process.cwd(), 'uploads', 'capa');
-  await fs.mkdir(outputDir, { recursive: true });
-  return outputDir;
-};
+const buildInlineFilePath = (capaId: string) => `api/v1/capa/${encodeURIComponent(capaId)}/pdf`;
 
 type PreparedByInfo = {
   name?: string;
@@ -347,6 +343,42 @@ const buildFilename = (capaInitiationDate: Date) => {
   return `CAPA_${formattedDate}_${timestamp}.pdf`;
 };
 
+const renderCapaPdfBuffer = async (payload: CreateCapaInput, preparedBy: PreparedByInfo) => {
+  const template = await loadTemplate();
+  const tokens = buildTokens(payload, preparedBy);
+  const html = applyTemplate(template, tokens);
+  const headerTemplate = buildHeaderTemplate(tokens);
+  const footerTemplate = buildFooterTemplate(tokens);
+
+  let browser: Browser | null = null;
+
+  try {
+    browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    });
+
+    const page = await browser.newPage();
+    await page.setContent(html, { waitUntil: 'networkidle0' });
+    return await page.pdf({
+      format: 'A4',
+      printBackground: true,
+      displayHeaderFooter: true,
+      headerTemplate,
+      footerTemplate,
+      margin: { top: '55mm', bottom: '30mm', left: '15mm', right: '15mm' },
+    });
+  } finally {
+    if (browser) {
+      await browser
+        .close()
+        .catch((closeError) =>
+          console.warn('Unable to close Puppeteer browser for CAPA generation:', closeError),
+        );
+    }
+  }
+};
+
 const mapCapaDocument = (document: any) => {
   if (!document) {
     return null;
@@ -380,42 +412,41 @@ const mapCapaDocument = (document: any) => {
     createdAt: document.created_at ?? null,
   };
 };
+const buildPayloadFromDocument = (document: any): CreateCapaInput => ({
+  capaInitiationDate: document.capa_initiation_date,
+  capaActionCompletionDate: document.capa_action_completion_date ?? undefined,
+  sourceOfCapa: document.source_of_non_conformance ?? undefined,
+  complaintReference: document.complaint_reference ?? undefined,
+  description: document.description ?? undefined,
+  capaCategory: document.capa_category ?? undefined,
+  impactsSafetyOrCompliance: document.impacts_safety_or_compliance ?? undefined,
+  isRepeated: document.is_repeated ?? undefined,
+  proceedToCapa: Boolean(document.proceed_to_capa),
+  rootCauseAnalysis: document.root_cause_analysis ?? undefined,
+  correction: document.correction ?? undefined,
+  correctiveAction: document.corrective_action ?? undefined,
+  preventiveAction: document.preventive_action ?? undefined,
+  extensionJustification: document.extension_justification ?? undefined,
+  effectivenessPlan: document.effectiveness_plan ?? undefined,
+  effectivenessReviewDueDate: document.effectiveness_review_due_date ?? undefined,
+  isCapaClosed: document.is_capa_closed ?? undefined,
+  capaClosureDate: document.capa_closure_date ?? undefined,
+});
+
+const resolvePreparedByFromDocument = (document: any): PreparedByInfo => ({
+  name: document.prepared_by?.name ?? undefined,
+  designation: document.prepared_by?.designation ?? undefined,
+});
 
 export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => {
-  const template = await loadTemplate();
   const preparedBy = resolvePreparedBy(user);
-  const tokens = buildTokens(payload, preparedBy);
-  const html = applyTemplate(template, tokens);
-  const headerTemplate = buildHeaderTemplate(tokens);
-  const footerTemplate = buildFooterTemplate(tokens);
-
-  const outputDir = await ensureOutputDir();
   const filename = buildFilename(payload.capaInitiationDate);
-  const absolutePath = path.join(outputDir, filename);
-
-  let browser: Browser | null = null;
+  const pdfBuffer = await renderCapaPdfBuffer(payload, preparedBy);
+  const pdfBase64 = Buffer.from(pdfBuffer).toString('base64');
 
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    });
-
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0' });
-    const pdfBuffer = await page.pdf({
-      format: 'A4',
-      printBackground: true,
-      displayHeaderFooter: true,
-      headerTemplate,
-      footerTemplate,
-      margin: { top: '55mm', bottom: '30mm', left: '15mm', right: '15mm' },
-    });
-
-    await fs.writeFile(absolutePath, pdfBuffer);
-
-    const filePath = getPublicFilePath('capa', filename);
     const capaId = generateCapaIdentifier();
+    const filePath = buildInlineFilePath(capaId);
 
     const document = await CapaModel.create({
       capa_id: capaId,
@@ -458,18 +489,28 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
     return {
       capaId,
       fileUrl: filePath,
+      fileBase64: pdfBase64,
+      filename,
       document,
     };
   } catch (error: any) {
     console.error('Failed to create CAPA record:', error);
     throw createError('INTERNAL_ERROR', 'Failed to generate CAPA PDF.');
-  } finally {
-    if (browser) {
-      await browser.close().catch((closeError) => {
-        console.warn('Unable to close Puppeteer browser for CAPA generation:', closeError);
-      });
-    }
   }
+};
+
+export const generateCapaPdfById = async (capaId: string) => {
+  const document = await CapaModel.findOne({ capa_id: capaId });
+  if (!document) {
+    throw createError('CAPA_NOT_FOUND');
+  }
+
+  const payload = buildPayloadFromDocument(document);
+  const preparedBy = resolvePreparedByFromDocument(document);
+  const pdfBuffer = await renderCapaPdfBuffer(payload, preparedBy);
+  const filename = document.pdf?.filename ?? buildFilename(payload.capaInitiationDate);
+
+  return { buffer: pdfBuffer, filename };
 };
 
 const availableFilter = {

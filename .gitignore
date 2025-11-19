@@ -6,3 +6,6 @@ dist
 package-lock.json
 settings.json
 uploads
+.idea/
+package-lock.json
+.vscode/
