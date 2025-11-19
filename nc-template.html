@@ -39,16 +39,12 @@
 
       .label {
         font-weight: 600;
-        min-width: 210px;
+        margin-right: 4px;
       }
 
       .label-inline {
         font-weight: 600;
         margin-right: 6px;
-      }
-
-      .value {
-        flex: 1;
       }
 
       .form-table {
@@ -74,14 +70,14 @@
       .checkbox-group {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 8px 12px;
       }
 
       .checkbox-item {
         display: flex;
         align-items: center;
         gap: 6px;
-        min-width: 140px;
+        min-width: auto;
       }
 
       .source-grid {
@@ -166,11 +162,11 @@
   </head>
   <body>
     <section class="section">
-      <h1>Non-Conformance Report</h1>
-      <div class="field"><span class="label">1. NCR Number:</span> <span class="value">{{ncrNumber}}</span></div>
-      <div class="field"><span class="label">2. Date of Report:</span> <span class="value">{{reportDate}}</span></div>
-      <div class="field"><span class="label">3. Reported By:</span> <span class="value">{{reportedBy}}</span></div>
-      <div class="field"><span class="label">4. Department:</span> <span class="value">{{department}}</span></div>
+      <!-- <div class="field"><span class="label">1. NCR Number:</span>{{ncrNumber}}</div> ncr number will be filled up latter manually -->
+      <div class="field"><span class="label">1. NCR Number:</span></div>
+      <div class="field"><span class="label">2. Date of Report:</span>{{reportDate}}</div>
+      <div class="field"><span class="label">3. Reported By:</span>{{reportedBy}}</div>
+      <div class="field"><span class="label">4. Department:</span>{{department}}</div>
 
       <div class="field field-column">
         <span class="label">5. Non-Conformance Type:</span>
@@ -254,7 +250,8 @@
                   <span>No</span>
                 </div>
               </div>
-              <div>If yes: CAPA No.: {{capaNumber}}</div>
+              <!-- <div>If yes: CAPA No.: {{capaNumber}}</div> capa number will be filled later manually -->
+              <div>If yes: CAPA No.: </div>
             </td>
           </tr>
           <tr>
