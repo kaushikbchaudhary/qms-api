@@ -103,22 +103,29 @@
         padding: 0;
       }
 
-      .bullet-list li {
-        margin-bottom: 4px;
-        position: relative;
-        padding-left: 16px;
+.bullet-list {
+        margin-left: 18px;
+        padding-left: 0;
       }
 
-      .bullet-list li::before {
-        content: '•';
-        position: absolute;
-        left: 0;
-        top: 0;
+      .bullet-list li {
+        margin-bottom: 4px;
       }
 
       .heading {
         font-weight: 700;
         margin-top: 8px;
+      }
+
+      .manual-blank {
+        display: inline-block;
+        min-width: 200px;
+        border-bottom: 1px solid #000;
+        padding-left: 4px;
+      }
+
+      .manual-line {
+        margin-bottom: 4px;
       }
 
       .page-break {
@@ -204,10 +211,22 @@
       <div class="field field-column">
         <span class="label">6.3 Product/Process Details:</span>
         <ul class="bullet-list">
-          <li>Product/Process Name: {{productProcessName}}</li>
-          <li>Product Code/Batch Number: {{productCodeOrBatch}}</li>
-          <li>Serial Number (if applicable): {{serialNumber}}</li>
-          <li>Supplier (if applicable): {{supplier}}</li>
+          <li>
+            Product/Process Name:
+            <span class="manual-blank">{{productProcessName}}</span>
+          </li>
+          <li>
+            Product Code/Batch Number:
+            <span class="manual-blank">{{productCodeOrBatch}}</span>
+          </li>
+          <li>
+            Serial Number (if applicable):
+            <span class="manual-blank">{{serialNumber}}</span>
+          </li>
+          <li>
+            Supplier (if applicable):
+            <span class="manual-blank">{{supplier}}</span>
+          </li>
         </ul>
       </div>
 
@@ -257,28 +276,11 @@
       <h1>Approvals & Record Keeping</h1>
       <div class="field field-column">
         <span class="label">8. Approval (MR/QAD):</span>
-        <table class="form-table">
-          <tr>
-            <th>QA/MR Remarks</th>
-            <td>{{qaRemarks}}</td>
-          </tr>
-          <tr>
-            <th>Approved by</th>
-            <td>{{approverName}}</td>
-          </tr>
-          <tr>
-            <th>Designation</th>
-            <td>{{approverDesignation}}</td>
-          </tr>
-          <tr>
-            <th>Signature</th>
-            <td>__________________________</td>
-          </tr>
-          <tr>
-            <th>Date</th>
-            <td>{{approvalDate}}</td>
-          </tr>
-        </table>
+        <p class="manual-line">QA/MR Remarks: <span class="manual-blank">&nbsp;</span></p>
+        <p class="manual-line">Approved by: <span class="manual-blank">&nbsp;</span></p>
+        <p class="manual-line">Designation: <span class="manual-blank">&nbsp;</span></p>
+        <p class="manual-line">Signature: <span class="manual-blank">&nbsp;</span></p>
+        <p class="manual-line">Date: <span class="manual-blank">&nbsp;</span></p>
       </div>
       <div class="field field-column">
         <span class="label">9. Record Keeping</span>
