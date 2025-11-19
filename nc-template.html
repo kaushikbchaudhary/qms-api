@@ -57,6 +57,20 @@
         min-width: 140px;
       }
 
+      .source-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 8px 16px;
+      }
+
+      .capa-required-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
       .checkbox {
         display: inline-block;
         width: 14px;
@@ -79,6 +93,15 @@
 
       .bullet-list li {
         margin-bottom: 4px;
+        position: relative;
+        padding-left: 16px;
+      }
+
+      .bullet-list li::before {
+        content: '•';
+        position: absolute;
+        left: 0;
+        top: 0;
       }
 
       .page-break {
@@ -88,6 +111,12 @@
       .notes {
         font-size: 11px;
         line-height: 1.4;
+      }
+
+      .page-indicator {
+        text-align: right;
+        font-style: italic;
+        margin: 16px 15mm 0;
       }
     </style>
   </head>
@@ -131,13 +160,16 @@
           </td>
         </tr>
         <tr>
+          <th colspan="2">6. Non-Conformance Details</th>
+        </tr>
+        <tr>
           <th>6.1 Description of the Non-Conformance</th>
           <td class="multiline">{{description}}</td>
         </tr>
         <tr>
           <th>6.2 Source of Non-Conformance</th>
           <td>
-            <div class="checkbox-group">
+            <div class="source-grid">
               <div class="checkbox-item">
                 <span class="checkbox">{{sourceIncomingMaterial}}</span>
                 <span>Incoming Material</span>
@@ -180,24 +212,29 @@
         <tr>
           <th>7. CAPA Details</th>
           <td>
-            <div class="checkbox-group" style="margin-bottom: 8px;">
-              <div class="checkbox-item">
-                <span class="checkbox">{{capaRequiredYes}}</span>
-                <span>CAPA Required</span>
-              </div>
-              <div class="checkbox-item">
-                <span class="checkbox">{{capaRequiredNo}}</span>
-                <span>CAPA Not Required</span>
+            <div class="capa-required-row">
+              <strong>CAPA Required?</strong>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{capaRequiredYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{capaRequiredNo}}</span>
+                  <span>No</span>
+                </div>
               </div>
             </div>
             <div><strong>CAPA Issued To:</strong> {{capaIssuedTo}}</div>
-            <div><strong>If yes, CAPA No.:</strong> {{capaNumber}}</div>
+            <div><strong>If yes: CAPA No.:</strong> {{capaNumber}}</div>
             <div class="multiline"><strong>If no CAPA required, why?</strong> {{reasonNoCapa}}</div>
             <div class="multiline"><strong>Comments:</strong> {{comments}}</div>
           </td>
         </tr>
       </table>
     </section>
+
+    <div class="page-indicator">Page 1 of 2</div>
 
     <div class="page-break"></div>
 
@@ -223,5 +260,7 @@
         </tr>
       </table>
     </section>
+
+    <div class="page-indicator">Page 2 of 2</div>
   </body>
 </html>
