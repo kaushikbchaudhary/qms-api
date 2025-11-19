@@ -51,6 +51,26 @@
         flex: 1;
       }
 
+      .form-table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #000;
+        margin-top: 6px;
+      }
+
+      .form-table th,
+      .form-table td {
+        border: 1px solid #000;
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      .form-table th {
+        width: 32%;
+        font-weight: 600;
+      }
+
       .checkbox-group {
         display: flex;
         flex-wrap: wrap;
@@ -234,15 +254,12 @@
                   <span>No</span>
                 </div>
               </div>
+              <div>If yes: CAPA No.: {{capaNumber}}</div>
             </td>
           </tr>
           <tr>
             <th>CAPA Issued To</th>
             <td>{{capaIssuedTo}}</td>
-          </tr>
-          <tr>
-            <th>If yes: CAPA No.</th>
-            <td>{{capaNumber}}</td>
           </tr>
           <tr>
             <th>If no CAPA required, why?</th>
@@ -256,7 +273,7 @@
       </div>
     </section>
 
-    <div class="page-indicator">Page 1 of 2</div>
+    <!-- <div class="page-indicator">Page 1 of 2</div> -->
 
     <div class="page-break"></div>
 
@@ -295,6 +312,6 @@
       </div>
     </section>
 
-    <div class="page-indicator">Page 2 of 2</div>
+    <!-- <div class="page-indicator">Page 2 of 2</div> -->
   </body>
 </html>
