@@ -98,19 +98,16 @@
       }
 
       .bullet-list {
-        list-style: none;
         margin: 0;
         padding: 0;
       }
 
-      .bullet-list,
-      .manual-list {
+      .bullet-list {
         margin-left: 18px;
-        padding-left: 0;
+        padding-left: 18px;
       }
 
-      .bullet-list li,
-      .manual-list li {
+      .bullet-list li {
         margin-bottom: 4px;
       }
 
@@ -126,7 +123,8 @@
         padding-left: 4px;
       }
 
-      .manual-line {
+      .manual-line,
+      .manual-list li {
         margin-bottom: 4px;
       }
 
@@ -213,22 +211,10 @@
       <div class="field field-column">
         <span class="label">6.3 Product/Process Details:</span>
         <ul class="bullet-list">
-          <li>
-            Product/Process Name:
-            <span class="manual-blank">{{productProcessName}}</span>
-          </li>
-          <li>
-            Product Code/Batch Number:
-            <span class="manual-blank">{{productCodeOrBatch}}</span>
-          </li>
-          <li>
-            Serial Number (if applicable):
-            <span class="manual-blank">{{serialNumber}}</span>
-          </li>
-          <li>
-            Supplier (if applicable):
-            <span class="manual-blank">{{supplier}}</span>
-          </li>
+          <li>Product/Process Name: {{productProcessName}}</li>
+          <li>Product Code/Batch Number: {{productCodeOrBatch}}</li>
+          <li>Serial Number (if applicable): {{serialNumber}}</li>
+          <li>Supplier (if applicable): {{supplier}}</li>
         </ul>
       </div>
 
@@ -275,7 +261,6 @@
     <div class="page-break"></div>
 
     <section class="section">
-      <h1>Approvals & Record Keeping</h1>
       <div class="field field-column">
         <span class="label">8. Approval (MR/QAD):</span>
         <ul class="manual-list">
@@ -313,4 +298,3 @@
     <div class="page-indicator">Page 2 of 2</div>
   </body>
 </html>
-        border: 1px solid #000;
