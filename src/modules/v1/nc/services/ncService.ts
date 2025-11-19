@@ -199,7 +199,8 @@ const buildHeaderTemplate = (tokens: Record<string, string>) => `
   .nc-header .stamp { text-align: center; margin-bottom: 4mm; }
   .nc-header .stamp img { max-height: 12mm; object-fit: contain; }
   .nc-header table { width: 100%; border-collapse: collapse; }
-  .nc-header th, .nc-header td { border: 1px solid #000; padding: 2mm; font-size: 10pt; }
+  .nc-header th, .nc-header td { border: 1px solid #000; padding: 2mm; font-size: 10pt; vertical-align: middle; text-align: left; }
+  .nc-header td.align-center { text-align: center; }
   .nc-header .logo { width: 32mm; text-align: center; }
   .nc-header .logo img { max-width: 32mm; max-height: 16mm; object-fit: contain; }
 </style>
@@ -208,18 +209,17 @@ const buildHeaderTemplate = (tokens: Record<string, string>) => `
   <table>
     <tr>
       <td class="logo" rowspan="3">${tokens.logo}</td>
-      <td>${escapeHtml(tokens.organisationName ?? ORGANISATION_NAME)}</td>
-      <td><strong>Document number</strong></td>
+      <td class="align-center">${escapeHtml(tokens.organisationName ?? ORGANISATION_NAME)}</td>
+      <td class="align-center" ><strong>Document number</strong></td>
       <td>${escapeHtml(tokens.documentNumber ?? DOCUMENT_NUMBER)}</td>
     </tr>
     <tr>
-      <td><strong>Non-Conformance Report</strong></td>
-      <td><strong>Revision No.</strong></td>
+      <td class="align-center" rowspan="2"><strong>Non-Conformance Report</strong></td>
+      <td class="align-center" ><strong>Revision No.</strong></td>
       <td>${escapeHtml(tokens.revisionNumber ?? REVISION_NUMBER)}</td>
     </tr>
     <tr>
-      <td></td>
-      <td><strong>Effective date</strong></td>
+      <td class="align-center" ><strong>Effective date</strong></td>
       <td>${escapeHtml(tokens.effectiveDate ?? EFFECTIVE_DATE)}</td>
     </tr>
   </table>
