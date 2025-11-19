@@ -94,8 +94,7 @@
 
       .multiline-box {
         min-height: 48px;
-        border: 1px solid #000;
-        padding: 6px;
+        padding: 6px 4px;
       }
 
       .bullet-list {
@@ -214,29 +213,39 @@
 
       <div class="field field-column">
         <span class="label">7. CAPA Details:</span>
-        <div class="capa-required-row">
-          <span>CAPA Required?</span>
-          <div class="checkbox-group">
-            <div class="checkbox-item">
-              <span class="checkbox">{{capaRequiredYes}}</span>
-              <span>Yes</span>
-            </div>
-            <div class="checkbox-item">
-              <span class="checkbox">{{capaRequiredNo}}</span>
-              <span>No</span>
-            </div>
-          </div>
-        </div>
-        <div class="field"><span class="label-inline">CAPA Issued To:</span> <span>{{capaIssuedTo}}</span></div>
-        <div class="field"><span class="label-inline">If yes: CAPA No.:</span> <span>{{capaNumber}}</span></div>
-        <div class="field field-column">
-          <span class="label-inline">If no CAPA required, why?</span>
-          <div class="multiline-box">{{reasonNoCapa}}</div>
-        </div>
-        <div class="field field-column">
-          <span class="label-inline">Comments:</span>
-          <div class="multiline-box">{{comments}}</div>
-        </div>
+        <table class="form-table">
+          <tr>
+            <th>CAPA Required?</th>
+            <td>
+              <div class="checkbox-group">
+                <div class="checkbox-item">
+                  <span class="checkbox">{{capaRequiredYes}}</span>
+                  <span>Yes</span>
+                </div>
+                <div class="checkbox-item">
+                  <span class="checkbox">{{capaRequiredNo}}</span>
+                  <span>No</span>
+                </div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>CAPA Issued To</th>
+            <td>{{capaIssuedTo}}</td>
+          </tr>
+          <tr>
+            <th>If yes: CAPA No.</th>
+            <td>{{capaNumber}}</td>
+          </tr>
+          <tr>
+            <th>If no CAPA required, why?</th>
+            <td>{{reasonNoCapa}}</td>
+          </tr>
+          <tr>
+            <th>Comments</th>
+            <td>{{comments}}</td>
+          </tr>
+        </table>
       </div>
     </section>
 
@@ -248,11 +257,28 @@
       <h1>Approvals & Record Keeping</h1>
       <div class="field field-column">
         <span class="label">8. Approval (MR/QAD):</span>
-        <div class="multiline-box">QA/MR Remarks: {{qaRemarks}}</div>
-        <div class="field"><span class="label-inline">Approved by:</span> <span>{{approverName}}</span></div>
-        <div class="field"><span class="label-inline">Designation:</span> <span>{{approverDesignation}}</span></div>
-        <div class="field"><span class="label-inline">Signature:</span> __________________________</div>
-        <div class="field"><span class="label-inline">Date:</span> <span>{{approvalDate}}</span></div>
+        <table class="form-table">
+          <tr>
+            <th>QA/MR Remarks</th>
+            <td>{{qaRemarks}}</td>
+          </tr>
+          <tr>
+            <th>Approved by</th>
+            <td>{{approverName}}</td>
+          </tr>
+          <tr>
+            <th>Designation</th>
+            <td>{{approverDesignation}}</td>
+          </tr>
+          <tr>
+            <th>Signature</th>
+            <td>__________________________</td>
+          </tr>
+          <tr>
+            <th>Date</th>
+            <td>{{approvalDate}}</td>
+          </tr>
+        </table>
       </div>
       <div class="field field-column">
         <span class="label">9. Record Keeping</span>
@@ -266,3 +292,4 @@
     <div class="page-indicator">Page 2 of 2</div>
   </body>
 </html>
+        border: 1px solid #000;
