@@ -46,6 +46,17 @@ export const createComplaint = async (data: any, options?: { createdByUser?: any
   const config = await getSiteConfig();
   const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
   enforceComplaintSubmissionRequirements(data, requirements);
+  const createdById =
+    options?.createdByUser?._id ??
+    options?.createdByUser?.id ??
+    data?.created_by ??
+    data?.createdBy ??
+    data?.createdByUser;
+
+  if (createdById && !data.created_by) {
+    data.created_by = createdById;
+  }
+
   const complaint = await ComplaintModel.create(data);
   const complaintId = resolveComplaintId(complaint);
   if (complaintId) {
@@ -197,7 +208,6 @@ export const updateComplaintStatus = async ({
 }) => {
     console.log('newStatus______', newStatus);
   const complaint: any = await ComplaintModel.findById(id);
-  console.log('complaint', complaint);
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
   const previousStatus = complaint.status;

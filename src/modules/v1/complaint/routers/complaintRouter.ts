@@ -15,9 +15,11 @@ router.post('/complaint-attachment',authenticate ,complaintAttachmentUpload, com
 router.post('/investigator-signatures',authenticate ,investigatorSignatureUpload, complaintController.handleSignatureUpload);
 router.post('/:id/investigation/assignments', authenticate, complaintController.assignInvestigationOfficers);
 router.patch('/:id/investigation/assignments/read', authenticate, complaintController.markInvestigationAssignmentAsRead);
+router.put('/:id', authenticate, complaintController.updateComplaintDetails);
 
 // Delete file
 router.delete('/delete-file', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.deleteFile);
+router.delete('/:id', authenticate, complaintController.deleteComplaint);
 
 router.get('/complaint-attachment',authenticate ,validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 

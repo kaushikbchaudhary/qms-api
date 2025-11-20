@@ -7,7 +7,7 @@ import path from 'path';
 import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
 import {buildDeadlineMetadata, calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
-import {ComplaintStatus} from "../../../../constants/common";
+import {ComplaintStatus, role as RoleEnum} from "../../../../constants/common";
 import {
     updateComplaintStatus,
     assignInvestigators as assignInvestigatorsService,
@@ -20,14 +20,44 @@ import {
     DEFAULT_INVESTIGATION_REQUIREMENTS,
     DEFAULT_CUSTOMER_COMMUNICATION_REQUIREMENTS,
     DEFAULT_COMPLAINT_CLOSURE_REQUIREMENTS,
+    DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS,
 } from "../../../../constants/formRequirements";
 import {
     enforceCustomerCommunicationRequirements,
     enforceInvestigationRequirements,
     enforceComplaintClosureRequirements,
+    enforceComplaintSubmissionRequirements,
 } from "../../../../utils/formRequirements";
 import { linkCapaToComplaint } from '../../capa/services/capaService';
 import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
+
+const EDIT_FORBIDDEN_RESPONSE = {
+    success: false,
+    message: "You are not allowed to edit this complaint."
+};
+
+const normalizeUserId = (value: any): string | null => {
+    if (!value) return null;
+
+    if (typeof value === 'string') return value;
+
+    const idCandidate = value?._id ?? value?.id ?? value;
+    if (typeof idCandidate === 'string') return idCandidate;
+    if (idCandidate && typeof idCandidate.toString === 'function') return idCandidate.toString();
+
+    return null;
+};
+
+const canUserEditComplaint = (complaint: any, user: any) => {
+    if (!complaint || complaint.status !== ComplaintStatus.SUBMITTED) return false;
+
+    const createdBy = normalizeUserId((complaint as any).created_by ?? (complaint as any).createdBy);
+    const userId = normalizeUserId(user?._id ?? user?.id ?? user);
+
+    return Boolean(createdBy && userId && createdBy === userId);
+};
+
+const denyEditResponse = (res: Response) => res.status(403).json(EDIT_FORBIDDEN_RESPONSE);
 
 const loadRequirementMaps = async () => {
     const config = await getSiteConfig();
@@ -39,6 +69,11 @@ const loadRequirementMaps = async () => {
 };
 
 export const createComplaint = async (req: any, res: Response) => {
+    const requestUserId = normalizeUserId(req.user?._id ?? req.user?.id);
+    if (requestUserId && !req.body.created_by) {
+        req.body.created_by = requestUserId;
+    }
+
     const response:any = await complaintService.createComplaint(req.body, {
         createdByUser: req.user,
     });
@@ -260,6 +295,10 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
+
     if (complaint.investigation) {
         const { investigation } = await loadRequirementMaps();
         const updatePayload = Object.entries(req.body ?? {}).reduce<Record<string, any>>((acc, [key, value]) => {
@@ -383,6 +422,11 @@ export const updateRiskManagementSection = async (req: any, res: Response) => {
 
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
+
     if (complaint.risk_management) {
         complaint.risk_management = { ...complaint.risk_management, ...req.body };
         await complaint.save();
@@ -404,6 +448,11 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
 
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
+
     if (complaint.customer_communication) {
         const { customerCommunication } = await loadRequirementMaps();
         const { risk_management: riskPayload, ...communicationPayload } = req.body ?? {};
@@ -508,6 +557,165 @@ export const getComplaintStats = async (req: any, res: Response) => {
     successResponse(res, "Complaint stats fetched successfully.", stats);
 };
 
+export const updateComplaintDetails = async (req: any, res: Response) => {
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const complaint: any = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
+
+    const updatableFields: string[] = [
+        'customer',
+        'product_details',
+        'complaint_type',
+        'issue_details',
+        'customer_impact',
+        'previous_contact',
+        'customer_actions',
+        'preferred_resolution_method',
+        'replacement_details',
+        'attachments',
+        'config'
+    ];
+
+    const updates: Record<string, any> = {};
+    updatableFields.forEach((field) => {
+        const value = (req.body as any)?.[field];
+        if (value !== undefined) {
+            updates[field] = value;
+        }
+    });
+
+    const config = await getSiteConfig();
+    const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
+
+    const mergedPayload = {
+        ...complaint.toObject(),
+        ...updates,
+        customer: { ...(complaint as any).customer?.toObject?.() ?? complaint.customer ?? {}, ...(updates.customer ?? {}) },
+        product_details: { ...(complaint as any).product_details?.toObject?.() ?? complaint.product_details ?? {}, ...(updates.product_details ?? {}) },
+        complaint_type: { ...(complaint as any).complaint_type?.toObject?.() ?? complaint.complaint_type ?? {}, ...(updates.complaint_type ?? {}) },
+        issue_details: { ...(complaint as any).issue_details?.toObject?.() ?? complaint.issue_details ?? {}, ...(updates.issue_details ?? {}) },
+        previous_contact: { ...(complaint as any).previous_contact?.toObject?.() ?? complaint.previous_contact ?? {}, ...(updates.previous_contact ?? {}) },
+        customer_actions: { ...(complaint as any).customer_actions?.toObject?.() ?? complaint.customer_actions ?? {}, ...(updates.customer_actions ?? {}) },
+        preferred_resolution_method: {
+            ...(complaint as any).preferred_resolution_method?.toObject?.() ?? complaint.preferred_resolution_method ?? {},
+            ...(updates.preferred_resolution_method ?? {})
+        },
+        replacement_details: { ...(complaint as any).replacement_details?.toObject?.() ?? complaint.replacement_details ?? {}, ...(updates.replacement_details ?? {}) },
+        attachments: updates.attachments ?? complaint.attachments ?? [],
+    };
+
+    enforceComplaintSubmissionRequirements(mergedPayload, requirements);
+
+    if (updates.customer) {
+        complaint.customer = {
+            ...(complaint.customer ?? {}),
+            ...updates.customer
+        };
+    }
+
+    if (updates.product_details) {
+        complaint.product_details = {
+            ...(complaint.product_details ?? {}),
+            ...updates.product_details
+        };
+    }
+
+    if (updates.complaint_type) {
+        complaint.complaint_type = {
+            ...(complaint.complaint_type ?? {}),
+            ...updates.complaint_type
+        };
+    }
+
+    if (updates.issue_details) {
+        complaint.issue_details = {
+            ...(complaint.issue_details ?? {}),
+            ...updates.issue_details
+        };
+    }
+
+    if (updates.customer_impact !== undefined) {
+        complaint.customer_impact = updates.customer_impact;
+    }
+
+    if (updates.previous_contact) {
+        complaint.previous_contact = {
+            ...(complaint.previous_contact ?? {}),
+            ...updates.previous_contact
+        };
+    }
+
+    if (updates.customer_actions) {
+        complaint.customer_actions = {
+            ...(complaint.customer_actions ?? {}),
+            ...updates.customer_actions
+        };
+    }
+
+    if (updates.preferred_resolution_method) {
+        complaint.preferred_resolution_method = {
+            ...(complaint.preferred_resolution_method ?? {}),
+            ...updates.preferred_resolution_method
+        };
+    }
+
+    if (updates.replacement_details) {
+        complaint.replacement_details = {
+            ...(complaint.replacement_details ?? {}),
+            ...updates.replacement_details
+        };
+    }
+
+    if ('attachments' in updates) {
+        complaint.attachments = updates.attachments;
+    }
+
+    if (updates.config) {
+        complaint.config = { ...(complaint.config ?? {}), ...updates.config };
+    }
+
+    complaint.updated_on = new Date();
+    complaint.updated_by = req.user?._id ?? req.user?.id ?? req.user;
+
+    await complaint.save();
+    successResponse(res, "Complaint updated successfully.", complaint);
+};
+
+export const deleteComplaint = async (req: any, res: Response) => {
+    const { id } = req.params;
+    if (!id) throw createError("COMPLAINT_ID_REQUIRED");
+
+    const roles = Array.isArray(req.user?.role)
+        ? req.user.role
+        : req.user?.role
+            ? [req.user.role]
+            : [];
+
+    const isSuperAdmin = roles.some((currentRole: string) => String(currentRole).toLowerCase() === RoleEnum.super_admin);
+    if (!isSuperAdmin) {
+        return res.status(403).json({
+            success: false,
+            message: "You are not allowed to delete this complaint."
+        });
+    }
+
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    complaint.archived_on = new Date();
+    complaint.archived_by = req.user?._id ?? req.user?.id ?? req.user;
+
+    await complaint.save();
+
+    successResponse(res, "Complaint deleted successfully.");
+};
+
 export const updateClosureSection = async (req: any, res: Response) => {
     if (!hasFieldAccess(req.user.role[0], 'closure')) {
         // return res.status(403).json({ error: 'Access denied to closure section' });
@@ -519,6 +727,11 @@ export const updateClosureSection = async (req: any, res: Response) => {
 
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
+
     if (complaint.closure) {
         const { closure } = await loadRequirementMaps();
         const currentClosure = (complaint.closure as any)?.toObject?.() ?? complaint.closure ?? {};
@@ -605,6 +818,10 @@ export const updateReceivedInfoSection = async (req: any, res: Response) => {
 
     const complaint: any = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    if (!canUserEditComplaint(complaint, req.user)) {
+        return denyEditResponse(res);
+    }
 
     if (complaint.received_info?.receiver_name && complaint.received_info?.receiver_role && complaint.received_info?.received_date) {
         throw createError("RECEIVED_INFO_ALREADY_EXISTS");
