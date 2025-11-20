@@ -23,6 +23,7 @@ import { emitComplaintEvent, emitNotificationEvent } from "../../../../socket/so
 import { sendTeamsNotification } from "../../../../utils/teamsNotifier";
 import { buildPaginationComponents } from "../../../../models/plugins/paginate";
 import config from "../../../../utils/config";
+import { ClientSession } from "mongoose";
 
 const buildComplaintLink = (complaintId?: string | null) => {
   if (!complaintId) return null;
@@ -42,7 +43,10 @@ const resolveComplaintId = (complaint: any): string | undefined => {
   return undefined;
 };
 
-export const createComplaint = async (data: any, options?: { createdByUser?: any }) => {
+export const createComplaint = async (
+  data: any,
+  options?: { createdByUser?: any; session?: ClientSession | null }
+) => {
   const config = await getSiteConfig();
   const requirements = (config as any).complaintSubmissionRequirements ?? DEFAULT_COMPLAINT_SUBMISSION_REQUIREMENTS;
   enforceComplaintSubmissionRequirements(data, requirements);
@@ -57,7 +61,8 @@ export const createComplaint = async (data: any, options?: { createdByUser?: any
     data.created_by = createdById;
   }
 
-  const complaint = await ComplaintModel.create(data);
+  const complaintDocs = await ComplaintModel.create([data], { session: options?.session ?? undefined });
+  const complaint = Array.isArray(complaintDocs) ? complaintDocs[0] : complaintDocs;
   const complaintId = resolveComplaintId(complaint);
   if (complaintId) {
     emitComplaintEvent('complaint:created', {
@@ -199,15 +204,21 @@ export const updateComplaintStatus = async ({
                                               id,
                                               newStatus,
                                               comments,
-                                              user
+                                              user,
+                                              session
                                             }: {
   id: string;
   newStatus: ComplaintStatusType;
   comments?: string;
   user: any;
+  session?: ClientSession | null;
 }) => {
     console.log('newStatus______', newStatus);
-  const complaint: any = await ComplaintModel.findById(id);
+  const query = ComplaintModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const complaint: any = await query;
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
   const previousStatus = complaint.status;
@@ -240,7 +251,7 @@ export const updateComplaintStatus = async ({
     comments
   });
 
-  await complaint.save();
+  await complaint.save({ session: session ?? undefined });
   await complaint.populate('status_history.changed_by', 'firstName lastName emailId role');
 
   const complaintNumber = complaint?.complaint_number ?? 'N/A';

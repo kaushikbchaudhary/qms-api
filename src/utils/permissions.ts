@@ -16,17 +16,17 @@ export const permissions = {
         [role.qa]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+            state_transitions: ['SUBMITTED','UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
         [role.quality_assurance]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+            state_transitions: ['SUBMITTED','UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
         [role.production]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.software]: {
             view: ['*'],
@@ -36,57 +36,57 @@ export const permissions = {
         [role.design_development]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.devops]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.clinical_research]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.ai_ml_team]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.qc_team]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.quality_analyst_software]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
         [role.qa_hardware]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
         [role.engineering_maintenance]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.embedded_hardware_firmware]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.regulatory_affairs]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
         },
         [role.store_inventory]: {
             view: ['*'],
             edit: ['investigation'],
-            state_transitions: ['UNDER_INVESTIGATION', 'RESOLVED']
+            state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'RESOLVED']
         },
         [role.sales_marketing]: {
             view: ['*'],

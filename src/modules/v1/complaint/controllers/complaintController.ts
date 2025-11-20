@@ -8,6 +8,7 @@ import fs from 'fs';
 import {ComplaintModel} from "../../../../models/complaintModel";
 import {buildDeadlineMetadata, calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus, role as RoleEnum} from "../../../../constants/common";
+import mongoose from "mongoose";
 import {
     updateComplaintStatus,
     assignInvestigators as assignInvestigatorsService,
@@ -74,18 +75,31 @@ export const createComplaint = async (req: any, res: Response) => {
         req.body.created_by = requestUserId;
     }
 
-    const response:any = await complaintService.createComplaint(req.body, {
-        createdByUser: req.user,
-    });
-    // Update status to under_investigation
-    await updateComplaintStatus({
-        id: response?._id || response.id,
-        newStatus: ComplaintStatus.SUBMITTED,
-        comments: "Complaint created, waiting for investigation",
-        user: req.user
-    });
+    const session = await mongoose.startSession();
+    session.startTransaction();
 
-    successResponse(res, "Complaint created successfully.", response);
+    try {
+        const response: any = await complaintService.createComplaint(req.body, {
+            createdByUser: req.user,
+            session,
+        });
+
+        await updateComplaintStatus({
+            id: response?._id || response.id,
+            newStatus: ComplaintStatus.SUBMITTED,
+            comments: "Complaint created, waiting for investigation",
+            user: req.user,
+            session,
+        });
+
+        await session.commitTransaction();
+        successResponse(res, "Complaint created successfully.", response);
+    } catch (err) {
+        await session.abortTransaction();
+        throw err;
+    } finally {
+        session.endSession();
+    }
 }
 
 export const listComplaint = async (req: Request, res: Response) => {
