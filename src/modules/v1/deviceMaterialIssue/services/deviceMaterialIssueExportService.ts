@@ -324,7 +324,7 @@ const buildHtmlDocument = (
         -webkit-print-color-adjust: exact;
       }
       body {
-        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-family: "Times New Roman", serif;
         font-size: 11pt;
         color: #222;
         margin: 0;
@@ -485,7 +485,7 @@ const buildFooterTemplate = (assets: { controlledCopy?: string | null }) => {
   return `
     <style>
       .device-issue-footer {
-        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-family: "Times New Roman", serif;
         font-size: 9pt;
         color: #555;
         width: 100%;

@@ -110,7 +110,7 @@ const applyTemplate = (template: string, tokens: Record<string, string>) =>
 
 const headerTemplateSource = `
 <style>
-  .pdf-header { width: 100%; font-family: Arial, sans-serif; font-size: 12pt; box-sizing: border-box; padding: 4mm 15mm 6mm 15mm; }
+  .pdf-header { width: 100%; font-family: "Times New Roman", serif; font-size: 12pt; box-sizing: border-box; padding: 4mm 15mm 6mm 15mm; }
   .pdf-header .master-copy-wrapper { display: flex; justify-content: center; margin-bottom: 20px; }
   .pdf-header table { width: 100%; border-collapse: collapse; }
   .pdf-header th, .pdf-header td { border: 1px solid #000; padding: 6px; text-align: center; vertical-align: middle; }
@@ -145,7 +145,7 @@ const buildHeaderTemplate = (tokens: Record<string, string>) => applyTemplate(he
 
 const footerTemplateSource = `
 <style>
-  .pdf-footer { font-family: Arial, sans-serif; font-size: 8pt; width: 100%; color: #555; padding: 4mm 15mm; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; }
+  .pdf-footer { font-family: "Times New Roman", serif; font-size: 8pt; width: 100%; color: #555; padding: 4mm 15mm; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; }
   .pdf-footer .footer-stamp { display: flex; align-items: center; justify-content: flex-start; min-height: 24px; min-width: 120px; }
   .pdf-footer .footer-stamp img { max-height: 32px; object-fit: contain; }
   .pdf-footer .page-info { margin-left: auto; text-align: right; }
