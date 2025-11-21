@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+import { Types, ClientSession } from 'mongoose';
 import DeviceMaterialIssueModel from '../../../../models/deviceMaterialIssueModel';
 import User from '../../../../models/userModal';
 import NotificationModel, { NotificationType } from '../../../../models/notificationModel';
@@ -107,11 +107,13 @@ const createNotification = async ({
   type,
   payload,
   actorId,
+  session,
 }: {
   userId?: Types.ObjectId;
   type: NotificationType;
   payload: Record<string, unknown>;
   actorId?: Types.ObjectId;
+  session?: ClientSession | null;
 }) => {
   if (!userId) {
     return;
@@ -124,7 +126,7 @@ const createNotification = async ({
     metadata: {
       created_by: actorId,
     },
-  });
+  }, { session: session ?? undefined });
 
   emitNotificationEvent(userId.toString(), {
     id: resolveDocumentId(notification),
@@ -305,10 +307,12 @@ export const createDeviceMaterialIssue = async ({
   payload,
   user,
   autoSubmit = false,
+  session = null,
 }: {
   payload: any;
   user: any;
   autoSubmit?: boolean;
+  session?: ClientSession | null;
 }) => {
   const requesterName = [
     user?.firstName,
@@ -339,36 +343,39 @@ export const createDeviceMaterialIssue = async ({
   }
   customFields.requested_by_signed_at = capturedAt;
 
-  const request = await DeviceMaterialIssueModel.create({
-    ...restPayload,
-    custom_fields: Object.keys(customFields).length ? customFields : undefined,
-    status: autoSubmit
-      ? DeviceMaterialIssueStatus.SUBMITTED
-      : DeviceMaterialIssueStatus.DRAFT,
-    requested_by: resolveObjectId(user?._id),
-    created_by: resolveObjectId(user?._id),
-    requester_snapshot: {
-      name: payload?.requester_snapshot?.name ?? requesterName,
-      department: payload?.requester_snapshot?.department ?? '',
-      contact_number:
-        payload?.requester_snapshot?.contact_number ?? user?.contact ?? '',
-      email:
-        payload?.requester_snapshot?.email ??
-        user?.emailId ??
-        payload?.requester_snapshot?.email,
-      employee_id: payload?.requester_snapshot?.employee_id ?? '',
-    },
-    status_history: [
-      {
-        status: autoSubmit
-          ? DeviceMaterialIssueStatus.SUBMITTED
-          : DeviceMaterialIssueStatus.DRAFT,
-        changed_by: resolveObjectId(user?._id) as Types.ObjectId,
-        override: false,
-        notes: autoSubmit ? 'Request submitted' : 'Request drafted',
+  const requestDocs = await DeviceMaterialIssueModel.create([
+    {
+      ...restPayload,
+      custom_fields: Object.keys(customFields).length ? customFields : undefined,
+      status: autoSubmit
+        ? DeviceMaterialIssueStatus.SUBMITTED
+        : DeviceMaterialIssueStatus.DRAFT,
+      requested_by: resolveObjectId(user?._id),
+      created_by: resolveObjectId(user?._id),
+      requester_snapshot: {
+        name: payload?.requester_snapshot?.name ?? requesterName,
+        department: payload?.requester_snapshot?.department ?? '',
+        contact_number:
+          payload?.requester_snapshot?.contact_number ?? user?.contact ?? '',
+        email:
+          payload?.requester_snapshot?.email ??
+          user?.emailId ??
+          payload?.requester_snapshot?.email,
+        employee_id: payload?.requester_snapshot?.employee_id ?? '',
       },
-    ],
-  });
+      status_history: [
+        {
+          status: autoSubmit
+            ? DeviceMaterialIssueStatus.SUBMITTED
+            : DeviceMaterialIssueStatus.DRAFT,
+          changed_by: resolveObjectId(user?._id) as Types.ObjectId,
+          override: false,
+          notes: autoSubmit ? 'Request submitted' : 'Request drafted',
+        },
+      ],
+    }
+  ], { session: session ?? undefined });
+  const request = Array.isArray(requestDocs) ? requestDocs[0] : requestDocs;
 
   if (autoSubmit) {
     markProgressTimestamp(request, DeviceMaterialIssueStatus.SUBMITTED);
@@ -393,6 +400,7 @@ export const createDeviceMaterialIssue = async ({
         request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
+      session,
     });
 
     await notifyStoreTeamOfDeviceRequest(request);
@@ -460,12 +468,18 @@ export const updateDeviceMaterialIssue = async ({
   id,
   updates,
   user,
+  session = null,
 }: {
   id: string;
   updates: Record<string, any>;
   user: any;
+  session?: ClientSession | null;
 }) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
+  const query = DeviceMaterialIssueModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const request = await query;
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
@@ -491,7 +505,7 @@ export const updateDeviceMaterialIssue = async ({
 
   request.updated_by = resolveObjectId(user?._id);
 
-  await request.save();
+  await request.save({ session: session ?? undefined });
   const requestId = resolveDocumentId(request);
   if (requestId) {
     const eventPayload = {
@@ -507,12 +521,18 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   id,
   batchNumber,
   user,
+  session = null,
 }: {
   id: string;
   batchNumber: string;
   user: any;
+  session?: ClientSession | null;
 }) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
+  const query = DeviceMaterialIssueModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const request = await query;
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
@@ -563,7 +583,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   }
 
   request.updated_by = resolveObjectId(user?._id);
-  await request.save();
+  await request.save({ session: session ?? undefined });
 
   const requestId = resolveDocumentId(request);
   const statusChangedToReady =
@@ -588,6 +608,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
         notes: `Batch number ${batchNumber} recorded by store.`,
       },
       actorId,
+      session,
     });
 
     await createNotification({
@@ -600,6 +621,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
         request_number: request.request_number,
       },
       actorId,
+      session,
     });
 
     await notifyRequesterReadyForPickup(request, batchNumber);
@@ -647,13 +669,19 @@ export const transitionDeviceMaterialIssueStatus = async ({
   newStatus,
   user,
   notes,
+  session = null,
 }: {
   id: string;
   newStatus: DeviceMaterialIssueStatusType;
   user: any;
   notes?: string;
+  session?: ClientSession | null;
 }) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
+  const query = DeviceMaterialIssueModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const request = await query;
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
@@ -692,7 +720,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
     notes,
   });
 
-  await request.save();
+  await request.save({ session: session ?? undefined });
   await request.populate('status_history.changed_by', 'firstName lastName emailId role');
 
   const requestId = resolveDocumentId(request);
@@ -713,6 +741,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
       request_number: request.request_number,
     },
     actorId: resolveObjectId(user?._id),
+    session,
   });
 
   if (newStatus === DeviceMaterialIssueStatus.READY_FOR_PICKUP) {
@@ -725,6 +754,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
         request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
+      session,
     });
   }
 
@@ -739,6 +769,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
         request_number: request.request_number,
       },
       actorId: resolveObjectId(user?._id),
+      session,
     });
   }
 
@@ -749,6 +780,7 @@ export const recordRecipientSignature = async ({
   id,
   signature,
   user,
+  session = null,
 }: {
   id: string;
   signature: {
@@ -762,8 +794,13 @@ export const recordRecipientSignature = async ({
     };
   };
   user: any;
+  session?: ClientSession | null;
 }) => {
-  const request = await DeviceMaterialIssueModel.findById(id);
+  const query = DeviceMaterialIssueModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const request = await query;
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
@@ -776,7 +813,8 @@ export const recordRecipientSignature = async ({
       status: DeviceMaterialIssueStatus.READY_FOR_PICKUP,
     })
       .sort({ 'pickup.fifo_position': 1, created_at: 1 })
-      .select('_id pickup.fifo_position');
+      .select('_id pickup.fifo_position')
+      .session(session ?? undefined);
 
     if (
       headRequest &&
@@ -834,7 +872,7 @@ export const recordRecipientSignature = async ({
     notes: 'Device issued to recipient',
   });
 
-  await request.save();
+  await request.save({ session: session ?? undefined });
 
   const requestId = resolveDocumentId(request);
   if (requestId) {
@@ -854,6 +892,7 @@ export const recordRecipientSignature = async ({
       request_number: request.request_number,
     },
     actorId: resolveObjectId(user?._id),
+    session,
   });
 
   return attachSignatureSnapshots(request);

@@ -15,14 +15,35 @@ import { createError } from '../../../../utils/createError';
 import { getPublicFilePath } from '../../../../utils/common';
 import { DeviceMaterialIssueStatus } from '../../../../constants/deviceMaterialIssue';
 import { role as Role } from '../../../../constants/common';
+import mongoose, { ClientSession } from 'mongoose';
+
+const runWithTransaction = async <T>(
+  handler: (session: ClientSession) => Promise<T>
+): Promise<T> => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const result = await handler(session);
+    await session.commitTransaction();
+    return result;
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    session.endSession();
+  }
+};
 
 export const createRequest = async (req: any, res: Response) => {
   const { autoSubmit, ...payload } = req.body ?? {};
-  const request = await createDeviceMaterialIssue({
-    payload,
-    user: req.user,
-    autoSubmit,
-  });
+  const request = await runWithTransaction((session) =>
+    createDeviceMaterialIssue({
+      payload,
+      user: req.user,
+      autoSubmit,
+      session,
+    })
+  );
   successResponse(
     res,
     autoSubmit
@@ -45,11 +66,14 @@ export const getRequest = async (req: Request, res: Response) => {
 
 export const updateRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  const request = await updateDeviceMaterialIssue({
-    id,
-    updates: req.body,
-    user: req.user,
-  });
+  const request = await runWithTransaction((session) =>
+    updateDeviceMaterialIssue({
+      id,
+      updates: req.body,
+      user: req.user,
+      session,
+    })
+  );
   successResponse(res, 'Device material issue request updated successfully.', request);
 };
 
@@ -57,12 +81,15 @@ export const transitionStatus = async (req: any, res: Response) => {
   const { id } = req.params;
   const { newStatus, notes } = req.body ?? {};
 
-  const request = await transitionDeviceMaterialIssueStatus({
-    id,
-    newStatus,
-    notes,
-    user: req.user,
-  });
+  const request = await runWithTransaction((session) =>
+    transitionDeviceMaterialIssueStatus({
+      id,
+      newStatus,
+      notes,
+      user: req.user,
+      session,
+    })
+  );
   successResponse(res, 'Status updated successfully.', request);
 };
 
@@ -81,11 +108,14 @@ export const storeIssueSignoff = async (req: any, res: Response) => {
   const { id } = req.params;
   const { batch_number } = req.body ?? {};
 
-  const request = await prepareDeviceMaterialIssueForPickup({
-    id,
-    batchNumber: batch_number,
-    user: req.user,
-  });
+  const request = await runWithTransaction((session) =>
+    prepareDeviceMaterialIssueForPickup({
+      id,
+      batchNumber: batch_number,
+      user: req.user,
+      session,
+    })
+  );
 
   successResponse(res, 'Store issuance recorded successfully.', request);
 };
@@ -95,16 +125,19 @@ export const acknowledgePickup = async (req: any, res: Response) => {
   const { name, acknowledgement, signature_path, metadata } =
     req.body ?? {};
 
-  const request = await recordRecipientSignature({
-    id,
-    signature: {
-      name,
-      acknowledgement,
-      signature_path,
-      metadata,
-    },
-    user: req.user,
-  });
+  const request = await runWithTransaction((session) =>
+    recordRecipientSignature({
+      id,
+      signature: {
+        name,
+        acknowledgement,
+        signature_path,
+        metadata,
+      },
+      user: req.user,
+      session,
+    })
+  );
 
   successResponse(
     res,
@@ -120,12 +153,15 @@ export const getQueueHead = async (_req: Request, res: Response) => {
 
 export const reopenRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  const request = await transitionDeviceMaterialIssueStatus({
-    id,
-    newStatus: DeviceMaterialIssueStatus.UNDER_REVIEW,
-    user: req.user,
-    notes: 'Request reopened by administrator.',
-  });
+  const request = await runWithTransaction((session) =>
+    transitionDeviceMaterialIssueStatus({
+      id,
+      newStatus: DeviceMaterialIssueStatus.UNDER_REVIEW,
+      user: req.user,
+      notes: 'Request reopened by administrator.',
+      session,
+    })
+  );
 
   successResponse(res, 'Request reopened successfully.', request);
 };
