@@ -301,13 +301,19 @@ export const updateComplaintStatus = async ({
 export const assignInvestigators = async ({
   id,
   assignees,
-  assignedBy
+  assignedBy,
+  session,
 }: {
   id: string;
   assignees: { userId: string; note?: string }[];
   assignedBy: any;
+  session?: ClientSession | null;
 }) => {
-  const complaint: any = await ComplaintModel.findById(id);
+  const query = ComplaintModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const complaint: any = await query;
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
   if (!complaint.investigation) {
@@ -372,7 +378,7 @@ export const assignInvestigators = async ({
     complaint.markModified('investigation.investigating_officers');
   }
 
-  await complaint.save();
+  await complaint.save({ session: session ?? undefined });
 
   await complaint.populate(getInvestigationPopulateConfig());
   applyInvestigationOfficerDetails(complaint);
@@ -391,7 +397,7 @@ export const assignInvestigators = async ({
           created_by: assignedBy?._id ?? assignedBy
         }
       })),
-      { ordered: false }
+      { ordered: false, session: session ?? undefined }
     );
 
     notifications.forEach((notificationDoc) => {
@@ -416,12 +422,18 @@ export const assignInvestigators = async ({
 
 export const markInvestigationAssignmentRead = async ({
   id,
-  userId
+  userId,
+  session
 }: {
   id: string;
   userId: string;
+  session?: ClientSession | null;
 }) => {
-  const complaint: any = await ComplaintModel.findById(id);
+  const query = ComplaintModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const complaint: any = await query;
   if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
   const assignments = complaint.investigation?.assignments || [];
@@ -431,7 +443,7 @@ export const markInvestigationAssignmentRead = async ({
   }
 
   assignment.read_at = new Date();
-  await complaint.save();
+  await complaint.save({ session: session ?? undefined });
 
   await complaint.populate(getInvestigationPopulateConfig());
   applyInvestigationOfficerDetails(complaint);
@@ -443,7 +455,8 @@ export const markInvestigationAssignmentRead = async ({
       type: 'INVESTIGATION_ASSIGNED',
       read_at: { $exists: false }
     },
-    { read_at: new Date() }
+    { read_at: new Date() },
+    { session: session ?? undefined }
   );
 
   return complaint;
