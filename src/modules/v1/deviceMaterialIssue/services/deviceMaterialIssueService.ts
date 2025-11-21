@@ -814,7 +814,7 @@ export const recordRecipientSignature = async ({
     })
       .sort({ 'pickup.fifo_position': 1, created_at: 1 })
       .select('_id pickup.fifo_position')
-      .session(session ?? undefined);
+      .session(session ?? null);
 
     if (
       headRequest &&
