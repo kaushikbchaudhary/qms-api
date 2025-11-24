@@ -2,10 +2,28 @@ import { Response } from 'express';
 import { successResponse } from '../../../../utils/httpResponse';
 import { CreateNcSchema } from '../validators/ncSchema';
 import { createNcRecord, listNcRecords, generateNcPdfByNumber } from '../services/ncService';
+import mongoose, { ClientSession } from 'mongoose';
+
+const runWithTransaction = async <T>(handler: (session: ClientSession) => Promise<T>): Promise<T> => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const result = await handler(session);
+    await session.commitTransaction();
+    return result;
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    session.endSession();
+  }
+};
 
 export const createNc = async (req: any, res: Response) => {
   const payload = CreateNcSchema.parse(req.body);
-  const result = await createNcRecord(payload, req.user);
+  const result = await runWithTransaction((session) =>
+    createNcRecord(payload, req.user, session)
+  );
 
   successResponse(res, 'NC record created successfully.', {
     ncNumber: result.ncNumber,

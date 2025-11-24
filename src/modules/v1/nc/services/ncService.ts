@@ -2,6 +2,7 @@ import path from 'node:path';
 import { existsSync, readFileSync, promises as fs } from 'node:fs';
 import puppeteer, { Browser } from 'puppeteer';
 import NcModel from '../../../../models/ncModel';
+import { ClientSession } from 'mongoose';
 import { CreateNcInput } from '../validators/ncSchema';
 import { createError } from '../../../../utils/createError';
 import { generateNcIdentifier } from '../../../../utils/common';
@@ -448,7 +449,7 @@ const buildNcPayloadFromDocument = (document: any): CreateNcInput => ({
   approvalDate: document.approval?.date ?? undefined,
 });
 
-export const createNcRecord = async (payload: CreateNcInput, user?: any) => {
+export const createNcRecord = async (payload: CreateNcInput, user?: any, session?: ClientSession | null) => {
   const ncNumber = generateNcIdentifier();
   const filename = buildFilename(payload.reportDate);
   const pdfBuffer = await renderNcPdfBuffer(payload, ncNumber);
@@ -457,45 +458,48 @@ export const createNcRecord = async (payload: CreateNcInput, user?: any) => {
   try {
     const filePath = buildInlineNcFilePath(ncNumber);
 
-    const document = await NcModel.create({
-      nc_number: ncNumber,
-      report_date: payload.reportDate,
-      reported_by: payload.reportedBy ?? user?.name ?? user?.fullName,
-      department: payload.department,
-      non_conformance_type: payload.ncType,
-      description: payload.description,
-      sources: payload.sources ?? [],
-      source_other: payload.sourceOther,
-      product_details: {
-        name: payload.productProcessName,
-        code_or_batch: payload.productCodeOrBatch,
-        serial_number: payload.serialNumber,
-        supplier: payload.supplier,
-      },
-      capa_required: Boolean(payload.capaRequired),
-      capa_number: payload.capaNumber,
-      capa_issued_to: payload.capaIssuedTo,
-      reason_no_capa: payload.noCapaReason,
-      comments: payload.comments,
-      approval: {
-        remarks: payload.qaRemarks,
-        name: payload.approverName,
-        designation: payload.approverDesignation,
-        date: payload.approvalDate ?? undefined,
-      },
-      pdf: {
-        filename,
-        path: filePath,
-        generated_at: new Date(),
-      },
-      created_by: user?._id,
-      created_by_snapshot: user
-        ? {
-            name: user?.name ?? user?.fullName ?? undefined,
-            designation: user?.designation ?? undefined,
-          }
-        : undefined,
-    });
+    const createdDocs = await NcModel.create([
+      {
+        nc_number: ncNumber,
+        report_date: payload.reportDate,
+        reported_by: payload.reportedBy ?? user?.name ?? user?.fullName,
+        department: payload.department,
+        non_conformance_type: payload.ncType,
+        description: payload.description,
+        sources: payload.sources ?? [],
+        source_other: payload.sourceOther,
+        product_details: {
+          name: payload.productProcessName,
+          code_or_batch: payload.productCodeOrBatch,
+          serial_number: payload.serialNumber,
+          supplier: payload.supplier,
+        },
+        capa_required: Boolean(payload.capaRequired),
+        capa_number: payload.capaNumber,
+        capa_issued_to: payload.capaIssuedTo,
+        reason_no_capa: payload.noCapaReason,
+        comments: payload.comments,
+        approval: {
+          remarks: payload.qaRemarks,
+          name: payload.approverName,
+          designation: payload.approverDesignation,
+          date: payload.approvalDate ?? undefined,
+        },
+        pdf: {
+          filename,
+          path: filePath,
+          generated_at: new Date(),
+        },
+        created_by: user?._id,
+        created_by_snapshot: user
+          ? {
+              name: user?.name ?? user?.fullName ?? undefined,
+              designation: user?.designation ?? undefined,
+            }
+          : undefined,
+      }
+    ], { session: session ?? undefined });
+    const document = Array.isArray(createdDocs) ? createdDocs[0] : createdDocs;
 
     return {
       ncNumber,
