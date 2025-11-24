@@ -25,6 +25,8 @@ import { buildPaginationComponents } from "../../../../models/plugins/paginate";
 import config from "../../../../utils/config";
 import { ClientSession } from "mongoose";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const buildComplaintLink = (complaintId?: string | null) => {
   if (!complaintId) return null;
   const baseUrl = config.app.publicBaseUrl?.replace(/\/+$/, '') ?? '';
@@ -674,5 +676,93 @@ export const getComplaintStats = async () => {
       overdue: overdueAlerts,
       dueSoon: dueSoonAlerts,
     },
+  };
+};
+
+export const getComplaintSerialStats = async (serialNumber: string) => {
+  const normalizedSerial = typeof serialNumber === 'string' ? serialNumber.trim() : '';
+  if (!normalizedSerial) {
+    throw createError('INVALID_INPUT', 'Serial number is required.');
+  }
+
+  // Use case-insensitive contains match so existing serials with prefix/suffix differences still match.
+  const regex = new RegExp(escapeRegex(normalizedSerial), 'i');
+
+  const [aggregated] = await ComplaintModel.aggregate([
+    {
+      $match: {
+        archived_on: null,
+        $or: [
+          { 'product_details.serial_number': { $regex: regex } },
+          { 'replacement_details.serial_number': { $regex: regex } },
+        ],
+      },
+    },
+    {
+      $facet: {
+        totals: [{ $count: 'count' }],
+        statusCounts: [
+          {
+            $group: {
+              _id: '$status',
+              count: { $sum: 1 },
+            },
+          },
+        ],
+        issueCounts: [
+          {
+            $group: {
+              _id: { $ifNull: ['$complaint_type.name', 'Unspecified'] },
+              count: { $sum: 1 },
+            },
+          },
+          { $sort: { count: -1 } },
+        ],
+        recent: [
+          { $sort: { created_on: -1, created_at: -1 } },
+          { $limit: 20 },
+          {
+            $project: {
+              _id: 1,
+              complaint_number: 1,
+              status: 1,
+              created_on: 1,
+              submission_date: 1,
+              product_serial: '$product_details.serial_number',
+              replacement_serial: '$replacement_details.serial_number',
+              product_model: '$product_details.model',
+              complaint_type: '$complaint_type.name',
+              issue: '$issue_details.description',
+            },
+          },
+        ],
+      },
+    },
+  ]);
+
+  const total =
+    (aggregated?.totals?.[0]?.count as number | undefined) ?? 0;
+
+  const statusCounts = (aggregated?.statusCounts || []).reduce(
+    (acc: Record<string, number>, entry: any) => {
+      if (entry?._id) {
+        acc[entry._id] = entry.count ?? 0;
+      }
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
+
+  const issues = (aggregated?.issueCounts || []).map((entry: any) => ({
+    label: entry?._id || 'Unspecified',
+    count: entry?.count ?? 0,
+  }));
+
+  return {
+    serial_number: normalizedSerial,
+    total,
+    statusCounts,
+    issues,
+    recent: aggregated?.recent || [],
   };
 };

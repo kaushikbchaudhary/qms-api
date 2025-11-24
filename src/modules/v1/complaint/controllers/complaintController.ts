@@ -13,7 +13,8 @@ import {
     updateComplaintStatus,
     assignInvestigators as assignInvestigatorsService,
     markInvestigationAssignmentRead,
-    getComplaintStats as getComplaintStatsService
+    getComplaintStats as getComplaintStatsService,
+    getComplaintSerialStats
 } from "../services/complaintService";
 import {generateComplaintPDF} from "../services/pdfDownload";
 import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
@@ -587,6 +588,12 @@ export const getComplaintStats = async (req: any, res: Response) => {
 
     const stats = await getComplaintStatsService();
     successResponse(res, "Complaint stats fetched successfully.", stats);
+};
+
+export const getSerialComplaintStats = async (req: any, res: Response) => {
+    const serial = req.query?.serial_number ?? req.query?.serial ?? '';
+    const stats = await getComplaintSerialStats(String(serial ?? ''));
+    successResponse(res, "Complaint serial stats fetched successfully.", stats);
 };
 
 export const updateComplaintDetails = async (req: any, res: Response) => {
