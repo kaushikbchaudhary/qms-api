@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { promises as fs, existsSync, readFileSync } from 'node:fs';
-import { Types } from 'mongoose';
+import { Types, ClientSession } from 'mongoose';
 import puppeteer, { Browser } from 'puppeteer';
 import CapaModel from '../../../../models/capaModel';
 import { CreateCapaInput } from '../validators/capaSchema';
@@ -438,7 +438,7 @@ const resolvePreparedByFromDocument = (document: any): PreparedByInfo => ({
   designation: document.prepared_by?.designation ?? undefined,
 });
 
-export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => {
+export const createCapaRecord = async (payload: CreateCapaInput, user?: any, session?: ClientSession | null) => {
   const preparedBy = resolvePreparedBy(user);
   const filename = buildFilename(payload.capaInitiationDate);
   const pdfBuffer = await renderCapaPdfBuffer(payload, preparedBy);
@@ -448,43 +448,47 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any) => 
     const capaId = generateCapaIdentifier();
     const filePath = buildInlineFilePath(capaId);
 
-    const document = await CapaModel.create({
-      capa_id: capaId,
-      capa_initiation_date: payload.capaInitiationDate,
-      capa_action_completion_date: payload.capaActionCompletionDate,
-      source_of_non_conformance: payload.sourceOfCapa,
-      complaint_reference: payload.complaintReference,
-      description: payload.description,
-      capa_category: payload.capaCategory,
-      impacts_safety_or_compliance: payload.impactsSafetyOrCompliance,
-      is_repeated: payload.isRepeated,
-      proceed_to_capa: Boolean(payload.proceedToCapa),
-      root_cause_analysis: payload.rootCauseAnalysis,
-      correction: payload.correction,
-      corrective_action: payload.correctiveAction,
-      preventive_action: payload.preventiveAction,
-      extension_justification: payload.extensionJustification,
-      effectiveness_plan: payload.effectivenessPlan,
-      effectiveness_review_due_date: payload.effectivenessReviewDueDate,
-      is_capa_closed: Boolean(payload.isCapaClosed),
-      capa_closure_date: payload.capaClosureDate,
-      prepared_by: {
-        name: preparedBy.name,
-        designation: preparedBy.designation,
-      },
-      pdf: {
-        filename,
-        path: filePath,
-        generated_at: new Date(),
-      },
-      created_by: user?._id,
-      created_by_snapshot: user
-        ? {
-            name: user?.name ?? user?.fullName ?? undefined,
-            designation: user?.designation ?? undefined,
-          }
-        : undefined,
-    });
+    const created = await CapaModel.create([
+      {
+        capa_id: capaId,
+        capa_initiation_date: payload.capaInitiationDate,
+        capa_action_completion_date: payload.capaActionCompletionDate,
+        source_of_non_conformance: payload.sourceOfCapa,
+        complaint_reference: payload.complaintReference,
+        description: payload.description,
+        capa_category: payload.capaCategory,
+        impacts_safety_or_compliance: payload.impactsSafetyOrCompliance,
+        is_repeated: payload.isRepeated,
+        proceed_to_capa: Boolean(payload.proceedToCapa),
+        root_cause_analysis: payload.rootCauseAnalysis,
+        correction: payload.correction,
+        corrective_action: payload.correctiveAction,
+        preventive_action: payload.preventiveAction,
+        extension_justification: payload.extensionJustification,
+        effectiveness_plan: payload.effectivenessPlan,
+        effectiveness_review_due_date: payload.effectivenessReviewDueDate,
+        is_capa_closed: Boolean(payload.isCapaClosed),
+        capa_closure_date: payload.capaClosureDate,
+        prepared_by: {
+          name: preparedBy.name,
+          designation: preparedBy.designation,
+        },
+        pdf: {
+          filename,
+          path: filePath,
+          generated_at: new Date(),
+        },
+        created_by: user?._id,
+        created_by_snapshot: user
+          ? {
+              name: user?.name ?? user?.fullName ?? undefined,
+              designation: user?.designation ?? undefined,
+            }
+          : undefined,
+      }
+    ], { session: session ?? undefined });
+
+    const document = Array.isArray(created) ? created[0] : created;
 
     return {
       capaId,
@@ -553,9 +557,11 @@ export const findCapaByIdentifier = async (capaId: string, options: { requireAva
 export const linkCapaToComplaint = async ({
   complaintId,
   capaId,
+  session = null,
 }: {
   complaintId: string;
   capaId?: string | null;
+  session?: ClientSession | null;
 }) => {
   if (!complaintId || !Types.ObjectId.isValid(complaintId)) {
     throw createError('COMPLAINT_ID_REQUIRED');
@@ -569,13 +575,13 @@ export const linkCapaToComplaint = async ({
     resetFilter.capa_id = { $ne: normalizedCapaId };
   }
 
-  await CapaModel.updateMany(resetFilter, { $set: { linked_complaint: null } });
+  await CapaModel.updateMany(resetFilter, { $set: { linked_complaint: null } }, { session: session ?? undefined });
 
   if (!normalizedCapaId) {
     return null;
   }
 
-  const document = await CapaModel.findOne({ capa_id: normalizedCapaId });
+  const document = await CapaModel.findOne({ capa_id: normalizedCapaId }).session(session ?? null);
   if (!document) {
     throw createError('CAPA_NOT_FOUND');
   }
@@ -586,7 +592,7 @@ export const linkCapaToComplaint = async ({
   }
 
   document.linked_complaint = complaintObjectId;
-  await document.save();
+  await document.save({ session: session ?? undefined });
 
   return mapCapaDocument(document.toObject());
 };

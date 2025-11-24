@@ -2,10 +2,28 @@ import { Response } from 'express';
 import { successResponse } from '../../../../utils/httpResponse';
 import { createCapaRecord, listAvailableCapas, findCapaByIdentifier, listCapas, generateCapaPdfById } from '../services/capaService';
 import { CreateCapaSchema } from '../validators/capaSchema';
+import mongoose, { ClientSession } from 'mongoose';
+
+const runWithTransaction = async <T>(handler: (session: ClientSession) => Promise<T>): Promise<T> => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const result = await handler(session);
+    await session.commitTransaction();
+    return result;
+  } catch (error) {
+    await session.abortTransaction();
+    throw error;
+  } finally {
+    session.endSession();
+  }
+};
 
 export const createCapa = async (req: any, res: Response) => {
   const payload = CreateCapaSchema.parse(req.body);
-  const result = await createCapaRecord(payload, req.user);
+  const result = await runWithTransaction((session) =>
+    createCapaRecord(payload, req.user, session)
+  );
 
   successResponse(res, 'CAPA record created successfully.', {
     capaId: result.capaId,
