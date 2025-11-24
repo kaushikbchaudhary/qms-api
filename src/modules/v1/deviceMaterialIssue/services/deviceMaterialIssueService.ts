@@ -110,23 +110,30 @@ const createNotification = async ({
   session,
 }: {
   userId?: Types.ObjectId;
-  type: NotificationType;
+  type?: NotificationType;
   payload: Record<string, unknown>;
   actorId?: Types.ObjectId;
   session?: ClientSession | null;
 }) => {
-  if (!userId) {
+  if (!userId || !type) {
     return;
   }
 
-  const notification = await NotificationModel.create({
-    user: userId,
-    type,
-    payload,
-    metadata: {
-      created_by: actorId,
-    },
-  }, { session: session ?? undefined });
+  const notifications = await NotificationModel.create(
+    [
+      {
+        user: userId,
+        type,
+        payload,
+        metadata: {
+          created_by: actorId,
+        },
+      },
+    ],
+    { session: session ?? undefined }
+  );
+
+  const notification = Array.isArray(notifications) ? notifications[0] : notifications;
 
   emitNotificationEvent(userId.toString(), {
     id: resolveDocumentId(notification),
@@ -314,6 +321,11 @@ export const createDeviceMaterialIssue = async ({
   autoSubmit?: boolean;
   session?: ClientSession | null;
 }) => {
+  const requesterId = resolveObjectId(user?._id ?? (user as any)?.id);
+  if (!requesterId) {
+    throw createError('USER_ID_REQUIRED', 'Authenticated user is required to create a device/material issue request.');
+  }
+
   const requesterName = [
     user?.firstName,
     user?.middleName,
@@ -350,8 +362,8 @@ export const createDeviceMaterialIssue = async ({
       status: autoSubmit
         ? DeviceMaterialIssueStatus.SUBMITTED
         : DeviceMaterialIssueStatus.DRAFT,
-      requested_by: resolveObjectId(user?._id),
-      created_by: resolveObjectId(user?._id),
+      requested_by: requesterId,
+      created_by: requesterId,
       requester_snapshot: {
         name: payload?.requester_snapshot?.name ?? requesterName,
         department: payload?.requester_snapshot?.department ?? '',
@@ -368,7 +380,7 @@ export const createDeviceMaterialIssue = async ({
           status: autoSubmit
             ? DeviceMaterialIssueStatus.SUBMITTED
             : DeviceMaterialIssueStatus.DRAFT,
-          changed_by: resolveObjectId(user?._id) as Types.ObjectId,
+          changed_by: requesterId as Types.ObjectId,
           override: false,
           notes: autoSubmit ? 'Request submitted' : 'Request drafted',
         },
@@ -387,6 +399,13 @@ export const createDeviceMaterialIssue = async ({
       requestId,
       status: request.status,
     });
+  }
+
+  if (!request.requested_by) {
+    throw createError(
+      'INVALID_INPUT',
+      'Requester is required to create a device material issue request.'
+    );
   }
 
   if (autoSubmit) {
