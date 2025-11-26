@@ -14,7 +14,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
             token = req.headers.authorization.split(' ')[1];
         }
         if (!token) {
-            throw createError('UNAUTHORIZED')
+            throw createError('UNAUTHORIZED');
         }
 
         const decoded = jwt.verify(token, config.jwt.secret) as { id: string };

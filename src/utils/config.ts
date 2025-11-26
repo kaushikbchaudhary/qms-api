@@ -68,7 +68,12 @@ const envSchema = z.object({
 
     // Integrations
     TEAMS_WEBHOOK_URL: z.string().url().optional(),
-    TEAMS_STORE_WEBHOOK_URL: z.string().url().optional()
+    TEAMS_STORE_WEBHOOK_URL: z.string().url().optional(),
+
+    // Device lifecycle service (inventory)
+    DEVICE_API_BASE_URL: z.string().url().optional(),
+    DEVICE_API_TOKEN: z.string().optional(),
+    DEVICE_API_SUPPORT_KEY: z.string().optional(),
 });
 
 // Validate environment variables
@@ -181,7 +186,11 @@ const config = {
     // Integrations
     integrations: {
         teamsWebhookUrl: env.data.TEAMS_WEBHOOK_URL,
-        storeWebhookUrl: env.data.TEAMS_STORE_WEBHOOK_URL
+        storeWebhookUrl: env.data.TEAMS_STORE_WEBHOOK_URL,
+        deviceService: {
+            baseUrl: env.data.DEVICE_API_BASE_URL,
+            token: env.data.DEVICE_API_TOKEN,
+        }
     },
 
     // Secrets Management

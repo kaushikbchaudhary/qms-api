@@ -74,6 +74,16 @@ export const ErrorTypes = {
     code: 'INVALID_FILE_PATH',
     message: 'Invalid file path.'
   },
+  DEVICE_SERVICE_UNAVAILABLE: {
+    status: 502,
+    code: 'DEVICE_SERVICE_UNAVAILABLE',
+    message: 'Device lifecycle service is unavailable.'
+  },
+  DEVICE_SERVICE_ERROR: {
+    status: 500,
+    code: 'DEVICE_SERVICE_ERROR',
+    message: 'Failed to fetch device lifecycle.'
+  },
   DATABASE_OPERATION_FAILED: {
     status: 500,
     code: 'DATABASE_OPERATION_FAILED',
