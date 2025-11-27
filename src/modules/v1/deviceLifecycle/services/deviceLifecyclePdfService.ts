@@ -25,7 +25,8 @@ const escapeHtml = (value: string) =>
 const sanitize = (value?: unknown): string => {
   if (value === undefined || value === null) return '';
   const str = String(value).trim();
-  return str.length > 0 ? escapeHtml(str) : '';
+  if (!str || str === '-' || str === '—') return '';
+  return escapeHtml(str);
 };
 
 const detectMime = (filePath: string) => {
