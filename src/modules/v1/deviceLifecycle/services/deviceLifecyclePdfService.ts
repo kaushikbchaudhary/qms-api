@@ -131,39 +131,46 @@ const renderHtml = (payload: any) => {
     <html>
       <head>
         <style>
-          body { font-family: Arial, sans-serif; padding: 16px 24px; color: #000; }
-          .page { width: 780px; margin: 0 auto; }
+          @page { margin: 16mm 12mm 18mm 12mm; }
+          body { font-family: "Times New Roman", serif; padding: 0; color: #000; }
+          .page { width: 100%; box-sizing: border-box; }
           table { border-collapse: collapse; width: 100%; }
-          th, td { border: 1px solid #000; padding: 6px 8px; font-size: 12px; vertical-align: top; }
-          .header-table td { border: 1px solid #000; }
-          .logo { font-weight: 700; font-size: 20px; text-align: center; }
+          th, td { border: 1px solid #000; padding: 6px 8px; font-size: 11pt; vertical-align: top; }
+          .header { padding: 0 6mm 4mm; }
+          .header .stamp { text-align: center; font-size: 10pt; font-weight: 700; letter-spacing: 0.5pt; margin-bottom: 4mm; }
+          .header-table td { border: 1px solid #000; font-size: 11pt; }
+          .logo { font-weight: 700; font-size: 18pt; text-align: center; }
           .title { font-weight: 700; text-align: center; }
-          .small { font-size: 11px; }
-          .section-title { font-weight: 700; margin: 10px 0 4px; }
+          .small { font-size: 10pt; }
+          .section-title { font-weight: 700; margin: 10px 0 4px; font-size: 11.5pt; }
           .form-table th { background: #f5f5f5; }
-          .table-no-border td { border: none; }
+          .footer { width: 100%; font-size: 10pt; display: flex; justify-content: space-between; padding: 6mm 6mm 0; box-sizing: border-box; }
+          .no-border td { border: none; }
         </style>
       </head>
       <body>
         <div class="page">
-          <table class="header-table">
-            <tr>
-              <td rowspan="2" class="logo" style="width:90px;">Oom</td>
-              <td colspan="2" class="title">Kali Medtech Pvt Ltd.</td>
-              <td class="small" style="width:120px;">Document number</td>
-              <td style="width:120px;">FOR/SID/006/01</td>
-            </tr>
-            <tr>
-              <td colspan="2" class="title">Device Issuance, Assign and Return Acknowledgement Form</td>
-              <td class="small">Revision No.</td>
-              <td>01</td>
-            </tr>
-            <tr>
-              <td colspan="3"></td>
-              <td class="small">Effective date</td>
-              <td>13/05/2025</td>
-            </tr>
-          </table>
+          <div class="header">
+            <div class="stamp">MASTER COPY</div>
+            <table class="header-table">
+              <tr>
+                <td class="logo" rowspan="3" style="width:90px;">Oom</td>
+                <td class="title" colspan="2">Kali Medtech Pvt Ltd.</td>
+                <td class="small" style="width:130px;">Document number</td>
+                <td style="width:140px;">FOR/SID/006/01</td>
+              </tr>
+              <tr>
+                <td class="title" colspan="2">Device Issuance, Assign and Return Acknowledgement Form</td>
+                <td class="small">Revision No.</td>
+                <td>01</td>
+              </tr>
+              <tr>
+                <td colspan="2"></td>
+                <td class="small">Effective date</td>
+                <td>13/05/2025</td>
+              </tr>
+            </table>
+          </div>
 
           <div class="section-title">1. Patient / User Information (if applicable)</div>
           <table class="form-table">
@@ -238,6 +245,10 @@ const renderHtml = (payload: any) => {
             <tr><td style="width:220px;">Checked By Sign & Date (Store Personnel)</td><td>${sanitize(signatures.storeCheckedBy)}</td></tr>
             <tr><td>Reviewed By Sign & Date (QC Personnel)</td><td>${sanitize(signatures.qcReviewedBy)}</td></tr>
           </table>
+        </div>
+        <div class="footer">
+          <div>CONTROL COPY</div>
+          <div>Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>
         </div>
       </body>
     </html>
