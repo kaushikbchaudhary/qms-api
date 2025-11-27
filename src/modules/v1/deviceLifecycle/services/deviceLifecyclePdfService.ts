@@ -104,152 +104,144 @@ const renderHtml = (payload: any) => {
   const signatures = pdf?.signatures ?? {};
   const accessories = Array.isArray(pdf?.accessories) ? pdf.accessories : [];
 
-  const content = `
+  const accessoriesTableRows = accessories.length
+    ? accessories
+        .map(
+          (item: any, idx: number) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${sanitize(item?.name)}</td>
+          <td>${sanitize(item?.qty)}</td>
+          <td>${sanitize(item?.packed)}</td>
+        </tr>`
+        )
+        .join('')
+    : `
+        <tr><td>1</td><td>Electrodes</td><td></td><td></td></tr>
+        <tr><td>2</td><td>Disposable Razor</td><td></td><td></td></tr>
+        <tr><td>3</td><td>Alcohol swab</td><td></td><td></td></tr>
+        <tr><td>4</td><td>User Manual</td><td></td><td></td></tr>
+        <tr><td>5</td><td>Adhesive Overlay (Chest Stickers)</td><td></td><td></td></tr>
+        <tr><td>6</td><td>Adhesive Overlay (Lead Stickers)</td><td></td><td></td></tr>
+        <tr><td>7</td><td>Micro USB Charging Cable</td><td></td><td></td></tr>
+        <tr><td>8</td><td>UART Cable</td><td></td><td></td></tr>
+      `;
+
+  return `
     <html>
       <head>
         <style>
-          body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
-          h1 { margin-bottom: 4px; text-align: center; }
-          h2 { margin-top: 16px; margin-bottom: 6px; font-size: 16px; }
-          .section { margin-bottom: 12px; }
-          .info-row { display: flex; margin-bottom: 6px; }
-          .label { width: 200px; font-weight: 600; color: #444; }
-          .value { flex: 1; border-bottom: 1px solid #ccc; min-height: 16px; }
+          body { font-family: Arial, sans-serif; padding: 16px 24px; color: #000; }
+          .page { width: 780px; margin: 0 auto; }
           table { border-collapse: collapse; width: 100%; }
-          th, td { border: 1px solid #000; padding: 6px 8px; font-size: 12px; }
-          th { background: #f5f5f5; text-align: left; }
-          .table-title { margin: 8px 0 4px; font-weight: 600; }
-          .small-note { font-size: 11px; color: #444; margin-top: 4px; }
+          th, td { border: 1px solid #000; padding: 6px 8px; font-size: 12px; vertical-align: top; }
+          .header-table td { border: 1px solid #000; }
+          .logo { font-weight: 700; font-size: 20px; text-align: center; }
+          .title { font-weight: 700; text-align: center; }
+          .small { font-size: 11px; }
+          .section-title { font-weight: 700; margin: 10px 0 4px; }
+          .form-table th { background: #f5f5f5; }
+          .table-no-border td { border: none; }
         </style>
       </head>
       <body>
-        <h1>Device Issuance, Assign and Return Acknowledgement</h1>
-        <div class="small-note" style="text-align:center;margin-bottom:12px;">
-          Kali Medtech Pvt Ltd. • Document No: FOR/SID/006/01 • Revision No: 01 • Effective date: 13/05/2025
-        </div>
+        <div class="page">
+          <table class="header-table">
+            <tr>
+              <td rowspan="2" class="logo" style="width:90px;">Oom</td>
+              <td colspan="2" class="title">Kali Medtech Pvt Ltd.</td>
+              <td class="small" style="width:120px;">Document number</td>
+              <td style="width:120px;">FOR/SID/006/01</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="title">Device Issuance, Assign and Return Acknowledgement Form</td>
+              <td class="small">Revision No.</td>
+              <td>01</td>
+            </tr>
+            <tr>
+              <td colspan="3"></td>
+              <td class="small">Effective date</td>
+              <td>13/05/2025</td>
+            </tr>
+          </table>
 
-        <div class="section">
-          <h2>1. Patient / User Information (if applicable)</h2>
-          ${renderInfoRow('Name', sanitize(patient.name))}
-          ${renderInfoRow('Age', sanitize(patient.age))}
-          ${renderInfoRow('Gender', sanitize(patient.gender))}
-          ${renderInfoRow('Mobile number', sanitize(patient.mobile))}
-          ${renderInfoRow('Address', sanitize(patient.address))}
-        </div>
+          <div class="section-title">1. Patient / User Information (if applicable)</div>
+          <table class="form-table">
+            <tr><td style="width:220px;">Name</td><td>${sanitize(patient.name)}</td></tr>
+            <tr><td>Age</td><td>${sanitize(patient.age)}</td></tr>
+            <tr><td>Gender</td><td>${sanitize(patient.gender)}</td></tr>
+            <tr><td>Mobile number</td><td>${sanitize(patient.mobile)}</td></tr>
+            <tr><td>Address</td><td>${sanitize(patient.address)}</td></tr>
+          </table>
 
-        <div class="section">
-          <h2>2. Device Information</h2>
-          ${renderInfoRow('Device Name', sanitize(device.name))}
-          ${renderInfoRow('Device Model No.', sanitize(device.model_no))}
-          ${renderInfoRow('Batch No.', sanitize(device.batchNo))}
-          ${renderInfoRow('Serial No. Patch', sanitize(device.serialNo))}
-          ${renderInfoRow('Manufacturing Date', formatDate(device.manufacturingDate))}
-          ${renderInfoRow('Issuance Type', sanitize(device.issuanceType))}
-          ${renderInfoRow('Device Issuance Date', formatDate(device.createdAt || dates.deviceWearDate))}
-        </div>
+          <div class="section-title">2. Device Information</div>
+          <table class="form-table">
+            <tr><td style="width:220px;">Device Name</td><td>${sanitize(device.name)}</td></tr>
+            <tr><td>Device Model No.</td><td>${sanitize(device.model_no)}</td></tr>
+            <tr><td>Batch No.</td><td>${sanitize(device.batchNo)}</td></tr>
+            <tr><td>Serial No. Patch</td><td>${sanitize(device.serialNo)}</td></tr>
+            <tr><td>Manufacturing Date</td><td>${formatDate(device.manufacturingDate)}</td></tr>
+            <tr><td>Issuance Type (Rental/Lease/Sell/Internal testing)</td><td>${sanitize(device.issuanceType)}</td></tr>
+            <tr><td>Device Issuance Date</td><td>${formatDate(device.createdAt || dates.deviceWearDate)}</td></tr>
+          </table>
 
-        <div class="section">
-          <h2>3. Clinic / Distributor / Technician (if applicable)</h2>
-          ${renderInfoRow('Clinic/Distributor/Technician Name', sanitize(clinicDistributor.name))}
-          ${renderInfoRow('Mobile number', sanitize(clinicDistributor.mobile))}
-          ${renderInfoRow('Address', sanitize(clinicDistributor.address))}
-        </div>
+          <div class="section-title">3. Clinic/Distributor/Technician Information (if applicable)</div>
+          <table class="form-table">
+            <tr><td style="width:220px;">Clinic/Distributor/Technician Name</td><td>${sanitize(clinicDistributor.name)}</td></tr>
+            <tr><td>Mobile number</td><td>${sanitize(clinicDistributor.mobile)}</td></tr>
+            <tr><td>Address</td><td>${sanitize(clinicDistributor.address)}</td></tr>
+          </table>
 
-        <div class="section">
-          ${renderInfoRow('4. Date of device wear', formatDate(dates.deviceWearDate))}
-          ${renderInfoRow('5. Enrolment Period (if Rental/Lease)', sanitize(dates.enrolmentPeriod))}
-        </div>
+          <table class="form-table" style="margin-top:10px;">
+            <tr><td style="width:220px;">4. Date of device wear</td><td>${formatDate(dates.deviceWearDate)}</td></tr>
+            <tr><td>5. Enrolment Period (If Rental/Lease)</td><td>${sanitize(dates.enrolmentPeriod)}</td></tr>
+          </table>
 
-        <div class="section">
-          <h2>6. Accessories packed (if applicable)</h2>
-          <table class="history-table">
+          <div class="section-title">6. List of accessories packed as per enrolment day (If applicable)</div>
+          <table>
             <thead>
               <tr>
-                <th>Sr no.</th>
+                <th style="width:50px;">Sr no.</th>
                 <th>Material / Component name</th>
-                <th>Qty</th>
-                <th>Packed (Yes/No)</th>
+                <th style="width:60px;">Qty</th>
+                <th style="width:90px;">Packed (Yes/No)</th>
               </tr>
             </thead>
             <tbody>
-              ${accessories.length
-                ? accessories.map((item: any, idx: number) => `
-                  <tr>
-                    <td>${idx + 1}</td>
-                    <td>${sanitize(item?.name)}</td>
-                    <td>${sanitize(item?.qty)}</td>
-                    <td>${sanitize(item?.packed)}</td>
-                  </tr>`).join('')
-                : `
-                  <tr><td>1</td><td>Electrodes</td><td></td><td></td></tr>
-                  <tr><td>2</td><td>Disposable Razor</td><td></td><td></td></tr>
-                  <tr><td>3</td><td>Alcohol swab</td><td></td><td></td></tr>
-                  <tr><td>4</td><td>User Manual</td><td></td><td></td></tr>
-                  <tr><td>5</td><td>Adhesive Overlay (Chest Stickers)</td><td></td><td></td></tr>
-                  <tr><td>6</td><td>Adhesive Overlay (Lead Stickers)</td><td></td><td></td></tr>
-                  <tr><td>7</td><td>Micro USB Charging Cable</td><td></td><td></td></tr>
-                  <tr><td>8</td><td>UART Cable</td><td></td><td></td></tr>
-                `}
+              ${accessoriesTableRows}
             </tbody>
           </table>
-          ${renderInfoRow('Packed By (Sign & Date)', sanitize(signatures.packedBy))}
-        </div>
+          <div class="section-title" style="margin-top:6px;">Packed By Sign & Date: ${sanitize(signatures.packedBy)}</div>
 
-        <div class="section">
-          <h2>7. Return Information</h2>
-          ${renderInfoRow('7.1 Patch Return Date from Customer/User', formatDate(returnInfo.patchReturnDate))}
-          ${renderInfoRow('7.2 Returned to store by (Sign & Date)', sanitize(returnInfo.returnedToStoreBy))}
-          ${renderInfoRow('7.3 Received by Store (Sign & Date)', sanitize(returnInfo.storeReceivedBy))}
-        </div>
+          <div class="section-title">7. Return Information</div>
+          <table class="form-table">
+            <tr><td style="width:220px;">7.1 Patch Return Date from Customer/User</td><td>${formatDate(returnInfo.patchReturnDate)}</td></tr>
+            <tr><td>7.2 Returned to the store by (Sign & Date)</td><td>${sanitize(returnInfo.returnedToStoreBy)}</td></tr>
+            <tr><td>7.3 Received By Store (Sign & Date)</td><td>${sanitize(returnInfo.storeReceivedBy)}</td></tr>
+          </table>
 
-        <div class="section">
-          <h2>7.4 Device Condition at Return (Store)</h2>
-          <table class="history-table">
+          <div class="section-title">7.4 Device Condition at Return checked by Store Personnel</div>
+          <table>
             <thead>
-              <tr>
-                <th>Field</th>
-                <th>Options / Instructions</th>
-              </tr>
+              <tr><th style="width:220px;">Field</th><th>Options / Instructions</th></tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Return Condition (Visual)</td>
-                <td>${sanitize(returnCondition.visual)}</td>
-              </tr>
-              <tr>
-                <td>Accessories Returned</td>
-                <td>${sanitize(returnCondition.accessoriesReturned)}</td>
-              </tr>
-              <tr>
-                <td>Any Accessory Missing?</td>
-                <td>${sanitize(returnCondition.missingAccessories)}</td>
-              </tr>
-              <tr>
-                <td>Sanitization Needed?</td>
-                <td>${sanitize(returnCondition.sanitizationNeeded)}</td>
-              </tr>
-              <tr>
-                <td>QA Notified (if required)</td>
-                <td>${sanitize(returnCondition.qaNotified)}</td>
-              </tr>
+              <tr><td>Return Condition (Visual)</td><td>${sanitize(returnCondition.visual)}</td></tr>
+              <tr><td>Accessories Returned</td><td>${sanitize(returnCondition.accessoriesReturned)}</td></tr>
+              <tr><td>Any Accessory Missing?</td><td>${sanitize(returnCondition.missingAccessories)}</td></tr>
+              <tr><td>Sanitization Needed?</td><td>${sanitize(returnCondition.sanitizationNeeded)}</td></tr>
+              <tr><td>QA Notified (if required)</td><td>${sanitize(returnCondition.qaNotified)}</td></tr>
             </tbody>
           </table>
-        </div>
 
-        <div class="section">
-          <h2>History (audit)</h2>
-          ${renderHistoryTable(history)}
-        </div>
-
-        <div class="section">
-          ${renderInfoRow('Checked By (Store Personnel) Sign & Date', sanitize(signatures.storeCheckedBy))}
-          ${renderInfoRow('Reviewed By (QC Personnel) Sign & Date', sanitize(signatures.qcReviewedBy))}
+          <table class="form-table" style="margin-top:10px;">
+            <tr><td style="width:220px;">Checked By Sign & Date (Store Personnel)</td><td>${sanitize(signatures.storeCheckedBy)}</td></tr>
+            <tr><td>Reviewed By Sign & Date (QC Personnel)</td><td>${sanitize(signatures.qcReviewedBy)}</td></tr>
+          </table>
         </div>
       </body>
     </html>
   `;
-
-  return content;
 };
 
 export const generateDeviceLifecyclePdf = async (input: DeviceLifecycleLookupInput) => {
