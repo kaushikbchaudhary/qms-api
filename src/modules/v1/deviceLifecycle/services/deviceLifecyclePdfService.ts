@@ -1,6 +1,8 @@
 import puppeteer from 'puppeteer';
 import { DeviceLifecycleLookupInput } from '../validators/deviceLifecycleValidators';
 import { fetchDeviceLifecycle } from './deviceLifecycleService';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -24,6 +26,45 @@ const sanitize = (value?: unknown): string => {
   if (value === undefined || value === null) return '—';
   const str = String(value).trim();
   return str.length > 0 ? escapeHtml(str) : '—';
+};
+
+const detectMime = (filePath: string) => {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.svg') return 'image/svg+xml';
+  if (ext === '.png') return 'image/png';
+  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
+  return 'application/octet-stream';
+};
+
+const loadImageDataUri = (filePath: string) => {
+  try {
+    const data = fs.readFileSync(filePath);
+    const mime = detectMime(filePath);
+    return `data:${mime};base64,${data.toString('base64')}`;
+  } catch {
+    return null;
+  }
+};
+
+const resolveImageMarkup = (candidates: string[], alt: string, className?: string, style?: string) => {
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    if (/^data:/i.test(candidate) || /^https?:\/\//i.test(candidate)) {
+      return `<img src="${candidate}" alt="${escapeHtml(alt)}" ${className ? `class="${className}"` : ''} ${
+        style ? `style="${style}"` : ''
+      } />`;
+    }
+    const absolute = path.isAbsolute(candidate) ? candidate : path.resolve(process.cwd(), candidate);
+    if (fs.existsSync(absolute)) {
+      const uri = loadImageDataUri(absolute);
+      if (uri) {
+        return `<img src="${uri}" alt="${escapeHtml(alt)}" ${className ? `class="${className}"` : ''} ${
+          style ? `style="${style}"` : ''
+        } />`;
+      }
+    }
+  }
+  return escapeHtml(alt);
 };
 
 const formatDate = (value?: string | Date | null): string => {
@@ -104,6 +145,36 @@ const renderHtml = (payload: any) => {
   const signatures = pdf?.signatures ?? {};
   const accessories = Array.isArray(pdf?.accessories) ? pdf.accessories : [];
 
+  const logoMarkup = resolveImageMarkup(
+    [
+      'public/logo/oom_logo_black.svg',
+      path.resolve(process.cwd(), 'public/logo/oom_logo_black.svg'),
+    ],
+    'Oom logo',
+    undefined,
+    'max-width:32mm; max-height:16mm; object-fit:contain;'
+  );
+
+  const masterCopyStamp = resolveImageMarkup(
+    [
+      'public/logo/mastercopy  2.jpeg',
+      path.resolve(process.cwd(), 'public/logo/mastercopy  2.jpeg'),
+    ],
+    'MASTER COPY',
+    undefined,
+    'max-height:12mm; object-fit:contain;'
+  );
+
+  const controlCopyStamp = resolveImageMarkup(
+    [
+      'public/logo/Controlled copy stamp 1.jpg',
+      path.resolve(process.cwd(), 'public/logo/Controlled copy stamp 1.jpg'),
+    ],
+    'CONTROL COPY',
+    undefined,
+    'max-height:10mm; object-fit:contain;'
+  );
+
   const accessoriesTableRows = accessories.length
     ? accessories
         .map(
@@ -151,10 +222,10 @@ const renderHtml = (payload: any) => {
       <body>
         <div class="page">
           <div class="header">
-            <div class="stamp">MASTER COPY</div>
+            <div class="stamp">${masterCopyStamp}</div>
             <table class="header-table">
               <tr>
-                <td class="logo" rowspan="3" style="width:90px;">Oom</td>
+                <td class="logo" rowspan="3" style="width:90px;">${logoMarkup}</td>
                 <td class="title" colspan="2">Kali Medtech Pvt Ltd.</td>
                 <td class="small" style="width:130px;">Document number</td>
                 <td style="width:140px;">FOR/SID/006/01</td>
@@ -247,7 +318,7 @@ const renderHtml = (payload: any) => {
           </table>
         </div>
         <div class="footer">
-          <div>CONTROL COPY</div>
+          <div>${controlCopyStamp}</div>
           <div>Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>
         </div>
       </body>
