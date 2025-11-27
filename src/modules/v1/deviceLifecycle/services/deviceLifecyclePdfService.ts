@@ -23,9 +23,9 @@ const escapeHtml = (value: string) =>
   });
 
 const sanitize = (value?: unknown): string => {
-  if (value === undefined || value === null) return '—';
+  if (value === undefined || value === null) return '';
   const str = String(value).trim();
-  return str.length > 0 ? escapeHtml(str) : '—';
+  return str.length > 0 ? escapeHtml(str) : '';
 };
 
 const detectMime = (filePath: string) => {
@@ -68,9 +68,9 @@ const resolveImageMarkup = (candidates: string[], alt: string, className?: strin
 };
 
 const formatDate = (value?: string | Date | null): string => {
-  if (!value) return '—';
+  if (!value) return '';
   const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
