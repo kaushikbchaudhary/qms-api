@@ -13,6 +13,7 @@ import {
   reopenRequest,
   storeIssueSignoff,
   exportRequestListPdf,
+  deleteRequest,
 } from '../controllers/deviceMaterialIssueController';
 import {
   AcknowledgePickupSchema,
@@ -59,6 +60,8 @@ router.put(
   validateRequest({ body: UpdateDeviceMaterialIssueSchema }),
   updateRequest,
 );
+
+router.delete('/:id', authenticate, deleteRequest);
 
 router.put(
   '/:id/status',

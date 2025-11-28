@@ -30,6 +30,14 @@ const SECTION_KEY_MAP: Record<string, string> = {
   custom_fields: 'custom_fields',
 };
 
+const REQUESTER_EDITABLE_SECTIONS = [
+  'requester_snapshot',
+  'device_details',
+  'purpose',
+  'priority',
+  'custom_fields',
+];
+
 const STATUS_TO_PROGRESS_KEY: Partial<Record<DeviceMaterialIssueStatusType, string>> = {
   SUBMITTED: 'submitted_at',
   UNDER_REVIEW: 'reviewed_at',
@@ -100,6 +108,12 @@ const resolveDocumentId = (doc: any): string | undefined => {
     return rawId.toString();
   }
   return undefined;
+};
+
+const assertRequestActive = (request?: any) => {
+  if (request?.archived_on) {
+    throw createError('DEVICE_REQUEST_NOT_FOUND');
+  }
 };
 
 const createNotification = async ({
@@ -175,6 +189,12 @@ const ensureStringId = (value: any): string | undefined => {
     return ensureStringId(value._id);
   }
   return undefined;
+};
+
+const isSameObjectId = (valueA?: any, valueB?: any) => {
+  const a = ensureStringId(valueA);
+  const b = ensureStringId(valueB);
+  return Boolean(a && b && a === b);
 };
 
 const normalizeToPlainObject = (doc: any) => {
@@ -471,7 +491,7 @@ export const getDeviceMaterialIssueById = async (id: string) => {
     throw createError('DEVICE_REQUEST_ID_REQUIRED');
   }
 
-  const request = await DeviceMaterialIssueModel.findById(id)
+  const request = await DeviceMaterialIssueModel.findOne({ _id: id, archived_on: null })
     .populate('requested_by', 'firstName lastName emailId role')
     .populate('pickup.issued_by', 'firstName lastName emailId role')
     .populate('status_history.changed_by', 'firstName lastName emailId role');
@@ -479,6 +499,8 @@ export const getDeviceMaterialIssueById = async (id: string) => {
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
+
+  assertRequestActive(request);
 
   return attachSignatureSnapshots(request);
 };
@@ -503,8 +525,34 @@ export const updateDeviceMaterialIssue = async ({
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
 
+  assertRequestActive(request);
+
   const roles = resolveRoles(user);
+  const isSuperAdmin = roles.includes(role.super_admin);
+  const isRequester = isSameObjectId(request.requested_by, user?._id ?? (user as any)?.id);
+  const statusAllowsRequesterEdit =
+    request.status === DeviceMaterialIssueStatus.SUBMITTED ||
+    request.status === DeviceMaterialIssueStatus.DRAFT;
+
+  if (!isSuperAdmin) {
+    if (!isRequester) {
+      throw createError(
+        'ACCESS_DENIED_TO_UPDATE_DEVICE_REQUEST',
+        'Only the submitter or a super admin can update this request.',
+      );
+    }
+    if (!statusAllowsRequesterEdit) {
+      throw createError(
+        'DEVICE_REQUEST_LOCKED',
+        'This request cannot be edited after it moves beyond Submitted.',
+      );
+    }
+  }
+
   const permissions = collectRolePermissions(roles);
+  if (isRequester && statusAllowsRequesterEdit) {
+    REQUESTER_EDITABLE_SECTIONS.forEach((section) => permissions.editSections.add(section));
+  }
 
   Object.entries(updates || {}).forEach(([key, value]) => {
     if (key === 'status') {
@@ -536,6 +584,64 @@ export const updateDeviceMaterialIssue = async ({
   return attachSignatureSnapshots(request);
 };
 
+export const deleteDeviceMaterialIssue = async ({
+  id,
+  user,
+  session = null,
+}: {
+  id: string;
+  user: any;
+  session?: ClientSession | null;
+}) => {
+  const query = DeviceMaterialIssueModel.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  const request = await query;
+  if (!request) {
+    throw createError('DEVICE_REQUEST_NOT_FOUND');
+  }
+
+  assertRequestActive(request);
+
+  const roles = resolveRoles(user);
+  const isSuperAdmin = roles.includes(role.super_admin);
+  const isRequester = isSameObjectId(request.requested_by, user?._id ?? (user as any)?.id);
+  const statusAllowsDelete =
+    request.status === DeviceMaterialIssueStatus.SUBMITTED ||
+    request.status === DeviceMaterialIssueStatus.DRAFT;
+
+  if (!isSuperAdmin) {
+    if (!isRequester) {
+      throw createError(
+        'ACCESS_DENIED_TO_DELETE_DEVICE_REQUEST',
+        'Only the submitter or a super admin can delete this request.',
+      );
+    }
+    if (!statusAllowsDelete) {
+      throw createError(
+        'DEVICE_REQUEST_CANNOT_BE_DELETED',
+        'This request cannot be deleted after it is processed by the store.',
+      );
+    }
+  }
+
+  request.archived_on = new Date();
+  request.updated_by = resolveObjectId(user?._id);
+
+  await request.save({ session: session ?? undefined });
+
+  const requestId = resolveDocumentId(request);
+  if (requestId) {
+    emitDeviceMaterialIssueEvent('device-issue:updated', {
+      requestId,
+      status: request.status,
+    });
+  }
+
+  return attachSignatureSnapshots(request);
+};
+
 export const prepareDeviceMaterialIssueForPickup = async ({
   id,
   batchNumber,
@@ -555,6 +661,7 @@ export const prepareDeviceMaterialIssueForPickup = async ({
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
+  assertRequestActive(request);
   const previousStatus = request.status as DeviceMaterialIssueStatusType;
 
   const roles = resolveRoles(user);
@@ -704,6 +811,7 @@ export const transitionDeviceMaterialIssueStatus = async ({
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
+  assertRequestActive(request);
 
   if (request.status === newStatus) {
     return attachSignatureSnapshots(request);
@@ -823,6 +931,7 @@ export const recordRecipientSignature = async ({
   if (!request) {
     throw createError('DEVICE_REQUEST_NOT_FOUND');
   }
+  assertRequestActive(request);
 
   if (
     request.status === DeviceMaterialIssueStatus.READY_FOR_PICKUP ||
@@ -920,6 +1029,7 @@ export const recordRecipientSignature = async ({
 export const getNextReadyForPickup = async () => {
   return DeviceMaterialIssueModel.findOne({
     status: DeviceMaterialIssueStatus.READY_FOR_PICKUP,
+    archived_on: null,
   })
     .sort({ 'pickup.fifo_position': 1, created_at: 1 })
     .select('request_number pickup.fifo_position status');

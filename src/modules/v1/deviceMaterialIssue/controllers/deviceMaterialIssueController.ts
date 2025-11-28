@@ -8,6 +8,7 @@ import {
   recordRecipientSignature,
   getNextReadyForPickup,
   prepareDeviceMaterialIssueForPickup,
+  deleteDeviceMaterialIssue,
 } from '../services/deviceMaterialIssueService';
 import { generateDeviceMaterialIssueListPdf } from '../services/deviceMaterialIssueExportService';
 import { successResponse } from '../../../../utils/httpResponse';
@@ -75,6 +76,18 @@ export const updateRequest = async (req: any, res: Response) => {
     })
   );
   successResponse(res, 'Device material issue request updated successfully.', request);
+};
+
+export const deleteRequest = async (req: any, res: Response) => {
+  const { id } = req.params;
+  const request = await runWithTransaction((session) =>
+    deleteDeviceMaterialIssue({
+      id,
+      user: req.user,
+      session,
+    })
+  );
+  successResponse(res, 'Device material issue request deleted successfully.', request);
 };
 
 export const transitionStatus = async (req: any, res: Response) => {

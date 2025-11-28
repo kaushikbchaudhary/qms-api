@@ -184,6 +184,26 @@ export const ErrorTypes = {
     code: 'DEVICE_REQUEST_ID_REQUIRED',
     message: 'Device material issue request ID is required.',
   },
+  ACCESS_DENIED_TO_UPDATE_DEVICE_REQUEST: {
+    status: 403,
+    code: 'ACCESS_DENIED_TO_UPDATE_DEVICE_REQUEST',
+    message: 'You are not allowed to update this device/material request.',
+  },
+  DEVICE_REQUEST_LOCKED: {
+    status: 409,
+    code: 'DEVICE_REQUEST_LOCKED',
+    message: 'This request cannot be edited after it progresses past Submitted.',
+  },
+  ACCESS_DENIED_TO_DELETE_DEVICE_REQUEST: {
+    status: 403,
+    code: 'ACCESS_DENIED_TO_DELETE_DEVICE_REQUEST',
+    message: 'You are not allowed to delete this device/material request.',
+  },
+  DEVICE_REQUEST_CANNOT_BE_DELETED: {
+    status: 409,
+    code: 'DEVICE_REQUEST_CANNOT_BE_DELETED',
+    message: 'This request cannot be deleted after processing has started.',
+  },
   INVALID_DEVICE_STATUS_TRANSITION: {
     status: 403,
     code: 'INVALID_DEVICE_STATUS_TRANSITION',

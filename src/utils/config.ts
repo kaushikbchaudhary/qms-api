@@ -73,7 +73,6 @@ const envSchema = z.object({
     // Device lifecycle service (inventory)
     DEVICE_API_BASE_URL: z.string().url().optional(),
     DEVICE_API_TOKEN: z.string().optional(),
-    DEVICE_API_SUPPORT_KEY: z.string().optional(),
 });
 
 // Validate environment variables
