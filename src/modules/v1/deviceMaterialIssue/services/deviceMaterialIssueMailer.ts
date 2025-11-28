@@ -8,6 +8,23 @@ import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
 
 type DeviceRequestInput = any;
 
+const buildActorName = (user: any): string | undefined => {
+  if (!user) return undefined;
+  const parts = [user?.firstName, user?.middleName, user?.lastName]
+    .map((value) => (typeof value === 'string' ? value.trim() : ''))
+    .filter(Boolean);
+  if (parts.length) {
+    return parts.join(' ');
+  }
+  if (typeof user?.emailId === 'string' && user.emailId.trim()) {
+    return user.emailId.trim();
+  }
+  if (typeof user?.contact === 'string' && user.contact.trim()) {
+    return user.contact.trim();
+  }
+  return undefined;
+};
+
 const asPlainObject = (request: DeviceRequestInput) => {
   if (!request) return null;
   if (typeof (request as any).toObject === 'function') {
@@ -213,4 +230,105 @@ export const notifyRequesterReadyForPickup = async (
     html,
     text,
   });
+};
+
+const buildChangeEmail = ({
+  request,
+  action,
+  actorName,
+}: {
+  request: DeviceRequestInput;
+  action: 'updated' | 'deleted';
+  actorName?: string;
+}) => {
+  const summary = buildSummary(request);
+  const link = buildRequestLink(request);
+  const actionLabel = action === 'deleted' ? 'deleted' : 'updated';
+
+  const html = `
+    <div style="font-family:'Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f172a;">
+      <p>Hello ${summary.requesterName || 'there'},</p>
+      <p>Your device/material request <strong>${summary.requestNumber}</strong> was ${actionLabel}${actorName ? ` by ${actorName}` : ''
+    }.</p>
+      ${renderList([
+        { label: 'Request #', value: summary.requestNumber, emphasize: true },
+        { label: 'Priority', value: summary.priority },
+        { label: 'Category', value: summary.category },
+        { label: 'Quantity', value: summary.quantity },
+      ])}
+      ${link
+    ? `<p style="margin-top:16px;">View request: <a href="${link}" style="color:#0ea5e9;">${link}</a></p>`
+    : ''
+  }
+      <p style="margin-top:24px;">Regards,<br/>QMS Notifications</p>
+    </div>
+  `;
+
+  return { html, text: stripHtml(html), requestNumber: summary.requestNumber };
+};
+
+const buildChangeTeamsMessage = ({
+  request,
+  action,
+  actorName,
+}: {
+  request: DeviceRequestInput;
+  action: 'updated' | 'deleted';
+  actorName?: string;
+}) => {
+  const summary = buildSummary(request);
+  const link = buildRequestLink(request);
+  const label = action === 'deleted' ? 'Request deleted' : 'Request updated';
+  const lines = [
+    `${label}: ${summary.requestNumber}`,
+    `Category: ${summary.category}`,
+    `Quantity: ${summary.quantity}`,
+    `Priority: ${summary.priority}`,
+  ];
+
+  if (actorName) {
+    lines.push(`By: ${actorName}`);
+  }
+  if (link) {
+    lines.push(`View in QMS: ${link}`);
+  }
+
+  return lines.join('\n');
+};
+
+export const notifyRequesterRequestChanged = async ({
+  request,
+  action,
+  actor,
+}: {
+  request: DeviceRequestInput;
+  action: 'updated' | 'deleted';
+  actor?: any;
+}) => {
+  if (!request) return;
+
+  const actorName = buildActorName(actor);
+  const requesterEmail = await fetchRequesterEmail(request?.requested_by as Types.ObjectId);
+
+  if (isMailEnabled() && requesterEmail) {
+    const { html, text, requestNumber } = buildChangeEmail({ request, action, actorName });
+    await sendMail({
+      to: requesterEmail,
+      subject: `[QMS] Your device/material request ${requestNumber} was ${action}`,
+      html,
+      text,
+    });
+  }
+
+  const storeWebhook = config.integrations.storeWebhookUrl;
+  if (storeWebhook) {
+    const message = buildChangeTeamsMessage({ request, action, actorName });
+    try {
+      await sendTeamsNotification('Device/Material Request Update', message, {
+        webhookUrl: storeWebhook,
+      });
+    } catch (error) {
+      console.error('Change notification to Teams failed:', error);
+    }
+  }
 };

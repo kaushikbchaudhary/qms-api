@@ -18,6 +18,7 @@ import {
 import {
   notifyStoreTeamOfDeviceRequest,
   notifyRequesterReadyForPickup,
+  notifyRequesterRequestChanged,
 } from './deviceMaterialIssueMailer';
 
 const SECTION_KEY_MAP: Record<string, string> = {
@@ -581,6 +582,13 @@ export const updateDeviceMaterialIssue = async ({
     };
     emitDeviceMaterialIssueEvent('device-issue:updated', eventPayload);
   }
+
+  await notifyRequesterRequestChanged({
+    request,
+    action: 'updated',
+    actor: user,
+  });
+
   return attachSignatureSnapshots(request);
 };
 
@@ -638,6 +646,12 @@ export const deleteDeviceMaterialIssue = async ({
       status: request.status,
     });
   }
+
+  await notifyRequesterRequestChanged({
+    request,
+    action: 'deleted',
+    actor: user,
+  });
 
   return attachSignatureSnapshots(request);
 };
