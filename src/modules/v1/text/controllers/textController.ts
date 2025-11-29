@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { buildSuggestion, normalizeInput } from '../services/grammarService';
+import { buildSuggestions, normalizeInput } from '../services/grammarService';
 
 const requestDebounceMs = 400;
 const lastRequestByIp = new Map<string, number>();
@@ -18,16 +18,19 @@ export const correctText = async (req: Request, res: Response) => {
   setTimeout(() => lastRequestByIp.delete(requester), requestDebounceMs * 4);
 
   const incoming = typeof req.body?.text === 'string' ? req.body.text : '';
+  const limitFromBody = typeof req.body?.limit === 'number' ? req.body.limit : undefined;
   const cleaned = normalizeInput(incoming).slice(0, MAX_TEXT_LENGTH);
 
   if (!cleaned || cleaned.length < 5) {
-    return res.json({ suggested: cleaned, error: false });
+    return res.json({ suggested: cleaned, suggestions: [cleaned], error: false });
   }
 
   try {
-    const suggested = await buildSuggestion(cleaned);
-    return res.json({ suggested, error: false });
+    const suggestions = await buildSuggestions(cleaned, limitFromBody);
+    const uniqueSuggestions = Array.from(new Set(suggestions.filter(Boolean)));
+    const suggested = uniqueSuggestions[0] ?? cleaned;
+    return res.json({ suggested, suggestions: uniqueSuggestions, error: false });
   } catch (error) {
-    return res.status(200).json({ suggested: null, error: true });
+    return res.status(200).json({ suggested: null, suggestions: [], error: true });
   }
 };

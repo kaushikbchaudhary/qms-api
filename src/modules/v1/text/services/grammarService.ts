@@ -58,7 +58,28 @@ const applyReplacements = (text: string, matches: LanguageToolMatch[]) => {
   return result;
 };
 
-const suggestWithLanguageTool = async (text: string) => {
+const buildVariantsFromMatches = (text: string, matches: LanguageToolMatch[], limit: number) => {
+  if (!matches.length) return [];
+
+  const primary = applyReplacements(text, matches);
+
+  const topReplacements = (matches[0].replacements ?? [])
+    .map((item) => item.value)
+    .filter(Boolean)
+    .slice(0, Math.max(1, limit));
+
+  const variants = topReplacements.map((replacementValue) => {
+    const adjusted = matches.map((match, index) => {
+      const chosen = index === 0 ? replacementValue : match.replacements?.[0]?.value ?? '';
+      return chosen ? { ...match, replacements: [{ value: chosen }] } : match;
+    });
+    return applyReplacements(text, adjusted);
+  });
+
+  return [primary, ...variants];
+};
+
+const suggestWithLanguageTool = async (text: string, limit: number) => {
   const url = config.integrations.grammar.languageToolUrl;
   const payload = new URLSearchParams({
     text,
@@ -73,11 +94,12 @@ const suggestWithLanguageTool = async (text: string) => {
 
   const detected = response.data.language?.detectedLanguage?.code ?? response.data.language?.code;
   if (detected && !englishLanguageCodes.has(detected)) {
-    return text;
+    return [text];
   }
 
   const matches = response.data.matches ?? [];
-  return applyReplacements(text, matches);
+  const variants = buildVariantsFromMatches(text, matches, limit);
+  return variants.length ? variants : [text];
 };
 
 const suggestWithOllama = async (text: string) => {
@@ -103,13 +125,13 @@ const suggestWithOllama = async (text: string) => {
   );
 
   const suggestion = typeof response.data?.response === 'string' ? response.data.response.trim() : '';
-  return suggestion || text;
+  return suggestion ? [suggestion] : [text];
 };
 
-export const buildSuggestion = async (rawText: string) => {
+export const buildSuggestions = async (rawText: string, limit = 3) => {
   const normalized = normalizeInput(rawText);
-  if (normalized.length < 5) return normalized;
-  if (!isLikelyEnglish(normalized)) return normalized;
+  if (normalized.length < 5) return [normalized];
+  if (!isLikelyEnglish(normalized)) return [normalized];
 
   const provider = config.integrations.grammar.provider === 'ollama' ? 'ollama' : 'languagetool';
 
@@ -117,5 +139,6 @@ export const buildSuggestion = async (rawText: string) => {
     return suggestWithOllama(normalized);
   }
 
-  return suggestWithLanguageTool(normalized);
+  const limitSafe = Number.isFinite(limit) && limit > 0 ? Math.min(Math.floor(limit), 5) : 3;
+  return suggestWithLanguageTool(normalized, limitSafe);
 };
