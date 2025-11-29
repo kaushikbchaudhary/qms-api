@@ -55,6 +55,12 @@ const envSchema = z.object({
     REDIS_URL: z.string().optional(),
     REDIS_DB: z.coerce.number().optional(),
 
+    // Grammar / text correction (self-hosted only)
+    GRAMMAR_PROVIDER: z.enum(["languagetool", "ollama"]).optional(),
+    LANGUAGE_TOOL_URL: z.string().url().optional(),
+    OLLAMA_BASE_URL: z.string().url().optional(),
+    OLLAMA_MODEL: z.string().optional(),
+
     // Application Configuration
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     PORT: z.coerce.number().default(3000),
@@ -189,7 +195,15 @@ const config = {
         deviceService: {
             baseUrl: env.data.DEVICE_API_BASE_URL,
             token: env.data.DEVICE_API_TOKEN,
-        }
+        },
+        grammar: {
+            provider: env.data.GRAMMAR_PROVIDER ?? 'languagetool',
+            languageToolUrl: env.data.LANGUAGE_TOOL_URL ?? 'http://localhost:8081/v2/check',
+            ollama: {
+                baseUrl: env.data.OLLAMA_BASE_URL ?? 'http://localhost:11434',
+                model: env.data.OLLAMA_MODEL ?? 'mistral',
+            }
+        },
     },
 
     // Secrets Management
