@@ -145,6 +145,11 @@ const ComplaintSchema: Schema = new Schema({
       trim: true
     }
   ],
+  issueVector: {
+    type: [Number],
+    default: undefined,
+    select: false,
+  },
   config: {
     type: Schema.Types.Mixed
   },

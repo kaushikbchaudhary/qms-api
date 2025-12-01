@@ -11,6 +11,7 @@ import capaRouter from "../../modules/v1/capa/routers/capaRouter";
 import ncRouter from "../../modules/v1/nc/routers/ncRouter";
 import deviceLifecycleRouter from "../../modules/v1/deviceLifecycle/routers/deviceLifecycleRouter";
 import textRouter from "../../modules/v1/text/routers/textRouter";
+import contextRouter from "../../modules/v1/context/routers/contextRouter";
 
 export default () => {
   const api = express.Router();
@@ -27,6 +28,7 @@ export default () => {
   api.use('/notifications', notificationRouter);
   api.use('/site-config', siteConfigRouter);
   api.use('/text', textRouter);
+  api.use('/context', contextRouter);
 
   api.get('/', (req, res) => {
     successResponse(res, 'Welcome to QMS API v1.', {
