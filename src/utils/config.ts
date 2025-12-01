@@ -73,6 +73,11 @@ const envSchema = z.object({
     // Device lifecycle service (inventory)
     DEVICE_API_BASE_URL: z.string().url().optional(),
     DEVICE_API_TOKEN: z.string().optional(),
+
+    // Web push (VAPID)
+    WEB_PUSH_PUBLIC_KEY: z.string().optional(),
+    WEB_PUSH_PRIVATE_KEY: z.string().optional(),
+    WEB_PUSH_CONTACT_EMAIL: z.string().optional(),
 });
 
 // Validate environment variables
@@ -190,6 +195,13 @@ const config = {
             baseUrl: env.data.DEVICE_API_BASE_URL,
             token: env.data.DEVICE_API_TOKEN,
         }
+    },
+
+    // Push (Web Push / VAPID)
+    push: {
+        publicKey: env.data.WEB_PUSH_PUBLIC_KEY,
+        privateKey: env.data.WEB_PUSH_PRIVATE_KEY,
+        contactEmail: env.data.WEB_PUSH_CONTACT_EMAIL ?? 'no-reply@example.com',
     },
 
     // Secrets Management

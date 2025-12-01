@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 
 import config from '../utils/config';
 import User from '../models/userModal';
+import { sendWebPushNotification } from '../modules/v1/pushSubscription/services/pushSubscriptionService';
 type AnyServer = HttpServer | HttpsServer;
 
 interface SocketUserData {
@@ -153,6 +154,17 @@ export const emitDeviceMaterialIssueEvent = (event: string, payload: unknown) =>
 
 export const emitNotificationEvent = (userId: string, payload: unknown) => {
     emitToUser(userId, 'notification:new', payload);
+    const notificationId =
+        (payload as any)?.notificationId ||
+        (payload as any)?.id ||
+        (payload as any)?._id;
+
+    if (notificationId) {
+        void sendWebPushNotification({
+            userId,
+            notificationId: notificationId?.toString?.() ?? notificationId,
+        });
+    }
 };
 
 export const getSocketInstance = () => io;
