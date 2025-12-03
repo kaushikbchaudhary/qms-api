@@ -3,6 +3,7 @@ import NotificationModel from "../../../../models/notificationModel";
 import UserModel from "../../../../models/userModal";
 import {createError} from "../../../../utils/createError";
 import {
+  INVESTIGATION_USER_PROJECTION,
   applyInvestigationOfficerDetails,
   buildDeadlineMetadata,
   buildUserDisplayName,
@@ -200,6 +201,13 @@ export const listComplaint = async (data: any = {}) => {
 
   return result;
 }
+
+export const getComplaintsForExport = async () => {
+  return ComplaintModel.find({ archived_on: null })
+    .populate('assigned_to', INVESTIGATION_USER_PROJECTION)
+    .sort({ created_on: -1 })
+    .lean({ getters: true });
+};
 
 // complaint.service.ts
 export const updateComplaintStatus = async ({

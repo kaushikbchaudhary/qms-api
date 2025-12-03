@@ -5,8 +5,17 @@ import { createError } from '../../../../utils/createError';
 import { getPublicFilePath } from '../../../../utils/common';
 import path from 'path';
 import fs from 'fs';
+import ExcelJS from 'exceljs';
 import {ComplaintModel} from "../../../../models/complaintModel";
-import {buildDeadlineMetadata, calculateWorkingDays, filterFieldsByRole, hasFieldAccess, isValidTransition, mapAssignmentsToInvestigatingOfficers} from "../../../../utils/complaintHelpers";
+import {
+    buildDeadlineMetadata,
+    buildUserDisplayName,
+    calculateWorkingDays,
+    filterFieldsByRole,
+    hasFieldAccess,
+    isValidTransition,
+    mapAssignmentsToInvestigatingOfficers
+} from "../../../../utils/complaintHelpers";
 import {ComplaintStatus, role as RoleEnum} from "../../../../constants/common";
 import mongoose, { ClientSession } from "mongoose";
 import {
@@ -99,6 +108,74 @@ export const listComplaint = async (req: Request, res: Response) => {
   const response = await complaintService.listComplaint(req.body);
   successResponse(res, "Complaint list fetched successfully.", response);
 }
+
+export const exportComplaintsExcel = async (req: Request, res: Response) => {
+  const complaints = await complaintService.getComplaintsForExport();
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Complaints');
+
+  worksheet.columns = [
+    { header: 'Complaint Number', key: 'complaint_number', width: 18 },
+    { header: 'Status', key: 'status', width: 16 },
+    { header: 'Submission Date', key: 'submission_date', width: 18 },
+    { header: 'Customer Name', key: 'customer_name', width: 22 },
+    { header: 'Customer Company', key: 'customer_company', width: 22 },
+    { header: 'Customer Email', key: 'customer_email', width: 26 },
+    { header: 'Customer Contact', key: 'customer_contact', width: 18 },
+    { header: 'Product Model', key: 'product_model', width: 20 },
+    { header: 'Product Batch', key: 'product_batch', width: 18 },
+    { header: 'Product Serial', key: 'product_serial', width: 18 },
+    { header: 'Purchase Date', key: 'purchase_date', width: 16 },
+    { header: 'Complaint Type', key: 'complaint_type', width: 18 },
+    { header: 'Issue Description', key: 'issue_description', width: 40 },
+    { header: 'Occurred Before', key: 'occurred_before', width: 16 },
+    { header: 'Problem Start Date', key: 'problem_start_date', width: 18 },
+    { header: 'Preferred Resolution', key: 'preferred_resolution', width: 20 },
+    { header: 'Assigned To', key: 'assigned_to', width: 22 },
+    { header: 'Last Updated', key: 'last_updated', width: 18 },
+  ];
+
+  const formatDate = (value?: unknown) => {
+    if (!value) return '';
+    const date = new Date(value as any);
+    return Number.isNaN(date.getTime()) ? '' : date.toISOString().split('T')[0];
+  };
+
+  complaints.forEach((complaint: any) => {
+    const customer = complaint?.customer ?? {};
+    const product = complaint?.product_details ?? {};
+    const issue = complaint?.issue_details ?? {};
+    const resolution = complaint?.preferred_resolution_method ?? {};
+
+    worksheet.addRow({
+      complaint_number: complaint?.complaint_number ?? '',
+      status: complaint?.status ?? '',
+      submission_date: formatDate(complaint?.submission_date ?? complaint?.created_on),
+      customer_name: customer.name ?? '',
+      customer_company: customer.company ?? '',
+      customer_email: customer.email ?? '',
+      customer_contact: customer.contact_number ?? '',
+      product_model: product.model ?? '',
+      product_batch: product.batch_number ?? '',
+      product_serial: product.serial_number ?? '',
+      purchase_date: formatDate(product.purchase_date),
+      complaint_type: complaint?.complaint_type?.name ?? '',
+      issue_description: issue.description ?? '',
+      occurred_before: issue.occurred_before ?? '',
+      problem_start_date: formatDate(issue.problem_start_date),
+      preferred_resolution: resolution.name ?? '',
+      assigned_to: buildUserDisplayName(complaint?.assigned_to),
+      last_updated: formatDate(complaint?.updated_on),
+    });
+  });
+
+  worksheet.getRow(1).font = { bold: true };
+
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', 'attachment; filename="complaints.xlsx"');
+  await workbook.xlsx.write(res);
+  res.end();
+};
 
 export const handleAttachmentUpload = (req: Request, res: Response) => {
   if (!req.file) throw createError("FILE_NOT_UPLOADED");

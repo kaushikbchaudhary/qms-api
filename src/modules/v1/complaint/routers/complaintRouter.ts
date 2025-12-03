@@ -26,6 +26,7 @@ router.get('/complaint-attachment',authenticate ,validateRequest({ query: compla
 // signatures
 router.get('/investigator-signatures', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
+router.get('/export/excel', authenticate, complaintController.exportComplaintsExcel);
 router.get('/:id/pdf', authenticate, complaintController.downloadComplaintReport);
 router.get('/serial-stats', authenticate, complaintController.getSerialComplaintStats);
 router.get('/stats', authenticate, complaintController.getComplaintStats);
