@@ -33,11 +33,6 @@ import {
 import { linkCapaToComplaint } from '../../capa/services/capaService';
 import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
 
-const EDIT_FORBIDDEN_RESPONSE = {
-    success: false,
-    message: "You are not allowed to edit this complaint."
-};
-
 const normalizeUserId = (value: any): string | null => {
     if (!value) return null;
 
@@ -49,17 +44,6 @@ const normalizeUserId = (value: any): string | null => {
 
     return null;
 };
-
-const canUserEditComplaint = (complaint: any, user: any) => {
-    if (!complaint || complaint.status !== ComplaintStatus.SUBMITTED) return false;
-
-    const createdBy = normalizeUserId((complaint as any).created_by ?? (complaint as any).createdBy);
-    const userId = normalizeUserId(user?._id ?? user?.id ?? user);
-
-    return Boolean(createdBy && userId && createdBy === userId);
-};
-
-const denyEditResponse = (res: Response) => res.status(403).json(EDIT_FORBIDDEN_RESPONSE);
 
 const runWithTransaction = async <T>(handler: (session: ClientSession) => Promise<T>) => {
     const session = await mongoose.startSession();
@@ -171,7 +155,6 @@ export const getComplaintAttachment = (req: Request, res: Response) => {
 
 export const getComplaint = async (req: any, res: Response) => {
   const { id } = req.params;
-  console.log('getComplaint id', id);
   if (!id) throw createError("COMPLAINT_ID_REQUIRED");
   const complaint = await ComplaintModel.findById(id)
       .populate('status_history.changed_by', 'firstName lastName emailId role');
@@ -322,10 +305,6 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
         const complaint = await ComplaintModel.findById(id).session(session);
         if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
-        if (!canUserEditComplaint(complaint, req.user)) {
-            return denyEditResponse(res);
-        }
-
         if (complaint.investigation) {
             const { investigation } = await loadRequirementMaps();
             const updatePayload = Object.entries(req.body ?? {}).reduce<Record<string, any>>((acc, [key, value]) => {
@@ -436,10 +415,6 @@ export const updateRiskManagementSection = async (req: any, res: Response) => {
     const existingComplaint = await ComplaintModel.findById(id);
     if (!existingComplaint) throw createError("COMPLAINT_NOT_FOUND");
 
-    if (!canUserEditComplaint(existingComplaint, req.user)) {
-        return denyEditResponse(res);
-    }
-
     const updatedComplaint = await runWithTransaction(async (session) => {
         const complaint = await ComplaintModel.findById(id).session(session);
         if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
@@ -468,10 +443,6 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
 
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-
-    if (!canUserEditComplaint(complaint, req.user)) {
-        return denyEditResponse(res);
-    }
 
     const updatedComplaint = await runWithTransaction(async (session) => {
         const doc = await ComplaintModel.findById(id).session(session);
@@ -602,10 +573,6 @@ export const updateComplaintDetails = async (req: any, res: Response) => {
 
     const complaint: any = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
-
-    if (!canUserEditComplaint(complaint, req.user)) {
-        return denyEditResponse(res);
-    }
 
     const updatableFields: string[] = [
         'customer',
@@ -774,10 +741,6 @@ export const updateClosureSection = async (req: any, res: Response) => {
     const complaint = await ComplaintModel.findById(id);
     if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
 
-    if (!canUserEditComplaint(complaint, req.user)) {
-        return denyEditResponse(res);
-    }
-
     const result = await runWithTransaction(async (session) => {
         const doc = await ComplaintModel.findById(id).session(session);
         if (!doc) throw createError("COMPLAINT_NOT_FOUND");
@@ -865,10 +828,6 @@ export const updateReceivedInfoSection = async (req: any, res: Response) => {
 
     const existingComplaint: any = await ComplaintModel.findById(id);
     if (!existingComplaint) throw createError("COMPLAINT_NOT_FOUND");
-
-    if (!canUserEditComplaint(existingComplaint, req.user)) {
-        return denyEditResponse(res);
-    }
 
     if (existingComplaint.received_info?.receiver_name && existingComplaint.received_info?.receiver_role && existingComplaint.received_info?.received_date) {
         throw createError("RECEIVED_INFO_ALREADY_EXISTS");

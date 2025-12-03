@@ -13,11 +13,6 @@ export const permissions = {
             edit: ['received_info', 'customer_communication', 'risk_management'],
             state_transitions: ['SUBMITTED', 'UNDER_INVESTIGATION', 'REJECTED']
         },
-        [role.qa]: {
-            view: ['*'],
-            edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
-            state_transitions: ['SUBMITTED','UNDER_INVESTIGATION', 'RESOLVED', 'REJECTED', 'CLOSED']
-        },
         [role.quality_assurance]: {
             view: ['*'],
             edit: ['received_info', 'investigation', 'customer_communication', 'risk_management', 'closure'],
@@ -99,19 +94,7 @@ export const permissions = {
     // Field-level access control
     fieldAccess: {
         received_info: [
-            'MANAGER',
-            'INVESTIGATOR',
-            'QA_HEAD',
-            'SUPER_ADMIN',
-            role.super_admin,
-            role.support,
-            role.qa,
             role.quality_assurance,
-            role.production,
-            role.quality_analyst_software,
-            role.qa_hardware,
-            role.regulatory_affairs,
-            role.sales_marketing,
         ],
         investigation: [
             role.support,
@@ -119,7 +102,6 @@ export const permissions = {
             'QA_HEAD',
             'SUPER_ADMIN',
             role.production,
-            role.qa,
             role.quality_assurance,
             role.software,
             role.design_development,
@@ -140,7 +122,6 @@ export const permissions = {
             'SUPER_ADMIN',
             role.super_admin,
             role.production,
-            role.qa,
             role.quality_assurance,
             role.support,
             role.quality_analyst_software,
@@ -153,7 +134,6 @@ export const permissions = {
             'SUPER_ADMIN',
             role.super_admin,
             role.support,
-            role.qa,
             role.quality_assurance,
             role.quality_analyst_software,
             role.qa_hardware,
@@ -163,7 +143,6 @@ export const permissions = {
             'QA_HEAD',
             'SUPER_ADMIN',
             role.super_admin,
-            role.qa,
             role.quality_assurance,
             role.quality_analyst_software,
             role.qa_hardware,

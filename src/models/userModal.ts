@@ -67,7 +67,6 @@ export const userSchema = new mongoose.Schema(
             enum: [
                 role.super_admin,
                 role.support,
-                role.qa,
                 role.production,
                 role.software,
                 role.design_development,

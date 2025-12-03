@@ -29,7 +29,6 @@ export const DOCUMENT_MIME_TYPES = [
 export enum role {
   super_admin = 'super-admin',
   support = 'support',
-  qa = 'qa',
   production = 'production',
   software = 'software',
   design_development = 'design-development',
@@ -52,7 +51,6 @@ export type RoleType = (typeof role)[keyof typeof role];
 export const ROLE_LABELS: Record<RoleType, string> = {
   [role.super_admin]: 'Super Admin',
   [role.support]: 'Support',
-  [role.qa]: 'Quality Assurance',
   [role.quality_assurance]: 'Quality Assurance',
   [role.production]: 'Production',
   [role.software]: 'Software Development',

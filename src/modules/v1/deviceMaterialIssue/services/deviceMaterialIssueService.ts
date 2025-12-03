@@ -64,9 +64,6 @@ const resolveRoles = (user: any): string[] => {
 };
 
 const normalizeRoleName = (roleName: string) => {
-  if (roleName === role.quality_assurance) {
-    return role.qa;
-  }
   return roleName;
 };
 

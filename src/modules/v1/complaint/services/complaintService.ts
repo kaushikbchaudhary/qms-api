@@ -215,7 +215,6 @@ export const updateComplaintStatus = async ({
   user: any;
   session?: ClientSession | null;
 }) => {
-    console.log('newStatus______', newStatus);
   const query = ComplaintModel.findById(id);
   if (session) {
     query.session(session);
