@@ -292,7 +292,11 @@ export const sendWebPushNotification = async ({
             { revoked_at: new Date() }
           );
         } else {
-          console.error('Web push send failed', error?.message ?? error);
+          console.error('Web push send failed', {
+            statusCode,
+            message: error?.message,
+            endpoint: subscription.endpoint,
+          });
         }
       }
     })
