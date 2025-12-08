@@ -11,8 +11,11 @@ import { verifyPassword } from "../../../../utils/password";
 import { role } from '../../../../constants/common';
 
 export const createUsers = async (req: Request, res: Response) => {
-  const response = await userService.createUsers(req.body);
-  successResponse(res, "User created successfully.", response);
+  const result = await userService.createUsers(req.body, (req as any).user);
+  const message = result.restored
+    ? "User restored and reactivated successfully."
+    : "User created successfully.";
+  successResponse(res, message, result);
 }
 
 export const listUsers = async (req: Request, res: Response) => {
@@ -76,26 +79,7 @@ export const deleteMe = async (req: any, res: Response) => {
         throw createError('USER_ID_REQUIRED');
     }
 
-    const updatePayload: Record<string, any> = {
-        active: false,
-    };
-
-    if (req?.user?.id) {
-        updatePayload.updatedBy = {
-            id: req.user.id,
-            name: `${req?.user?.firstName ?? ''} ${req?.user?.lastName ?? ''}`.trim(),
-        };
-    }
-
-    const deletedUser = await UserModal.findByIdAndUpdate(
-        userId,
-        updatePayload,
-        { new: true }
-    );
-
-    if (!deletedUser) {
-        throw createError('USER_NOT_FOUND');
-    }
+    const deletedUser = await userService.softDeleteUser(userId, req.body?.reason, req.user);
 
     successResponse(res, 'User deleted successfully.', {
         id: deletedUser._id,

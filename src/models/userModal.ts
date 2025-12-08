@@ -143,6 +143,44 @@ export const userSchema = new mongoose.Schema(
             type: Date,
             select: false,
         },
+        // Soft delete lifecycle
+        isDeleted: {
+            type: Boolean,
+            default: false,
+            index: true,
+        },
+        deletedAt: {
+            type: Date,
+            default: null,
+        },
+        deletedReason: {
+            type: String,
+            trim: true,
+            default: null,
+        },
+        restoredAt: {
+            type: Date,
+            default: null,
+        },
+        restoredBy: {
+            type: mongoose.Schema.Types.Mixed,
+            default: null,
+        },
+        auditLog: [
+            {
+                type: {
+                    type: String,
+                    trim: true,
+                    required: true,
+                },
+                at: {
+                    type: Date,
+                    default: Date.now,
+                },
+                by: mongoose.Schema.Types.Mixed,
+                meta: mongoose.Schema.Types.Mixed,
+            }
+        ],
         otp: {
             type: String,
             select: false
@@ -184,7 +222,11 @@ const buildSearchText = (doc: Record<string, any>): string => {
 };
 
 userSchema.pre(/^find/, function (this: Query<any, any>, next) {
-    this.where({ active: { $ne: false } });
+    const options: any = this.getOptions ? this.getOptions() : {};
+    if (options && options.includeDeleted) {
+        return next();
+    }
+    this.where({ active: { $ne: false }, isDeleted: { $ne: true } });
     next();
 });
 

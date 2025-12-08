@@ -244,6 +244,11 @@ export const ErrorTypes = {
     code: 'CAPA_ALREADY_LINKED',
     message: 'CAPA record is already linked to another case.',
   },
+  USER_ALREADY_EXISTS: {
+    status: 409,
+    code: 'USER_ALREADY_EXISTS',
+    message: 'A user with these identifiers already exists.',
+  },
 } as const;
 
 export type ErrorType = keyof typeof ErrorTypes;
