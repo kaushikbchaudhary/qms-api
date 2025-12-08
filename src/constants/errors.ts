@@ -19,6 +19,21 @@ export const ErrorTypes = {
     code: 'UNAUTHORIZED',
     message: 'Unauthorized access.',
   },
+  TOKEN_EXPIRED: {
+    status: 401,
+    code: 'TOKEN_EXPIRED',
+    message: 'Access token expired.',
+  },
+  INVALID_REFRESH: {
+    status: 401,
+    code: 'INVALID_REFRESH',
+    message: 'Invalid or expired refresh token.',
+  },
+  SESSION_NOT_FOUND: {
+    status: 404,
+    code: 'SESSION_NOT_FOUND',
+    message: 'Session not found.',
+  },
   INVALID_STATUS_TRANSITION:{
     status: 403,
     code: 'INVALID_STATUS_TRANSITION',

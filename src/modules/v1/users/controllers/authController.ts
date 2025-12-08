@@ -2,11 +2,13 @@ import { Request, Response } from 'express';
 
 import User from "../../../../models/userModal";
 import authService from "../services/authService";
-import {clearTokenCookie, setTokenCookie} from "../../../../utils/cookie";
+import {clearAuthCookies, setAccessTokenCookie, setRefreshTokenCookie, setSessionIdCookie} from "../../../../utils/cookie";
 import {createError} from "../../../../utils/createError";
 import {successResponse} from "../../../../utils/httpResponse";
 import { getSiteConfig } from "../../siteConfig/services/siteConfigService";
 import { LoginMode } from "../../../../models/siteConfigModel";
+import { listActiveSessions } from "../services/sessionService";
+import config from "../../../../utils/config";
 
 const ensureLoginMode = async (requiredMode: LoginMode) => {
     const config = await getSiteConfig();
@@ -18,6 +20,36 @@ const ensureLoginMode = async (requiredMode: LoginMode) => {
 };
 
 class AuthController {
+    constructor() {
+        this.requestOTP = this.requestOTP.bind(this);
+        this.verifyOTP = this.verifyOTP.bind(this);
+        this.loginWithPassword = this.loginWithPassword.bind(this);
+        this.logout = this.logout.bind(this);
+        this.requestPasswordReset = this.requestPasswordReset.bind(this);
+        this.resetPassword = this.resetPassword.bind(this);
+        this.refresh = this.refresh.bind(this);
+        this.listSessions = this.listSessions.bind(this);
+        this.logoutAll = this.logoutAll.bind(this);
+        this.logoutDevice = this.logoutDevice.bind(this);
+    }
+
+    private buildSessionContext(req: Request) {
+        const userAgent = req.headers['user-agent'] as string | undefined;
+        const deviceName = (req.headers['x-device-name'] as string | undefined)?.trim() || userAgent || 'Unknown device';
+
+        return {
+            deviceName,
+            ipAddress: (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip,
+            userAgent,
+        };
+    }
+
+    private setAuthCookies(res: Response, accessToken: string, refreshToken: string, sessionId: string) {
+        setAccessTokenCookie(res, accessToken);
+        setRefreshTokenCookie(res, refreshToken);
+        setSessionIdCookie(res, sessionId);
+    }
+
     async requestOTP(req: Request, res: Response) {
             await ensureLoginMode('OTP');
             const { email, countryCode, contact } = req.body;
@@ -46,12 +78,15 @@ class AuthController {
             if (!identifier || !otp) {
                 throw createError('IDENTIFIER_OTP_NOT_PROVIDED');
             }
-        const { user, token } = await authService.verifyOTP(identifier, otp);
-        // Set JWT in HTTP-only cookie
-        setTokenCookie(res, token);
+        const context = this.buildSessionContext(req);
+        const { user, accessToken, refreshToken, session } = await authService.verifyOTP(identifier, otp, context);
+        const sessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
+        this.setAuthCookies(res, accessToken, refreshToken, sessionId);
         successResponse(res, `OTP Verified successfully`, {
             user,
-            token,
+            token: accessToken,
+            refreshToken,
+            sessionId,
         });
     }
 
@@ -59,18 +94,25 @@ class AuthController {
         const { email, password } = req.body;
         await ensureLoginMode('PASSWORD');
 
-        const { user, token } = await authService.verifyPasswordCredentials(email, password);
-        setTokenCookie(res, token);
+        const context = this.buildSessionContext(req);
+        const { user, accessToken, refreshToken, session } = await authService.verifyPasswordCredentials(email, password, context);
+        const sessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
+        this.setAuthCookies(res, accessToken, refreshToken, sessionId);
         successResponse(res, 'Logged in successfully.', {
             user,
-            token,
+            token: accessToken,
+            refreshToken,
+            sessionId,
         });
     }
 
     async logout(req: Request, res: Response) {
-        // Implement any token invalidation logic if needed
-        // Clear the HTTP-only cookie
-        clearTokenCookie(res);
+        const sessionId = (req as any)?.authSessionId as string | undefined;
+        const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
+        if (sessionId && userId) {
+            await authService.logoutSession(sessionId, userId);
+        }
+        clearAuthCookies(res);
         successResponse(res,'Logged out successfully')
     }
 
@@ -89,9 +131,74 @@ class AuthController {
             throw createError('INVALID_INPUT', 'Token and password are required.');
         }
 
-        const { user, token: authToken } = await authService.resetPassword(token, password);
-        setTokenCookie(res, authToken);
-        successResponse(res, 'Password updated successfully.', { user });
+        const context = this.buildSessionContext(req);
+        const { user, accessToken, refreshToken, session } = await authService.resetPassword(token, password, context);
+        const sessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
+        this.setAuthCookies(res, accessToken, refreshToken, sessionId);
+        successResponse(res, 'Password updated successfully.', {
+            user,
+            token: accessToken,
+            refreshToken,
+            sessionId,
+        });
+    }
+
+    async refresh(req: Request, res: Response) {
+        const bodyToken = (req.body?.refreshToken as string | undefined)?.trim();
+        const cookieToken = req.cookies?.[config.jwt.refreshCookie.name];
+        const refreshToken = bodyToken || cookieToken;
+        const sessionIdFromBody = (req.body?.sessionId as string | undefined)?.trim();
+        const sessionId = sessionIdFromBody || req.cookies?.[config.jwt.sessionCookie.name];
+
+        if (!refreshToken || !sessionId) {
+            throw createError('INVALID_REFRESH');
+        }
+
+        const context = this.buildSessionContext(req);
+        const { user, accessToken, refreshToken: rotatedToken, session } = await authService.refreshTokens({
+            sessionId,
+            refreshToken,
+            context,
+        });
+
+        const rotatedSessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
+        this.setAuthCookies(res, accessToken, rotatedToken, rotatedSessionId);
+        successResponse(res, 'Session refreshed successfully.', {
+            user,
+            token: accessToken,
+            refreshToken: rotatedToken,
+            sessionId: rotatedSessionId,
+        });
+    }
+
+    async listSessions(req: Request, res: Response) {
+        const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
+        const sessions = await listActiveSessions(userId);
+        successResponse(res, 'Active sessions fetched successfully.', sessions.map((session) => ({
+            sessionId: (session as any)?._id?.toString?.() ?? (session as any)?.id,
+            deviceName: session.deviceName,
+            ipAddress: session.ipAddress,
+            userAgent: session.userAgent,
+            createdAt: session.createdAt,
+            lastUsedAt: session.lastUsedAt,
+        })));
+    }
+
+    async logoutAll(req: Request, res: Response) {
+        const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
+        await authService.logoutAllSessions(userId);
+        clearAuthCookies(res);
+        successResponse(res, 'Logged out from all devices.');
+    }
+
+    async logoutDevice(req: Request, res: Response) {
+        const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
+        const sessionId = req.params?.sessionId;
+        if (!sessionId) {
+            throw createError('SESSION_NOT_FOUND');
+        }
+        await authService.logoutDeviceSession(userId, sessionId);
+        successResponse(res, 'Device session revoked successfully.');
     }
 }
 

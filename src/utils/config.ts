@@ -15,7 +15,8 @@ const envSchema = z.object({
 
     // JWT Configuration
     JWT_SECRET: z.string().min(32, "JWT secret must be at least 32 characters"),
-    JWT_EXPIRES_IN: z.string().default("1d"),
+    JWT_ACCESS_EXPIRES_IN: z.string().default("10m"),
+    JWT_REFRESH_EXPIRES_IN: z.string().default("60d"),
     COOKIE_DOMAIN: z.string().optional(),
 
     // OTP Configuration
@@ -75,6 +76,41 @@ const envSchema = z.object({
     DEVICE_API_TOKEN: z.string().optional(),
 });
 
+const parseDurationToMs = (value: string | number | undefined, fallbackMs: number): number => {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+        return value;
+    }
+
+    if (typeof value !== 'string' || value.trim().length === 0) {
+        return fallbackMs;
+    }
+
+    const trimmed = value.trim().toLowerCase();
+
+    // Support raw millisecond numbers
+    const numeric = Number(trimmed);
+    if (!Number.isNaN(numeric) && Number.isFinite(numeric)) {
+        return numeric;
+    }
+
+    const match = trimmed.match(/^(\d+)\s*([smhd])$/);
+    if (!match) {
+        return fallbackMs;
+    }
+
+    const amount = Number(match[1]);
+    const unit = match[2];
+
+    const unitMs: Record<string, number> = {
+        s: 1000,
+        m: 60 * 1000,
+        h: 60 * 60 * 1000,
+        d: 24 * 60 * 60 * 1000,
+    };
+
+    return amount * (unitMs[unit] ?? 1) || fallbackMs;
+};
+
 // Validate environment variables
 const env = envSchema.safeParse(process.env);
 
@@ -98,6 +134,12 @@ const resolvedPasswordResetUrl =
       ? `${resolvedBaseUrl}/auth/reset-password`
       : '/auth/reset-password';
 
+const accessExpiresIn = env.success ? env.data.JWT_ACCESS_EXPIRES_IN : '10m';
+const refreshExpiresIn = env.success ? env.data.JWT_REFRESH_EXPIRES_IN : '60d';
+
+const accessTokenTtlMs = parseDurationToMs(accessExpiresIn, 10 * 60 * 1000);
+const refreshTokenTtlMs = parseDurationToMs(refreshExpiresIn, 60 * 24 * 60 * 60 * 1000);
+
 // Application configuration
 const config = {
     // Database
@@ -111,10 +153,29 @@ const config = {
     // Authentication
     jwt: {
         secret: env.data.JWT_SECRET,
-        expiresIn: env.data.JWT_EXPIRES_IN,
+        accessExpiresIn,
+        refreshExpiresIn,
+        accessTokenTtlMs,
+        refreshTokenTtlMs,
         cookie: {
             name: "jwt_qms",
-            maxAge: env.data.JWT_EXPIRES_IN,
+            maxAgeMs: accessTokenTtlMs,
+            httpOnly: true,
+            secure: env.data.NODE_ENV !== "development",
+            sameSite: "lax" as const,
+            domain: env.data.COOKIE_DOMAIN
+        },
+        refreshCookie: {
+            name: "jwt_qms_refresh",
+            maxAgeMs: refreshTokenTtlMs,
+            httpOnly: true,
+            secure: env.data.NODE_ENV !== "development",
+            sameSite: "strict" as const,
+            domain: env.data.COOKIE_DOMAIN
+        },
+        sessionCookie: {
+            name: "qms_session_id",
+            maxAgeMs: refreshTokenTtlMs,
             httpOnly: true,
             secure: env.data.NODE_ENV !== "development",
             sameSite: "lax" as const,

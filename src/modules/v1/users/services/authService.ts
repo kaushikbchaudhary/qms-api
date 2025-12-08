@@ -1,5 +1,4 @@
 
-import jwt, { SignOptions } from 'jsonwebtoken';
 import twilio from 'twilio';
 import crypto from 'crypto';
 import User from "../../../../models/userModal";
@@ -8,30 +7,37 @@ import sgMail from '@sendgrid/mail';
 import {createError} from "../../../../utils/createError";
 import { verifyPassword } from "../../../../utils/password";
 import { sendPasswordResetEmail } from '../services/passwordMailer';
+import {
+    createSession,
+    deleteSessionById,
+    deleteUserSessions,
+    findSessionById,
+    SessionContext,
+    verifyRefreshToken
+} from "./sessionService";
+import { generateAccessToken, generateRefreshToken } from "../../../../utils/jwt";
 sgMail.setApiKey(config.email.sgMail.apiKey!);
 
 // Initialize Twilio client
 const twilioClient = twilio(config.sms.twilio.sid, config.sms.twilio.authToken);
 
 class AuthService {
-    private generateToken(user: any) {
-        const payload = {
-            id: user.id,
-            role: user.role
-        };
+    private async issueSessionAndTokens(user: any, context: SessionContext) {
+        const refreshToken = generateRefreshToken();
+        const session = await createSession({
+            userId: (user.id ?? user._id)?.toString(),
+            refreshToken,
+            context,
+        });
 
-        const secretKey = config.jwt.secret;
+        const sessionId = (session as any)?._id?.toString?.() ?? String((session as any)?._id);
+        const accessToken = generateAccessToken({
+            id: (user.id ?? user._id)?.toString(),
+            role: user.role ?? [],
+            sessionId,
+        });
 
-        if (!secretKey) {
-            throw new Error('JWT secret is not configured.');
-        }
-
-        const signOptions: SignOptions = {
-            expiresIn: config.jwt.expiresIn as any,
-            algorithm: 'HS256',
-        };
-
-        return jwt.sign(payload, secretKey, signOptions);
+        return { accessToken, refreshToken, session };
     }
 
     async generateOTP(user: any, method: 'sms' | 'email') {
@@ -78,7 +84,7 @@ class AuthService {
         }
     }
 
-    async verifyOTP(identifier: string, otp: string) {
+    async verifyOTP(identifier: string, otp: string, context: SessionContext = {}) {
         // Find user by email or contact
         const user:any = await User.findOne({
             $or: [
@@ -97,11 +103,11 @@ class AuthService {
         user.isVerified = true;
         await user.save({ validateBeforeSave: false });
 
-        const token = this.generateToken(user);
-        return { user, token };
+        const auth = await this.issueSessionAndTokens(user, context);
+        return { user, ...auth };
     }
 
-    async verifyPasswordCredentials(email: string, password: string) {
+    async verifyPasswordCredentials(email: string, password: string, context: SessionContext = {}) {
         const emailId = email?.toLowerCase?.().trim();
         if (!emailId) {
             throw createError('INVALID_CREDENTIALS');
@@ -132,9 +138,9 @@ class AuthService {
 
         user.password = undefined;
 
-        const token = this.generateToken(user);
+        const auth = await this.issueSessionAndTokens(user, context);
 
-        return { user, token };
+        return { user, ...auth };
     }
 
     async requestPasswordReset(email: string) {
@@ -164,7 +170,7 @@ class AuthService {
         });
     }
 
-    async resetPassword(token: string, newPassword: string) {
+    async resetPassword(token: string, newPassword: string, context: SessionContext = {}) {
         if (!token) {
             throw createError('INVALID_INPUT', 'Reset token is required.');
         }
@@ -185,8 +191,83 @@ class AuthService {
         user.isPasswordTemporary = false;
         await user.save();
 
-        const authToken = this.generateToken(user);
-        return { user, token: authToken };
+        const auth = await this.issueSessionAndTokens(user, context);
+        const sessionId = (auth.session as any)?._id?.toString?.() ?? String((auth.session as any)?._id);
+        await deleteUserSessions((user.id ?? user._id)?.toString(), {
+            excludeSessionId: sessionId,
+        });
+        return { user, ...auth };
+    }
+
+    async refreshTokens({
+        sessionId,
+        refreshToken,
+        context,
+    }: {
+        sessionId: string;
+        refreshToken: string;
+        context: SessionContext;
+    }) {
+        if (!sessionId || !refreshToken) {
+            throw createError('INVALID_REFRESH');
+        }
+
+        const session = await findSessionById(sessionId);
+        if (!session || session.expiresAt <= new Date()) {
+            if (session) {
+                await deleteSessionById(sessionId);
+            }
+            throw createError('INVALID_REFRESH');
+        }
+
+        const matches = await verifyRefreshToken(session, refreshToken);
+        if (!matches) {
+            await deleteSessionById(sessionId);
+            throw createError('INVALID_REFRESH');
+        }
+
+        const user = await User.findById(session.userId);
+        if (!user) {
+            await deleteSessionById(sessionId);
+            throw createError('UNAUTHORIZED');
+        }
+
+        await deleteSessionById(sessionId);
+
+        const auth = await this.issueSessionAndTokens(user, context);
+
+        return { user, ...auth };
+    }
+
+    async logoutSession(sessionId: string, userId: string) {
+        if (!sessionId || !userId) {
+            return;
+        }
+        const session = await findSessionById(sessionId);
+        if (!session) return;
+        if (session.userId.toString() !== userId.toString()) {
+            throw createError('UNAUTHORIZED');
+        }
+        await deleteSessionById(sessionId);
+    }
+
+    async logoutAllSessions(userId: string) {
+        if (!userId) return;
+        await deleteUserSessions(userId);
+    }
+
+    async logoutDeviceSession(userId: string, sessionId: string) {
+        if (!sessionId || !userId) {
+            throw createError('INVALID_REFRESH');
+        }
+        const session = await findSessionById(sessionId);
+        if (!session) {
+            return;
+        }
+        if (session.userId.toString() !== userId.toString()) {
+            throw createError('UNAUTHORIZED');
+        }
+        await deleteSessionById(sessionId);
     }
 }
 

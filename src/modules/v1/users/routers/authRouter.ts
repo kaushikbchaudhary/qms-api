@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {validateRequest} from "../../../../middleware/validateRequest";
-import {RequestOTPBody, VerifyOTPBody, LoginWithPasswordBody, ForgotPasswordBody, ResetPasswordBody} from "../validators/auth";
+import {RequestOTPBody, VerifyOTPBody, LoginWithPasswordBody, ForgotPasswordBody, ResetPasswordBody, RefreshSessionBody} from "../validators/auth";
 import authController from "../controllers/authController";
 import {authenticate} from "../../../../middleware/auth";
 
@@ -42,7 +42,16 @@ router.post(
     authController.resetPassword
 );
 
+router.post(
+    '/refresh',
+    validateRequest({ body: RefreshSessionBody }),
+    authController.refresh
+);
+
 router.get('/logout',authenticate, authController.logout);
+router.post('/logoutAll', authenticate, authController.logoutAll);
+router.delete('/logoutDevice/:sessionId', authenticate, authController.logoutDevice);
+router.get('/sessions', authenticate, authController.listSessions);
 
 
 export default router;

@@ -1,11 +1,14 @@
 // src/middlewares/auth.middleware.ts
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { TokenExpiredError } from 'jsonwebtoken';
 import config from '../utils/config';
 import User from "../models/userModal";
 import {createError} from "../utils/createError";
+import { verifyAccessToken } from "../utils/jwt";
+import { findSessionById, revokeExpiredSession, touchSession } from "../modules/v1/users/services/sessionService";
+import { AppError } from "../utils/AppError";
 
-export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
+export const authenticate = async (req: Request, _res: Response, next: NextFunction) => {
     try {
         let token;
         if (req.cookies?.[config.jwt.cookie.name]) {
@@ -17,7 +20,32 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
             throw createError('UNAUTHORIZED');
         }
 
-        const decoded = jwt.verify(token, config.jwt.secret) as { id: string };
+        let decoded;
+        try {
+            decoded = verifyAccessToken(token);
+        } catch (error: any) {
+            if (error instanceof TokenExpiredError) {
+                return next(createError('TOKEN_EXPIRED'));
+            }
+            return next(createError('UNAUTHORIZED'));
+        }
+
+        const sessionId = (decoded as any)?.sessionId;
+        if (!sessionId) {
+            throw createError('UNAUTHORIZED');
+        }
+
+        const session = await findSessionById(sessionId);
+        if (!session) {
+            throw createError('UNAUTHORIZED');
+        }
+
+        if (session.expiresAt <= new Date()) {
+            await revokeExpiredSession(sessionId);
+            throw createError('TOKEN_EXPIRED');
+        }
+
+        await touchSession(sessionId);
 
         const user = await User.findById(decoded.id);
         if (!user) {
@@ -26,11 +54,15 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
 
         // @ts-ignore
         req.user = user;
+        // @ts-ignore
+        req.authSessionId = sessionId;
+        // @ts-ignore
+        req.tokenPayload = decoded;
         next();
     } catch (error) {
-        return res.status(401).json({
-            status: 'error',
-            message: 'Invalid or expired token'
-        });
+        if (error instanceof AppError) {
+            return next(error);
+        }
+        return next(createError('UNAUTHORIZED'));
     }
 };

@@ -131,3 +131,10 @@ export const ResetPasswordBody = z.object({
 });
 
 export type ResetPasswordInput = z.infer<typeof ResetPasswordBody>;
+
+export const RefreshSessionBody = z.object({
+    sessionId: z.string().min(5, { message: 'Session ID is required.' }),
+    refreshToken: z.string().min(10, { message: 'Refresh token is required.' }).optional(),
+});
+
+export type RefreshSessionInput = z.infer<typeof RefreshSessionBody>;

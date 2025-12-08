@@ -1,10 +1,10 @@
 import { Server as HttpServer } from 'http';
 import { Server as HttpsServer } from 'https';
 import { Server as IOServer, Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
-
 import config from '../utils/config';
 import User from '../models/userModal';
+import { verifyAccessToken } from "../utils/jwt";
+import { findSessionById, revokeExpiredSession, touchSession } from "../modules/v1/users/services/sessionService";
 type AnyServer = HttpServer | HttpsServer;
 
 interface SocketUserData {
@@ -60,10 +60,22 @@ const authenticateSocket = async (socket: Socket, next: (err?: Error) => void) =
             return next(new Error('UNAUTHORIZED'));
         }
 
-        const decoded = jwt.verify(token, config.jwt.secret) as { id?: string; role?: string[] };
-        if (!decoded?.id) {
+        const decoded = verifyAccessToken(token) as { id?: string; role?: string[]; sessionId?: string };
+        if (!decoded?.id || !decoded?.sessionId) {
             return next(new Error('UNAUTHORIZED'));
         }
+
+        const session = await findSessionById(decoded.sessionId);
+        if (!session) {
+            return next(new Error('UNAUTHORIZED'));
+        }
+
+        if (session.expiresAt <= new Date()) {
+            await revokeExpiredSession(decoded.sessionId);
+            return next(new Error('UNAUTHORIZED'));
+        }
+
+        await touchSession(decoded.sessionId);
 
         const userDoc = await User.findById(decoded.id)
             .select('firstName lastName emailId role')

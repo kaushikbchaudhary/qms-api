@@ -9,6 +9,7 @@ import fs from 'fs';
 import UserModal from "../../../../models/userModal";
 import { verifyPassword } from "../../../../utils/password";
 import { role } from '../../../../constants/common';
+import { deleteUserSessions } from "../services/sessionService";
 
 export const createUsers = async (req: Request, res: Response) => {
   const response = await userService.createUsers(req.body);
@@ -34,7 +35,11 @@ export const updateUserById = async (req: Request, res: Response) => {
     const userId = req.params.id;
     if (!userId) throw createError("USER_ID_REQUIRED");
 
+    const shouldSoftDelete = req.body?.active === false;
     const response = await UserModal.findByIdAndUpdate({_id:userId}, req.body, { new: true, runValidators: true });
+    if (shouldSoftDelete) {
+        await deleteUserSessions(userId);
+    }
     successResponse(res, "User updated successfully.", response);
 }
 
@@ -63,6 +68,8 @@ export const updatePassword = async (req: any, res: Response) => {
     user.password = newPassword;
     user.isPasswordTemporary = false;
     await user.save();
+    const currentSessionId = (req as any)?.authSessionId as string | undefined;
+    await deleteUserSessions(userId, currentSessionId ? { excludeSessionId: currentSessionId } : undefined);
 
     successResponse(res, 'Password updated successfully.');
 }
@@ -96,6 +103,8 @@ export const deleteMe = async (req: any, res: Response) => {
     if (!deletedUser) {
         throw createError('USER_NOT_FOUND');
     }
+
+    await deleteUserSessions(userId);
 
     successResponse(res, 'User deleted successfully.', {
         id: deletedUser._id,
