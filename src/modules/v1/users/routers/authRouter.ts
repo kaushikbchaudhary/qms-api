@@ -52,6 +52,8 @@ router.get('/logout',authenticate, authController.logout);
 router.post('/logoutAll', authenticate, authController.logoutAll);
 router.delete('/logoutDevice/:sessionId', authenticate, authController.logoutDevice);
 router.get('/sessions', authenticate, authController.listSessions);
+router.delete('/sessions/:sessionId', authenticate, authController.logoutDevice);
+router.delete('/sessions', authenticate, authController.logoutAll);
 
 
 export default router;

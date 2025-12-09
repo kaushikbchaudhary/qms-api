@@ -173,6 +173,7 @@ class AuthController {
 
     async listSessions(req: Request, res: Response) {
         const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
+        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
         const sessions = await listActiveSessions(userId);
         successResponse(res, 'Active sessions fetched successfully.', sessions.map((session) => ({
             sessionId: (session as any)?._id?.toString?.() ?? (session as any)?.id,
@@ -181,14 +182,17 @@ class AuthController {
             userAgent: session.userAgent,
             createdAt: session.createdAt,
             lastUsedAt: session.lastUsedAt,
+            isCurrent: currentSessionId
+                ? currentSessionId === ((session as any)?._id?.toString?.() ?? (session as any)?.id)
+                : false,
         })));
     }
 
     async logoutAll(req: Request, res: Response) {
         const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
-        await authService.logoutAllSessions(userId);
-        clearAuthCookies(res);
-        successResponse(res, 'Logged out from all devices.');
+        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
+        await authService.logoutAllSessions(userId, currentSessionId ? { excludeSessionId: currentSessionId } : undefined);
+        successResponse(res, 'Logged out from other devices.');
     }
 
     async logoutDevice(req: Request, res: Response) {
@@ -196,6 +200,10 @@ class AuthController {
         const sessionId = req.params?.sessionId;
         if (!sessionId) {
             throw createError('SESSION_NOT_FOUND');
+        }
+        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
+        if (currentSessionId && currentSessionId === sessionId) {
+            throw createError('CANNOT_LOGOUT_CURRENT_SESSION');
         }
         await authService.logoutDeviceSession(userId, sessionId);
         successResponse(res, 'Device session revoked successfully.');

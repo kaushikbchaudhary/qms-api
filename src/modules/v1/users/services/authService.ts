@@ -251,9 +251,9 @@ class AuthService {
         await deleteSessionById(sessionId);
     }
 
-    async logoutAllSessions(userId: string) {
+    async logoutAllSessions(userId: string, options?: { excludeSessionId?: string }) {
         if (!userId) return;
-        await deleteUserSessions(userId);
+        await deleteUserSessions(userId, options);
     }
 
     async logoutDeviceSession(userId: string, sessionId: string) {

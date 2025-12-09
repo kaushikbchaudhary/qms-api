@@ -34,6 +34,11 @@ export const ErrorTypes = {
     code: 'SESSION_NOT_FOUND',
     message: 'Session not found.',
   },
+  CANNOT_LOGOUT_CURRENT_SESSION: {
+    status: 400,
+    code: 'CANNOT_LOGOUT_CURRENT_SESSION',
+    message: 'Cannot log out the current session.',
+  },
   INVALID_STATUS_TRANSITION:{
     status: 403,
     code: 'INVALID_STATUS_TRANSITION',
