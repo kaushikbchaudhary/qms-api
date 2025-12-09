@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 
 import User from "../../../../models/userModal";
 import authService from "../services/authService";
@@ -143,32 +143,37 @@ class AuthController {
         });
     }
 
-    async refresh(req: Request, res: Response) {
-        const bodyToken = (req.body?.refreshToken as string | undefined)?.trim();
-        const cookieToken = req.cookies?.[config.jwt.refreshCookie.name];
-        const refreshToken = bodyToken || cookieToken;
-        const sessionIdFromBody = (req.body?.sessionId as string | undefined)?.trim();
-        const sessionId = sessionIdFromBody || req.cookies?.[config.jwt.sessionCookie.name];
+    async refresh(req: Request, res: Response, next: NextFunction) {
+        try {
+            const bodyToken = (req.body?.refreshToken as string | undefined)?.trim();
+            const cookieToken = req.cookies?.[config.jwt.refreshCookie.name];
+            const refreshToken = bodyToken || cookieToken;
+            const sessionIdFromBody = (req.body?.sessionId as string | undefined)?.trim();
+            const sessionId = sessionIdFromBody || req.cookies?.[config.jwt.sessionCookie.name];
 
-        if (!refreshToken || !sessionId) {
-            throw createError('INVALID_REFRESH');
+            if (!refreshToken || !sessionId) {
+                throw createError('INVALID_REFRESH');
+            }
+
+            const context = this.buildSessionContext(req);
+            const { user, accessToken, refreshToken: rotatedToken, session } = await authService.refreshTokens({
+                sessionId,
+                refreshToken,
+                context,
+            });
+
+            const rotatedSessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
+            this.setAuthCookies(res, accessToken, rotatedToken, rotatedSessionId);
+            successResponse(res, 'Session refreshed successfully.', {
+                user,
+                token: accessToken,
+                refreshToken: rotatedToken,
+                sessionId: rotatedSessionId,
+            });
+        } catch (error) {
+            clearAuthCookies(res);
+            return next(error);
         }
-
-        const context = this.buildSessionContext(req);
-        const { user, accessToken, refreshToken: rotatedToken, session } = await authService.refreshTokens({
-            sessionId,
-            refreshToken,
-            context,
-        });
-
-        const rotatedSessionId = (session as any)?._id?.toString?.() ?? (session as any)?.id;
-        this.setAuthCookies(res, accessToken, rotatedToken, rotatedSessionId);
-        successResponse(res, 'Session refreshed successfully.', {
-            user,
-            token: accessToken,
-            refreshToken: rotatedToken,
-            sessionId: rotatedSessionId,
-        });
     }
 
     async listSessions(req: Request, res: Response) {
