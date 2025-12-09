@@ -10,6 +10,7 @@ import deviceMaterialIssueRouter from "../../modules/v1/deviceMaterialIssue/rout
 import capaRouter from "../../modules/v1/capa/routers/capaRouter";
 import ncRouter from "../../modules/v1/nc/routers/ncRouter";
 import deviceLifecycleRouter from "../../modules/v1/deviceLifecycle/routers/deviceLifecycleRouter";
+import permissionRouter from "../../modules/v1/permissions/routers/permissionRouter";
 
 export default () => {
   const api = express.Router();
@@ -21,6 +22,7 @@ export default () => {
   api.use('/capa', capaRouter);
   api.use('/nc', ncRouter);
   api.use('/device-lifecycle', deviceLifecycleRouter);
+  api.use('/permissions', permissionRouter);
   api.use('/users', usersRouter);
   api.use('/auth', authRouter);
   api.use('/notifications', notificationRouter);

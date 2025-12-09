@@ -41,6 +41,7 @@ import {
 } from "../../../../utils/formRequirements";
 import { linkCapaToComplaint } from '../../capa/services/capaService';
 import { sendTeamsNotification } from '../../../../utils/teamsNotifier';
+import { requirePermission } from '../../../../utils/authorization';
 
 const normalizeUserId = (value: any): string | null => {
     if (!value) return null;
@@ -68,6 +69,9 @@ const runWithTransaction = async <T>(handler: (session: ClientSession) => Promis
         session.endSession();
     }
 };
+
+const statusPermissionKey = (status: string | undefined) =>
+    status ? `complaint.transition.${String(status).toLowerCase()}` : '';
 
 const loadRequirementMaps = async () => {
     const config = await getSiteConfig();
@@ -354,6 +358,9 @@ export const StatusUpdateComplaint = async (req: any, res: Response) => {
 
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
+    const key = statusPermissionKey(newStatus);
+    requirePermission(req, key);
+
     const updatedComplaint = await runWithTransaction((session) =>
         updateComplaintStatus({
             id,
@@ -369,6 +376,10 @@ export const StatusUpdateComplaint = async (req: any, res: Response) => {
 
 export const updateInvestigationSection = async (req: any, res: Response) => {
     console.log('req.user.role[0]', req.user.role[0]);
+
+    requirePermission(req, 'complaint.edit.investigation', {
+        legacyCheck: () => hasFieldAccess(req.user.role[0], 'investigation'),
+    });
 
     if (!hasFieldAccess(req.user.role[0], 'investigation')) {
         // return res.status(403).json({ error: 'Access denied to investigation section' });
@@ -481,6 +492,10 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
 
 export const updateRiskManagementSection = async (req: any, res: Response) => {
 
+    requirePermission(req, 'complaint.edit.risk_management', {
+        legacyCheck: () => hasFieldAccess(req.user.role[0], 'risk_management'),
+    });
+
     if (!hasFieldAccess(req.user.role[0], 'risk_management')) {
         // return res.status(403).json({ error: 'Access denied to risk management section' });
         throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
@@ -509,6 +524,10 @@ export const updateRiskManagementSection = async (req: any, res: Response) => {
 }
 
 export const updateCustomerCommunicationSection = async (req: any, res: Response) => {
+
+    requirePermission(req, 'complaint.edit.customer_communication', {
+        legacyCheck: () => hasFieldAccess(req.user.role[0], 'customer_communication'),
+    });
 
     if (!hasFieldAccess(req.user.role[0], 'customer_communication')) {
         // return res.status(403).json({ error: 'Access denied to customer communication section' });
@@ -807,6 +826,10 @@ export const deleteComplaint = async (req: any, res: Response) => {
 };
 
 export const updateClosureSection = async (req: any, res: Response) => {
+    requirePermission(req, 'complaint.edit.closure', {
+        legacyCheck: () => hasFieldAccess(req.user.role[0], 'closure'),
+    });
+
     if (!hasFieldAccess(req.user.role[0], 'closure')) {
         // return res.status(403).json({ error: 'Access denied to closure section' });
         throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
@@ -896,6 +919,10 @@ export const updateClosureSection = async (req: any, res: Response) => {
 }
 
 export const updateReceivedInfoSection = async (req: any, res: Response) => {
+    requirePermission(req, 'complaint.edit.received_info', {
+        legacyCheck: () => hasFieldAccess(req.user.role[0], 'received_info'),
+    });
+
     if (!hasFieldAccess(req.user.role[0], 'received_info')) {
         throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
     }

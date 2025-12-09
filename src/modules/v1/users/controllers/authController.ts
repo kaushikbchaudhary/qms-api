@@ -178,7 +178,7 @@ class AuthController {
 
     async listSessions(req: Request, res: Response) {
         const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
-        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
+        const currentSessionId = (req as any)?.authSessionId;
         const sessions = await listActiveSessions(userId);
         successResponse(res, 'Active sessions fetched successfully.', sessions.map((session) => ({
             sessionId: (session as any)?._id?.toString?.() ?? (session as any)?.id,
@@ -195,7 +195,7 @@ class AuthController {
 
     async logoutAll(req: Request, res: Response) {
         const userId = (req as any)?.user?._id?.toString?.() ?? (req as any)?.user?.id;
-        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
+        const currentSessionId = (req as any)?.authSessionId;
         await authService.logoutAllSessions(userId, currentSessionId ? { excludeSessionId: currentSessionId } : undefined);
         successResponse(res, 'Logged out from other devices.');
     }
@@ -206,7 +206,7 @@ class AuthController {
         if (!sessionId) {
             throw createError('SESSION_NOT_FOUND');
         }
-        const currentSessionId = (req as any)?.authSessionId ?? req.cookies?.[config.jwt.sessionCookie.name];
+        const currentSessionId = (req as any)?.authSessionId;
         if (currentSessionId && currentSessionId === sessionId) {
             throw createError('CANNOT_LOGOUT_CURRENT_SESSION');
         }

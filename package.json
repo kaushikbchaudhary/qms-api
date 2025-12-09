@@ -14,6 +14,7 @@
     "seed:master": "ts-node src/seeders/masterSeeder.ts",
     "seed:superadmin": "ts-node src/seeders/superAdminSeeder.ts",
     "seed:test-users": "ts-node src/scripts/seedTestUsers.ts",
+    "seed:permissions": "ts-node src/scripts/seedPermissions.ts",
     "rebuild:user-search": "ts-node src/scripts/rebuildUserSearchIndex.ts",
     "migrate:roles": "ts-node src/scripts/migrateLegacyRoles.ts",
     "change-password": "ts-node src/scripts/changeUserPassword.ts",

@@ -16,12 +16,27 @@ import {
     verifyRefreshToken
 } from "./sessionService";
 import { generateAccessToken, generateRefreshToken } from "../../../../utils/jwt";
+import { getPermissionsForRoles } from '../../../../utils/permissionRegistry';
 sgMail.setApiKey(config.email.sgMail.apiKey!);
 
 // Initialize Twilio client
 const twilioClient = twilio(config.sms.twilio.sid, config.sms.twilio.authToken);
 
 class AuthService {
+    private async buildUserPayload(user: any) {
+        const plain =
+            typeof user?.toObject === 'function'
+                ? user.toObject({ getters: true })
+                : { ...user };
+        const roles: string[] = Array.isArray(plain.role)
+            ? plain.role
+            : plain.role
+            ? [plain.role]
+            : [];
+        plain.permissions = await getPermissionsForRoles(roles);
+        return plain;
+    }
+
     private async issueSessionAndTokens(user: any, context: SessionContext) {
         const refreshToken = generateRefreshToken();
         const session = await createSession({
@@ -104,7 +119,8 @@ class AuthService {
         await user.save({ validateBeforeSave: false });
 
         const auth = await this.issueSessionAndTokens(user, context);
-        return { user, ...auth };
+        const userPayload = await this.buildUserPayload(user);
+        return { user: userPayload, ...auth };
     }
 
     async verifyPasswordCredentials(email: string, password: string, context: SessionContext = {}) {
@@ -139,8 +155,8 @@ class AuthService {
         user.password = undefined;
 
         const auth = await this.issueSessionAndTokens(user, context);
-
-        return { user, ...auth };
+        const userPayload = await this.buildUserPayload(user);
+        return { user: userPayload, ...auth };
     }
 
     async requestPasswordReset(email: string) {
@@ -196,7 +212,8 @@ class AuthService {
         await deleteUserSessions((user.id ?? user._id)?.toString(), {
             excludeSessionId: sessionId,
         });
-        return { user, ...auth };
+        const userPayload = await this.buildUserPayload(user);
+        return { user: userPayload, ...auth };
     }
 
     async refreshTokens({
@@ -235,8 +252,8 @@ class AuthService {
         await deleteSessionById(sessionId);
 
         const auth = await this.issueSessionAndTokens(user, context);
-
-        return { user, ...auth };
+        const userPayload = await this.buildUserPayload(user);
+        return { user: userPayload, ...auth };
     }
 
     async logoutSession(sessionId: string, userId: string) {
