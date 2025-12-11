@@ -1,7 +1,10 @@
 export const generateComplaintNumber = (): string => {
-  const timestampPart: string = Date.now().toString().slice(-6);
-  const randomPart: number = Math.floor(1000 + Math.random() * 9000);
-  return `${timestampPart}${randomPart}`;
+  const now = new Date();
+  const day = String(now.getDate()).padStart(2, '0');
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const year = String(now.getFullYear());
+  const randomPart = Math.floor(1000 + Math.random() * 9000); // helps keep values unique across the day
+  return `${day}${month}${year}${randomPart}`;
 }
 
 export const generateDeviceMaterialIssueNumber = (): string => {

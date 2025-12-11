@@ -16,6 +16,7 @@
     "seed:test-users": "ts-node src/scripts/seedTestUsers.ts",
     "rebuild:user-search": "ts-node src/scripts/rebuildUserSearchIndex.ts",
     "migrate:roles": "ts-node src/scripts/migrateLegacyRoles.ts",
+    "migrate:complaint-numbers": "ts-node src/scripts/migrateComplaintNumbers.ts",
     "change-password": "ts-node src/scripts/changeUserPassword.ts",
     "postman:generate": "npx openapi-to-postmanv2 -s docs/openapi.yaml -o docs/postman_collection.json -p"
   },
