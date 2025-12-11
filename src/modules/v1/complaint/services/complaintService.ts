@@ -159,6 +159,7 @@ const filterByDeadlines = async (args: {
 export const listComplaint = async (data: any = {}) => {
   if (!data.sort_by) data.sort_by = 'updated_on';
   const condition: Record<string, any> = { archived_on: null };
+  const unassignedInvestigation = Boolean(data.unassigned_investigation);
 
   if (data.assigned_to) {
     condition.assigned_to = data.assigned_to;
@@ -170,6 +171,14 @@ export const listComplaint = async (data: any = {}) => {
 
   if (data.status) {
     condition.status = data.status;
+  }
+
+  if (unassignedInvestigation) {
+    condition.status = ComplaintStatus.UNDER_INVESTIGATION;
+    condition.$or = [
+      { 'investigation.assignments': { $exists: false } },
+      { 'investigation.assignments': { $size: 0 } },
+    ];
   }
 
   if (data.investigator_user) {
