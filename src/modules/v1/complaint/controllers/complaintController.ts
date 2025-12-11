@@ -16,7 +16,7 @@ import {
     isValidTransition,
     mapAssignmentsToInvestigatingOfficers
 } from "../../../../utils/complaintHelpers";
-import {ComplaintStatus, role as RoleEnum} from "../../../../constants/common";
+import {ComplaintStatus, Role, role, role as RoleEnum} from "../../../../constants/common";
 import mongoose, { ClientSession } from "mongoose";
 import {
     updateComplaintStatus,
@@ -582,18 +582,18 @@ export const assignInvestigationOfficers = async (req: any, res: Response) => {
         throw createError("INVESTIGATION_ASSIGNEES_REQUIRED");
     }
 
-    const assignRoles = new Set(['qa', 'super-admin', 'support']);
-    const rawRoles = Array.isArray(req.user?.role)
-        ? req.user.role
-        : req.user?.role
-            ? [req.user.role]
-            : [];
-    const normalizedRoles = rawRoles.map((role: string) => String(role).toLowerCase());
+    // const assignRoles = new Set<string>([RoleEnum.quality_assurance]);
+    // const rawRoles = Array.isArray(req.user?.role)
+    //     ? req.user.role
+    //     : req.user?.role
+    //         ? [req.user.role]
+    //         : [];
+    // const normalizedRoles = rawRoles.map((r: string) => String(r).toLowerCase());
 
-    const canAssign = normalizedRoles.some((role: string) => assignRoles.has(role));
-    if (!canAssign) {
-        throw createError('ACCESS_DENIED_TO_INVESTIGATION_SECTION');
-    }
+    // const canAssign = normalizedRoles.some((r: string) => assignRoles.has(r));
+    // if (!canAssign) {
+    //     throw createError('ACCESS_DENIED_TO_INVESTIGATION_SECTION');
+    // }
 
     const complaint = await runWithTransaction((session) =>
         assignInvestigatorsService({
