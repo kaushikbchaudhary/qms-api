@@ -11,7 +11,7 @@ const router = Router();
 
 // create complaint
 router.post('/',authenticate, attachPermissions, complaintController.createComplaint);
-router.post('/list',authenticate ,attachPermissions, authorize('complaint.view'), complaintController.listComplaint);
+router.post('/list',authenticate ,attachPermissions, complaintController.listComplaint);
 router.post('/complaint-attachment',authenticate ,attachPermissions, complaintAttachmentUpload, complaintController.handleAttachmentUpload);
 router.post('/investigator-signatures',authenticate ,attachPermissions, investigatorSignatureUpload, complaintController.handleSignatureUpload);
 router.post(
@@ -26,22 +26,20 @@ router.put('/:id', authenticate, attachPermissions, complaintController.updateCo
 
 // Delete file
 router.delete('/delete-file', authenticate, attachPermissions, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.deleteFile);
-router.delete('/:id', authenticate, attachPermissions, authorize('complaint.delete', {
-  fallbackRoles: ['super-admin'],
-}), complaintController.deleteComplaint);
+router.delete('/:id', authenticate, attachPermissions, complaintController.deleteComplaint);
 
 router.get('/complaint-attachment',authenticate ,attachPermissions, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
 // signatures
 router.get('/investigator-signatures', authenticate, validateRequest({ query: complaintAttachment.GetAttachmentSchema }), complaintController.getComplaintAttachment);
 
-router.get('/export/excel', authenticate, attachPermissions, authorize('complaint.export'), complaintController.exportComplaintsExcel);
-router.get('/:id/pdf', authenticate, attachPermissions, authorize('complaint.export'), complaintController.downloadComplaintReport);
-router.get('/serial-stats', authenticate, attachPermissions, authorize('complaint.stats.view'), complaintController.getSerialComplaintStats);
-router.get('/stats', authenticate, attachPermissions, authorize('complaint.stats.view'), complaintController.getComplaintStats);
+router.get('/export/excel', authenticate, attachPermissions, complaintController.exportComplaintsExcel);
+router.get('/:id/pdf', authenticate, attachPermissions, complaintController.downloadComplaintReport);
+router.get('/serial-stats', authenticate, attachPermissions, complaintController.getSerialComplaintStats);
+router.get('/stats', authenticate, attachPermissions, complaintController.getComplaintStats);
 
 // Get complaint by ID (with role-based filtering)
-router.get('/:id', authenticate, attachPermissions, authorize('complaint.view'), complaintController.getComplaint);
+router.get('/:id', authenticate, attachPermissions, complaintController.getComplaint);
 
 // Update complaint status
 router.put('/:id/status', authenticate, attachPermissions, complaintController.StatusUpdateComplaint);

@@ -5,6 +5,21 @@ import fs from 'fs';
 import path from 'path';
 
 type RolePermissionMap = Record<string, string[]>;
+type PermissionListItem = { key: string; description?: string };
+
+const isComplaintPermission = (key: string) => key?.startsWith('complaint.');
+
+const filterPermissionsList = (list: PermissionListItem[]) =>
+  list.filter((item) => isComplaintPermission(item.key));
+
+const filterRolePermissionMap = (map: RolePermissionMap): RolePermissionMap => {
+  const next: RolePermissionMap = {};
+  Object.entries(map || {}).forEach(([role, keys]) => {
+    const filtered = (keys || []).filter((key) => isComplaintPermission(key));
+    next[role] = filtered;
+  });
+  return next;
+};
 
 const resolveDataFile = (filename: string) => {
   const candidates = [
@@ -22,8 +37,8 @@ const loadPermissionCatalog = async () => {
   const permissions = await PermissionModel.find({ active: true })
     .select('key description')
     .sort({ key: 1 })
-    .lean();
-  return permissions;
+    .lean<PermissionListItem[]>();
+  return filterPermissionsList(permissions);
 };
 
 export const getPermissionMatrix = async () => {
@@ -31,7 +46,7 @@ export const getPermissionMatrix = async () => {
     loadPermissionCatalog(),
     loadRolePermissionMap(),
   ]);
-  return { permissions, role_permissions_map: roleMap };
+  return { permissions, role_permissions_map: filterRolePermissionMap(roleMap) };
 };
 
 export const addPermission = async (key: string, description?: string) => {
@@ -49,7 +64,9 @@ export const updateRoleAssignments = async (role: string, permissionKeys: string
   await ensurePermissionsSeeded();
 
   // Normalize and dedupe incoming keys
-  const uniqueKeys = Array.from(new Set((permissionKeys || []).filter(Boolean)));
+  const uniqueKeys = Array.from(
+    new Set((permissionKeys || []).filter((key) => Boolean(key) && isComplaintPermission(key))),
+  );
 
   // Ensure all keys exist in Permission collection so they are not dropped
   for (const key of uniqueKeys) {
@@ -104,7 +121,7 @@ export const updateRoleAssignments = async (role: string, permissionKeys: string
 };
 
 export const importRolePermissionMap = async (map: RolePermissionMap) => {
-  const entries = Object.entries(map || {});
+  const entries = Object.entries(filterRolePermissionMap(map || {}));
   for (const [role, keys] of entries) {
     await updateRoleAssignments(role, keys);
   }
@@ -113,7 +130,7 @@ export const importRolePermissionMap = async (map: RolePermissionMap) => {
 
 export const exportRolePermissionMap = async (): Promise<RolePermissionMap> => {
   const map = await loadRolePermissionMap();
-  return map;
+  return filterRolePermissionMap(map);
 };
 
 export const loadSeedPayload = () => {

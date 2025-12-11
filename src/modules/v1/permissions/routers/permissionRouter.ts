@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { authenticate } from '../../../../middleware/auth';
-import { attachPermissions, authorize } from '../../../../middleware/permissions';
 import {
   createPermission,
   exportPermissions,
@@ -8,10 +7,20 @@ import {
   importPermissions,
   updateRolePermissions,
 } from '../controllers/permissionController';
+import { role } from '../../../../constants/common';
+import { createError } from '../../../../utils/createError';
 
 const router = Router();
 
-const guard = [authenticate, attachPermissions, authorize('site_config.update', { fallbackRoles: ['super-admin'] })];
+const ensureSuperAdmin = (req: any, _res: any, next: any) => {
+  const roles = Array.isArray(req?.user?.role) ? req.user.role : req?.user?.role ? [req.user.role] : [];
+  if (roles.includes(role.super_admin)) {
+    return next();
+  }
+  return next(createError('UNAUTHORIZED'));
+};
+
+const guard = [authenticate, ensureSuperAdmin];
 
 router.get('/matrix', guard, getMatrix);
 router.get('/export', guard, exportPermissions);

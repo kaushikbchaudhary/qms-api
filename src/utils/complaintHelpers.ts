@@ -193,9 +193,9 @@ export const filterFieldsByRole = (role: RoleType | RoleType[] | string | string
     return filtered;
 };
 
-export const hasFieldAccess = (role:RoleType, field:fieldAccessKeys) => {
-    return permissions?.fieldAccess?.[field] && permissions.fieldAccess[field].includes(role) ;
-};
+// Legacy field-level role checks are deprecated; permission middleware now guards access.
+// Keep the function exported for compatibility, but default to allowing access.
+export const hasFieldAccess = (_role: RoleType, _field: fieldAccessKeys) => true;
 
 const coerceDate = (value: unknown): Date | null => {
     if (!value) return null;

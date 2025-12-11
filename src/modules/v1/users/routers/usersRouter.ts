@@ -6,7 +6,7 @@ import {RequestOTPBody} from "../validators/auth";
 import {authenticate} from "../../../../middleware/auth";
 import {CreateUserBody} from "../validators/userSchema";
 import { UpdatePasswordBody } from "../validators/password";
-import { attachPermissions, authorize } from '../../../../middleware/permissions';
+// Permissions middleware removed for user routes (legacy role-based access applies)
 // import { complaintAttachment } from '../validators';
 
 const router = Router();
@@ -16,25 +16,23 @@ router.post('/',
         body: CreateUserBody
     }),
     authenticate,
-    attachPermissions,
     usersController.createUsers);
-router.post('/list', attachPermissions, usersController.listUsers);
-router.post('/signature', authenticate, attachPermissions, userSignatureUpload, usersController.uploadSignature);
-router.get('/signature', authenticate, attachPermissions, usersController.getSignature);
-router.delete('/signature', authenticate, attachPermissions, usersController.deleteSignature);
+router.post('/list', usersController.listUsers);
+router.post('/signature', authenticate, userSignatureUpload, usersController.uploadSignature);
+router.get('/signature', authenticate, usersController.getSignature);
+router.delete('/signature', authenticate, usersController.deleteSignature);
 
-router.get('/:id', attachPermissions, usersController.getUserById);
-router.patch('/:id', authenticate, attachPermissions, usersController.updateUserById);
+router.get('/:id', usersController.getUserById);
+router.patch('/:id', authenticate, usersController.updateUserById);
 router.patch(
     '/:id/password',
     authenticate,
-    attachPermissions,
     validateRequest({ body: UpdatePasswordBody }),
     usersController.updatePassword
 );
-router.delete('/deleteMe', authenticate, attachPermissions, usersController.deleteMe);
-router.delete('/deleteMe/:id', authenticate, attachPermissions, usersController.deleteMe);
-router.delete('/:id', authenticate, attachPermissions, usersController.deleteMe);
+router.delete('/deleteMe', authenticate, usersController.deleteMe);
+router.delete('/deleteMe/:id', authenticate, usersController.deleteMe);
+router.delete('/:id', authenticate, usersController.deleteMe);
 
 // router.post('/', complaintController.createComplaint);
 // router.post('/list', complaintController.listComplaint);

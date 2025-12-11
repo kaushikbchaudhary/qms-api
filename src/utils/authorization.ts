@@ -20,6 +20,7 @@ export const requirePermission = (
 ) => {
   const allowed =
     hasPermission(req, key) || (typeof options?.legacyCheck === 'function' && options.legacyCheck());
+    console.log(`Permission check for key "${key}":`, allowed ? 'ALLOWED' : 'DENIED');
 
   if (!allowed) {
     throw createError('UNAUTHORIZED');

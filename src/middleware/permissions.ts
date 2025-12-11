@@ -10,7 +10,9 @@ export const attachPermissions = async (req: Request, _res: Response, next: Next
       ? [(req as any).user.role]
       : [];
     const roles = rawRoles.filter(Boolean);
+    console.log('Attaching permissions for roles:', roles);
     const permissions = await getPermissionsForRoles(roles);
+    console.log('Permissions attached:', permissions);
     (req as any).userPermissions = permissions;
     next();
   } catch (error) {

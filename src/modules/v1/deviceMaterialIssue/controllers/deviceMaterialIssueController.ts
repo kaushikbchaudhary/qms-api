@@ -17,7 +17,6 @@ import { getPublicFilePath } from '../../../../utils/common';
 import { DeviceMaterialIssueStatus } from '../../../../constants/deviceMaterialIssue';
 import { role as Role } from '../../../../constants/common';
 import mongoose, { ClientSession } from 'mongoose';
-import { requirePermission } from '../../../../utils/authorization';
 
 const runWithTransaction = async <T>(
   handler: (session: ClientSession) => Promise<T>
@@ -40,8 +39,8 @@ const statusPermissionKey = (status?: string) =>
   status ? `device_issue.transition.${String(status).toLowerCase()}` : '';
 
 export const createRequest = async (req: any, res: Response) => {
+  console.log('Creating device material issue request with body:', req.body);
   const { autoSubmit, ...payload } = req.body ?? {};
-  requirePermission(req, 'device_issue.create');
   const request = await runWithTransaction((session) =>
     createDeviceMaterialIssue({
       payload,
@@ -60,21 +59,18 @@ export const createRequest = async (req: any, res: Response) => {
 };
 
 export const listRequests = async (req: any, res: Response) => {
-  requirePermission(req, 'device_issue.create', { legacyCheck: () => true });
   const response = await listDeviceMaterialIssues(req.body, req.user);
   successResponse(res, 'Device material issue list fetched successfully.', response);
 };
 
 export const getRequest = async (req: Request, res: Response) => {
   const { id } = req.params;
-  requirePermission(req as any, 'device_issue.create', { legacyCheck: () => true });
   const request = await getDeviceMaterialIssueById(id);
   successResponse(res, 'Device material issue request fetched successfully.', request);
 };
 
 export const updateRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  requirePermission(req, 'device_issue.create', { legacyCheck: () => true });
   const request = await runWithTransaction((session) =>
     updateDeviceMaterialIssue({
       id,
@@ -88,7 +84,6 @@ export const updateRequest = async (req: any, res: Response) => {
 
 export const deleteRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  requirePermission(req, 'device_issue.delete.own_submitted', { legacyCheck: () => true });
   const request = await runWithTransaction((session) =>
     deleteDeviceMaterialIssue({
       id,
@@ -102,8 +97,6 @@ export const deleteRequest = async (req: any, res: Response) => {
 export const transitionStatus = async (req: any, res: Response) => {
   const { id } = req.params;
   const { newStatus, notes } = req.body ?? {};
-  const key = statusPermissionKey(newStatus);
-  requirePermission(req, key, { legacyCheck: () => true });
 
   const request = await runWithTransaction((session) =>
     transitionDeviceMaterialIssueStatus({
@@ -131,7 +124,6 @@ export const uploadSignature = async (req: Request, res: Response) => {
 export const storeIssueSignoff = async (req: any, res: Response) => {
   const { id } = req.params;
   const { batch_number } = req.body ?? {};
-  requirePermission(req, 'device_issue.prepare_pickup', { legacyCheck: () => true });
 
   const request = await runWithTransaction((session) =>
     prepareDeviceMaterialIssueForPickup({
@@ -149,7 +141,6 @@ export const acknowledgePickup = async (req: any, res: Response) => {
   const { id } = req.params;
   const { name, acknowledgement, signature_path, metadata } =
     req.body ?? {};
-  requirePermission(req, 'device_issue.transition.issued', { legacyCheck: () => true });
 
   const request = await runWithTransaction((session) =>
     recordRecipientSignature({
@@ -179,7 +170,6 @@ export const getQueueHead = async (_req: Request, res: Response) => {
 
 export const reopenRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  requirePermission(req, 'device_issue.transition.under_review', { legacyCheck: () => true });
   const request = await runWithTransaction((session) =>
     transitionDeviceMaterialIssueStatus({
       id,

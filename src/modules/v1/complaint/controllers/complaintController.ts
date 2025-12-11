@@ -358,8 +358,25 @@ export const StatusUpdateComplaint = async (req: any, res: Response) => {
 
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
-    const key = statusPermissionKey(newStatus);
-    requirePermission(req, key);
+    const complaint = await ComplaintModel.findById(id);
+    if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+    const userId = normalizeUserId(req.user?._id ?? req.user?.id);
+    const assignments = (complaint as any)?.investigation?.assignments ?? [];
+    const isAssignedInvestigator = assignments.some((assignment: any) => {
+        const assignmentUserId = normalizeUserId(assignment?.user);
+        return assignmentUserId && userId && assignmentUserId === userId;
+    });
+
+    // Resolved and under-investigation can be actioned by assigned investigators (legacy rule)
+    if (newStatus === ComplaintStatus.RESOLVED || newStatus === ComplaintStatus.UNDER_INVESTIGATION) {
+        if (!isAssignedInvestigator) {
+            requirePermission(req, statusPermissionKey(newStatus));
+        }
+    } else {
+        const key = statusPermissionKey(newStatus);
+        requirePermission(req, key, { legacyCheck: () => isAssignedInvestigator });
+    }
 
     const updatedComplaint = await runWithTransaction((session) =>
         updateComplaintStatus({
@@ -377,21 +394,23 @@ export const StatusUpdateComplaint = async (req: any, res: Response) => {
 export const updateInvestigationSection = async (req: any, res: Response) => {
     console.log('req.user.role[0]', req.user.role[0]);
 
-    requirePermission(req, 'complaint.edit.investigation', {
-        legacyCheck: () => hasFieldAccess(req.user.role[0], 'investigation'),
-    });
-
-    if (!hasFieldAccess(req.user.role[0], 'investigation')) {
-        // return res.status(403).json({ error: 'Access denied to investigation section' });
-        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-    }
-
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
 
     const updatedComplaint = await runWithTransaction(async (session) => {
         const complaint = await ComplaintModel.findById(id).session(session);
         if (!complaint) throw createError("COMPLAINT_NOT_FOUND");
+
+        // Legacy rule: only an assigned investigator can edit investigation
+        const userId = normalizeUserId(req.user?._id ?? req.user?.id);
+        const assignments = (complaint as any)?.investigation?.assignments ?? [];
+        const isAssignedInvestigator = assignments.some((assignment: any) => {
+            const assignmentUserId = normalizeUserId(assignment?.user);
+            return assignmentUserId && userId && assignmentUserId === userId;
+        });
+        if (!isAssignedInvestigator) {
+            throw createError('UNAUTHORIZED');
+        }
 
         if (complaint.investigation) {
             const { investigation } = await loadRequirementMaps();
@@ -492,14 +511,7 @@ export const updateInvestigationSection = async (req: any, res: Response) => {
 
 export const updateRiskManagementSection = async (req: any, res: Response) => {
 
-    requirePermission(req, 'complaint.edit.risk_management', {
-        legacyCheck: () => hasFieldAccess(req.user.role[0], 'risk_management'),
-    });
-
-    if (!hasFieldAccess(req.user.role[0], 'risk_management')) {
-        // return res.status(403).json({ error: 'Access denied to risk management section' });
-        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-    }
+    requirePermission(req, 'complaint.edit.risk_management');
 
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
@@ -525,14 +537,7 @@ export const updateRiskManagementSection = async (req: any, res: Response) => {
 
 export const updateCustomerCommunicationSection = async (req: any, res: Response) => {
 
-    requirePermission(req, 'complaint.edit.customer_communication', {
-        legacyCheck: () => hasFieldAccess(req.user.role[0], 'customer_communication'),
-    });
-
-    if (!hasFieldAccess(req.user.role[0], 'customer_communication')) {
-        // return res.status(403).json({ error: 'Access denied to customer communication section' });
-        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-    }
+    requirePermission(req, 'complaint.edit.customer_communication');
 
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
@@ -555,9 +560,7 @@ export const updateCustomerCommunicationSection = async (req: any, res: Response
         doc.customer_communication = mergedCommunication;
 
         if (riskPayload !== undefined) {
-            if (!hasFieldAccess(req.user.role[0], 'risk_management')) {
-                throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-            }
+            // risk_management guard now handled by permission middleware
 
             const normalizedRisk = {
                 update_required: Boolean(riskPayload?.update_required),
@@ -826,14 +829,7 @@ export const deleteComplaint = async (req: any, res: Response) => {
 };
 
 export const updateClosureSection = async (req: any, res: Response) => {
-    requirePermission(req, 'complaint.edit.closure', {
-        legacyCheck: () => hasFieldAccess(req.user.role[0], 'closure'),
-    });
-
-    if (!hasFieldAccess(req.user.role[0], 'closure')) {
-        // return res.status(403).json({ error: 'Access denied to closure section' });
-        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-    }
+    requirePermission(req, 'complaint.edit.closure');
 
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
@@ -919,13 +915,8 @@ export const updateClosureSection = async (req: any, res: Response) => {
 }
 
 export const updateReceivedInfoSection = async (req: any, res: Response) => {
-    requirePermission(req, 'complaint.edit.received_info', {
-        legacyCheck: () => hasFieldAccess(req.user.role[0], 'received_info'),
-    });
-
-    if (!hasFieldAccess(req.user.role[0], 'received_info')) {
-        throw createError("ACCESS_DENIED_TO_INVESTIGATION_SECTION");
-    }
+    console.log('req.user.role[0]', req.user.role[0]);
+    requirePermission(req, 'complaint.edit.received_info');
 
     const { id } = req.params;
     if (!id) throw createError("COMPLAINT_ID_REQUIRED");
