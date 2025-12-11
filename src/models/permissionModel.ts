@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-const options = {
+const options: mongoose.SchemaOptions = {
   timestamps: true,
   versionKey: false,
 };
