@@ -71,7 +71,11 @@ const getSequenceUpdatePipeline = () => ([
   },
 ]);
 
-export const getMrnPattern = async (mrnType: string, session?: ClientSession | null) => {
+export const getMrnPattern = async (
+  mrnType: string,
+  session?: ClientSession | null,
+  options?: { now?: Date },
+) => {
   const normalized = normalizeMrnType(mrnType);
   if (!normalized) {
     throw createError('MRN_TYPE_REQUIRED');
@@ -92,10 +96,12 @@ export const getMrnPattern = async (mrnType: string, session?: ClientSession | n
 
   assertPatternHasSequence(updatedConfig.pattern);
 
+  const now = options?.now ?? new Date();
   return formatMrnFromPattern(
     updatedConfig.pattern,
     updatedConfig.current_sequence_no ?? 0,
     updatedConfig.sequence_no_size ?? DEFAULT_SEQUENCE_SIZE,
+    now,
   );
 };
 
