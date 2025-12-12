@@ -15,6 +15,7 @@ import {
   emitDeviceMaterialIssueEvent,
   emitNotificationEvent,
 } from '../../../../socket/socketManager';
+import { getMrnPattern } from '../../../../services/mrnPatternService';
 import {
   notifyStoreTeamOfDeviceRequest,
   notifyRequesterReadyForPickup,
@@ -353,7 +354,8 @@ export const createDeviceMaterialIssue = async ({
     .join(' ')
     .trim();
 
-  const { custom_fields, ...restPayload } = payload ?? {};
+  const { custom_fields, request_number, ...restPayload } = payload ?? {};
+  const requestNumber = request_number ?? await getMrnPattern('deviceRequest', session);
   const signaturePath = user?.signature?.path;
   const capturedAt = new Date();
 
@@ -376,6 +378,7 @@ export const createDeviceMaterialIssue = async ({
   const requestDocs = await DeviceMaterialIssueModel.create([
     {
       ...restPayload,
+      request_number: requestNumber,
       custom_fields: Object.keys(customFields).length ? customFields : undefined,
       status: autoSubmit
         ? DeviceMaterialIssueStatus.SUBMITTED

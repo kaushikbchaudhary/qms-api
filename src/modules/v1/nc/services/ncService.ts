@@ -5,7 +5,7 @@ import NcModel from '../../../../models/ncModel';
 import { ClientSession } from 'mongoose';
 import { CreateNcInput } from '../validators/ncSchema';
 import { createError } from '../../../../utils/createError';
-import { generateNcIdentifier } from '../../../../utils/common';
+import { getMrnPattern } from '../../../../services/mrnPatternService';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
 
@@ -450,7 +450,7 @@ const buildNcPayloadFromDocument = (document: any): CreateNcInput => ({
 });
 
 export const createNcRecord = async (payload: CreateNcInput, user?: any, session?: ClientSession | null) => {
-  const ncNumber = generateNcIdentifier();
+  const ncNumber = await getMrnPattern('nc', session ?? undefined);
   const filename = buildFilename(payload.reportDate);
   const pdfBuffer = await renderNcPdfBuffer(payload, ncNumber);
   const pdfBase64 = Buffer.from(pdfBuffer).toString('base64');

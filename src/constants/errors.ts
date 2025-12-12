@@ -104,6 +104,21 @@ export const ErrorTypes = {
     code: 'DEVICE_SERVICE_ERROR',
     message: 'Failed to fetch device lifecycle.'
   },
+  MRN_CONFIG_NOT_FOUND: {
+    status: 404,
+    code: 'MRN_CONFIG_NOT_FOUND',
+    message: 'MRN configuration not found for the requested type.'
+  },
+  MRN_PATTERN_INVALID: {
+    status: 400,
+    code: 'MRN_PATTERN_INVALID',
+    message: 'MRN pattern must include a sequence token.'
+  },
+  MRN_TYPE_REQUIRED: {
+    status: 400,
+    code: 'MRN_TYPE_REQUIRED',
+    message: 'A valid MRN type is required.'
+  },
   DATABASE_OPERATION_FAILED: {
     status: 500,
     code: 'DATABASE_OPERATION_FAILED',

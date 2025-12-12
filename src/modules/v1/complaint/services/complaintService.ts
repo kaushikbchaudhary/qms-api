@@ -25,6 +25,7 @@ import { sendTeamsNotification } from "../../../../utils/teamsNotifier";
 import { buildPaginationComponents } from "../../../../models/plugins/paginate";
 import config from "../../../../utils/config";
 import { ClientSession } from "mongoose";
+import { getMrnPattern } from "../../../../services/mrnPatternService";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -62,6 +63,10 @@ export const createComplaint = async (
 
   if (createdById && !data.created_by) {
     data.created_by = createdById;
+  }
+
+  if (!data.complaint_number) {
+    data.complaint_number = await getMrnPattern('complaint', options?.session ?? null);
   }
 
   const complaintDocs = await ComplaintModel.create([data], { session: options?.session ?? undefined });

@@ -5,7 +5,7 @@ import puppeteer, { Browser } from 'puppeteer';
 import CapaModel from '../../../../models/capaModel';
 import { CreateCapaInput } from '../validators/capaSchema';
 import { createError } from '../../../../utils/createError';
-import { generateCapaIdentifier } from '../../../../utils/common';
+import { getMrnPattern } from '../../../../services/mrnPatternService';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../../../../../');
 
@@ -445,7 +445,7 @@ export const createCapaRecord = async (payload: CreateCapaInput, user?: any, ses
   const pdfBase64 = Buffer.from(pdfBuffer).toString('base64');
 
   try {
-    const capaId = generateCapaIdentifier();
+    const capaId = await getMrnPattern('capa', session ?? undefined);
     const filePath = buildInlineFilePath(capaId);
 
     const created = await CapaModel.create([

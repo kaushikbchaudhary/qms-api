@@ -10,6 +10,7 @@ import deviceMaterialIssueRouter from "../../modules/v1/deviceMaterialIssue/rout
 import capaRouter from "../../modules/v1/capa/routers/capaRouter";
 import ncRouter from "../../modules/v1/nc/routers/ncRouter";
 import deviceLifecycleRouter from "../../modules/v1/deviceLifecycle/routers/deviceLifecycleRouter";
+import mrnConfigRouter from "../../modules/v1/mrnConfig/routers/mrnConfigRouter";
 
 export default () => {
   const api = express.Router();
@@ -25,6 +26,7 @@ export default () => {
   api.use('/auth', authRouter);
   api.use('/notifications', notificationRouter);
   api.use('/site-config', siteConfigRouter);
+  api.use('/mrn-configs', mrnConfigRouter);
 
   api.get('/', (req, res) => {
     successResponse(res, 'Welcome to QMS API v1.', {

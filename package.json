@@ -17,7 +17,10 @@
     "rebuild:user-search": "ts-node src/scripts/rebuildUserSearchIndex.ts",
     "migrate:roles": "ts-node src/scripts/migrateLegacyRoles.ts",
     "migrate:complaint-numbers": "ts-node src/scripts/migrateComplaintNumbers.ts",
+    "migrate:mrn-identifiers": "ts-node src/scripts/migrateMrnIdentifiers.ts",
     "change-password": "ts-node src/scripts/changeUserPassword.ts",
+    "seed:mrn-configs": "ts-node src/scripts/seedMrnConfigs.ts",
+    "test:mrn": "node --test -r ts-node/register src/services/__tests__/mrnPatternService.test.ts",
     "postman:generate": "npx openapi-to-postmanv2 -s docs/openapi.yaml -o docs/postman_collection.json -p"
   },
   "repository": {
