@@ -20,6 +20,10 @@ const ComplaintSchema: Schema = new Schema({
       type: String,
       trim: true,
     },
+    patient_id: {
+      type: String,
+      trim: true,
+    },
     company: {
       type: String,
       trim: true
