@@ -198,13 +198,16 @@ export const handleSignatureUpload = (req: Request, res: Response) => {
 export const deleteFile = (req: Request, res: Response) => {
     const { path: filePath } = req.query as { path: string };
 
-    // Prevent directory traversal securely
-    const normalizedPath = path.normalize(filePath);
-    if (normalizedPath.includes('..')) {
+    const uploadsBase = path.join(process.cwd(), 'uploads');
+    // Restrict file operations to the uploads directory only
+    if (!filePath || path.isAbsolute(filePath)) {
+        throw createError('INVALID_FILE_PATH');
+    }
+    const absolutePath = path.resolve(uploadsBase, filePath);
+    if (!absolutePath.startsWith(uploadsBase + path.sep)) {
         throw createError('INVALID_FILE_PATH');
     }
 
-    const absolutePath = path.join(process.cwd(), normalizedPath);
     if (!fs.existsSync(absolutePath)) {
         throw createError('FILE_NOT_FOUND');
     }
@@ -216,13 +219,16 @@ export const deleteFile = (req: Request, res: Response) => {
 export const getComplaintAttachment = (req: Request, res: Response) => {
   const { path: filePath } = req.query as { path: string };
 
-  // Prevent directory traversal securely
-  const normalizedPath = path.normalize(filePath);
-  if (normalizedPath.includes('..')) {
+  const uploadsBase = path.join(process.cwd(), 'uploads');
+  // Restrict file reads to the uploads directory only
+  if (!filePath || path.isAbsolute(filePath)) {
+    throw createError('INVALID_FILE_PATH');
+  }
+  const absolutePath = path.resolve(uploadsBase, filePath);
+  if (!absolutePath.startsWith(uploadsBase + path.sep)) {
     throw createError('INVALID_FILE_PATH');
   }
 
-  const absolutePath = path.join(process.cwd(), normalizedPath);
   if (!fs.existsSync(absolutePath)) {
     throw createError('FILE_NOT_FOUND');
   }
